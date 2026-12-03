@@ -15,9 +15,16 @@ describe('Live coach presentation',()=>{
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,muted:true,cameraEnabled:false,micAvailable:true}));
   expect(html).toContain('Camera unavailable');expect(html).toContain('Turn camera on');expect(html).toContain('Unmute microphone');
  });
+ it('offers the correct camera switch while keeping the rear preview unmirrored',()=>{
+  const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cameraAvailable:true,cameraEnabled:true,cameraFacing:'environment'}));
+  expect(html).toContain('Switch to front camera');expect(html).not.toContain('has-video is-front');
+  const front=renderToStaticMarkup(createElement(LiveCoachView,{...props,cameraAvailable:true,cameraEnabled:true,cameraFacing:'user'}));
+  expect(front).toContain('Switch to rear camera');expect(front).toContain('has-video is-front');
+ });
  it('shows only supplied coach cards and keeps their actions available',()=>{
   const card={key:'p1',kind:'proposal',title:'Meal ready to save',summary:'Chicken bowl',proposal:{id:'p1',status:'draft'}};
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cards:[card]}));
   expect(html).toContain('Chicken bowl');expect(html).toContain('Apply');expect(html).toContain('Discard');
  });
 });
+

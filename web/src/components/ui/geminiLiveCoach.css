@@ -13,3 +13,11 @@
 @media(prefers-reduced-motion:reduce){.live-screen,.live-presence-inner,.live-card,.live-sheet{animation:none}.live-screen *{transition:none!important}.live-presence{transform:none}}
 .live-screen.is-closing{animation:live-exit .22s ease-out forwards;pointer-events:none}.live-screen.is-closing .live-presence-wrap{transform:translate(-50%,-50%) scale(.8)}.live-screen.is-closing .live-bottom{transform:translateY(25px);transition:transform .22s ease-out}@keyframes live-exit{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.live-screen.is-closing{animation:none}}
+
+/* Only mirror the selfie lens; the rear camera should show the scene naturally. */
+.live-self-view video { transform:none; }
+.live-self-view.is-front video { transform:scaleX(-1); }
+.live-camera-flip { position:absolute; z-index:3; right:6px; bottom:6px; display:grid; place-items:center; width:40px; height:40px; padding:0; border:1px solid rgba(255,255,255,.55); border-radius:50%; background:rgba(20,35,28,.76); color:#fff; cursor:pointer; }
+.live-camera-flip svg { width:21px; height:21px; }
+.live-camera-flip:disabled { opacity:.45; cursor:default; }
+

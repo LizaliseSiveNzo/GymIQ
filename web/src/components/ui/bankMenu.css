@@ -2,3 +2,8 @@
 
 
 .bank-tools-panel { background: var(--surface); box-shadow: var(--shadow-lg); }
+.bank-tools-panel button { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:48px; box-sizing:border-box; padding:12px; border:0; border-radius:10px; background:transparent; color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+.bank-tools-panel button > span:last-child { color:var(--green-600); }
+.bank-tools-panel button:hover { background:var(--surface-2); }
+.bank-tools-panel button:focus-visible { outline:2px solid var(--green-600); outline-offset:3px; }
+

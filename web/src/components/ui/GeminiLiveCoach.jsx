@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
+import {acquireLiveCamera, stopCameraStream} from '../../lib/liveCamera.js';
 import LiveCoachView from './LiveCoachView.jsx';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
@@ -69,6 +70,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const [micAvailable, setMicAvailable] = useState(null);
   const [cameraAvailable, setCameraAvailable] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [cameraFacing, setCameraFacing] = useState('user');
+  const [cameraSwitching, setCameraSwitching] = useState(false);
   const [activity, setActivity] = useState('listening');
   const [closing, setClosing] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -88,6 +91,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const micMuted = useRef(false);
   const cameraOn = useRef(true);
   const cameraRequest = useRef(null);
+  const cameraGeneration = useRef(0);
+  const cameraFacingRef = useRef('user');
   const captionSpeaker = useRef(null);
   const cardSequence = useRef(0);
   const toolRequests = useRef(new Map());
@@ -106,6 +111,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
 
   function endAll() {
     generation.current++;
+    cameraGeneration.current++;
     stopCoachAudio(playbackSources.current);
     try { cameraTimer.current && clearInterval(cameraTimer.current); } catch { /* ignore */ }
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
@@ -113,7 +119,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
     try { micCtx.current?.close(); } catch { /* ignore */ }
     try { playCtxRef.current?.close(); } catch { /* ignore */ }
     try { micStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-    try { selfStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+    try { stopCameraStream(selfStream.current); } catch { /* ignore */ }
     try { sessionRef.current?.close(); } catch { /* ignore */ }
     nextPlayTime.current = 0;
     cameraTimer.current = null; limitTimer.current = null; tickRef.current = null; micCtx.current = null; micStream.current = null; selfStream.current = null; sessionRef.current = null;
@@ -132,7 +138,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
     if (!open || started.current) return;
     started.current = true;
     setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(true); setActivity('listening');setClosing(false);isClosing.current=false;
-    micMuted.current=false; cameraOn.current=true; captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;
+    micMuted.current=false; cameraOn.current=true; cameraFacingRef.current='user';setCameraFacing('user');setCameraSwitching(false);cameraRequest.current=null;captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;
     const current=generation.current;
     run().catch((e) => { if(current!==generation.current)return; console.error('Gemini live failed:', e); endAll(); setError(e); setStatus('ended'); });
     return () => { started.current = false; clearTimeout(closeTimer.current);endAll(); };
@@ -276,30 +282,55 @@ export default function GeminiLiveCoach({ open, onClose }) {
     })().catch(() => { if(current===generation.current){setMicAvailable(false);setError(new Error('Microphone unavailable. Check your browser permissions and start a new call.'));} });
   }
 
-  function startCamera(current) {
-    if(cameraRequest.current===current||selfStream.current)return;
-    cameraRequest.current=current;
-    (async () => {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
-      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
-      selfStream.current = stream;
+  async function startCamera(current, facing=cameraFacingRef.current, switching=false) {
+    if(cameraRequest.current!==null||(!switching&&selfStream.current))return;
+    const request=++cameraGeneration.current;
+    cameraRequest.current=request;
+    const isCurrent=()=>current===generation.current&&request===cameraGeneration.current&&getAiConsent();
+    const previousStream=selfStream.current;
+    const previousFacing=switching?cameraFacingRef.current:undefined;
+    if(cameraTimer.current)clearInterval(cameraTimer.current);
+    cameraTimer.current=null;selfStream.current=null;
+    if(selfVideoRef.current)selfVideoRef.current.srcObject=null;
+    setCameraAvailable(false);setCameraSwitching(true);
+    try {
+      const result=await acquireLiveCamera({mediaDevices:navigator.mediaDevices,facing,previousFacing,previousStream,isCurrent});
+      if(!isCurrent()){stopCameraStream(result.stream);return;}
+      if(result.status==='cancelled')return;
+      if(result.status==='unavailable'){
+        cameraOn.current=false;setCameraEnabled(false);
+        if(switching)setError(new Error('Could not switch cameras. Turn the camera on to try again.'));
+        return;
+      }
+      const {stream}=result;
+      selfStream.current=stream;cameraFacingRef.current=result.facing;setCameraFacing(result.facing);
       stream.getVideoTracks().forEach(track=>{track.enabled=cameraOn.current;});
+      if(selfVideoRef.current)selfVideoRef.current.srcObject=stream;
+      const video=document.createElement('video');
+      video.srcObject=stream;video.muted=true;video.playsInline=true;
+      await video.play();
+      if(!isCurrent()){stopCameraStream(stream);return;}
       setCameraAvailable(true);
-      if (selfVideoRef.current) selfVideoRef.current.srcObject = stream;
-      const video = document.createElement('video');
-      video.srcObject = stream; video.muted = true; video.playsInline = true; await video.play();
-      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
-      const canvas = document.createElement('canvas');
-      cameraTimer.current = setInterval(() => {
-        if (!sessionRef.current || !cameraOn.current) return;
+      if(result.status==='restored')setError(new Error('The other camera is unavailable. Your previous camera is still on.'));
+      const canvas=document.createElement('canvas');
+      cameraTimer.current=setInterval(()=>{
+        if(!sessionRef.current||!cameraOn.current)return;
         try {
-          canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          const b64 = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
-          sessionRef.current.sendRealtimeInput({ video: { data: b64, mimeType: 'image/jpeg' } });
+          canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
+          canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+          const b64=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+          sessionRef.current.sendRealtimeInput({video:{data:b64,mimeType:'image/jpeg'}});
         } catch { /* ignore */ }
-      }, 1000);
-    })().catch(() => { if(current===generation.current){setCameraAvailable(false);setCameraEnabled(false);cameraOn.current=false;} }).finally(()=>{if(cameraRequest.current===current)cameraRequest.current=null;});
+      },1000);
+    } catch {
+      if(isCurrent()){
+        stopCameraStream(selfStream.current);selfStream.current=null;
+        cameraOn.current=false;setCameraAvailable(false);setCameraEnabled(false);
+        if(switching)setError(new Error('Could not switch cameras. Turn the camera on to try again.'));
+      }
+    } finally {
+      if(cameraRequest.current===request){cameraRequest.current=null;if(isCurrent())setCameraSwitching(false);}
+    }
   }
 
   function playAudio(b64, mimeType) {
@@ -321,6 +352,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
 
   function toggleMute() { const next=!micMuted.current;micMuted.current=next;setMuted(next);setMicrophoneMuted(micStream.current,next); }
   function toggleCamera() { const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);if(selfStream.current)selfStream.current.getVideoTracks().forEach(track=>{track.enabled=next;});else if(next)startCamera(generation.current); }
+  function switchCamera() { if(!cameraOn.current||cameraRequest.current!==null)return;startCamera(generation.current,cameraFacingRef.current==='user'?'environment':'user',true); }
 
   useEffect(()=>{
     if(!open)return;
@@ -344,7 +376,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
   if (!open) return null;
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
-  return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onClose={close} onApply={applyProposal}/>;
+  return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal}/>;
 }
+
 
 

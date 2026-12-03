@@ -3,6 +3,8 @@ import { Link, NavLink } from 'react-router-dom';
 import LogSyncBanner from '../components/ui/LogSyncBanner.jsx';
 import InstallPrompt from '../components/ui/InstallPrompt.jsx';
 import Timer from '../components/ui/Timer.jsx';
+import TrainingMenu from '../components/ui/TrainingMenu.jsx';
+import {TimerAccess} from './timerAccess.js';
 import {APP_VERSION,APP_BUILD} from '../lib/version.js';
 import './coachFab.css';
 const TABS = [
@@ -17,14 +19,14 @@ function TabIcon({ name }) {
     {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
   </svg>;
 }
-export default function TabShell({ title, showTitle = false, showKicker = true, showCoachFab = true, headerAction, children }) {
+export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, headerAction, children }) {
   const [timerOpen, setTimerOpen] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
-  return <div className="mf-app">
+  return <TimerAccess.Provider value={{openTimer:()=>setTimerOpen(true),timerRunning}}><div className="mf-app">
     <header className="mf-header" style={{ position: 'relative' }}>
       <div className="mf-header-brand"><Link className="app-wordmark" to="/workout">GYM<span>IQ</span></Link><small className="app-version" title={`Build ${APP_BUILD}`}>v{APP_VERSION}</small></div>
       {showKicker && <div className="mf-kicker">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
-      <div style={{ position: 'absolute', top: 10, right: 12, display: 'flex', gap: 8, alignItems: 'center' }}>{headerAction}<InstallPrompt/></div>
+      <div style={{ position: 'absolute', top: 10, right: 12, display: 'flex', gap: 8, alignItems: 'center' }}>{headerAction || (active==='workout' ? <TrainingMenu/> : null)}<InstallPrompt/></div>
     </header>
     <main id="main-content" className="mf-content">{showTitle && <h1 className="mf-page-title">{title}</h1>}<LogSyncBanner/>{children}</main>
     <nav className="mf-tabbar" aria-label="Main navigation">
@@ -32,8 +34,8 @@ export default function TabShell({ title, showTitle = false, showKicker = true, 
         <span className="ic"><TabIcon name={t.icon} /></span>{t.label}
       </NavLink>)}
     </nav>
-    {showCoachFab && <button type="button" className={`timer-fab${timerRunning ? ' is-running' : ''}`} onClick={() => setTimerOpen(true)} aria-label="Open timer" title="Timer">⏱</button>}
     {showCoachFab && <Link className="coach-fab" to="/coach" aria-label="Open your AI coach" title="AI coach">✦</Link>}
     <Timer open={timerOpen} onClose={() => setTimerOpen(false)} onRunningChange={setTimerRunning} />
-  </div>;
+  </div></TimerAccess.Provider>;
 }
+

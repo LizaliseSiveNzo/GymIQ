@@ -1,8 +1,11 @@
 import {useEffect,useId,useRef} from 'react';
 import {Link} from 'react-router-dom';
+import {useTimerAccess} from '../../shell/timerAccess.js';
+import '../../pages/mf/workoutWeek.css';
 
 export default function TrainingMenu(){
  const details=useRef(null),menuId=useId();
+ const {openTimer,timerRunning}=useTimerAccess();
  useEffect(()=>{
   function outside(event){if(details.current&&!details.current.contains(event.target))details.current.open=false;}
   function escape(event){if(event.key==='Escape'&&details.current?.open){event.preventDefault();details.current.open=false;details.current.querySelector('summary')?.focus();}}
@@ -16,6 +19,7 @@ export default function TrainingMenu(){
    <span className="training-tools-group">Start & explore</span>
    <Link to="/workout/session/free" onClick={close}><span>Freestyle workout</span><span aria-hidden="true">＋</span></Link>
    <Link to="/exercises" onClick={close}><span>Exercise library</span><span aria-hidden="true">↗</span></Link>
+   <button type="button" onClick={()=>{close();openTimer();}}><span>Timer{timerRunning?' · running':''}</span><span aria-hidden="true">◷</span></button>
    <span className="training-tools-group training-tools-divider">Your progress</span>
    <Link to="/workout/analytics" onClick={close}><span>Analytics</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/stats" onClick={close}><span>Exercise stats</span><span aria-hidden="true">↗</span></Link>
@@ -23,3 +27,4 @@ export default function TrainingMenu(){
   </nav>
  </details>;
 }
+

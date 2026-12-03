@@ -12,6 +12,10 @@
 .workout-week-day.is-complete .workout-week-icon, .week-calendar-done { color: #27785D !important; }
 .workout-week-day.is-missed .workout-week-copy b, .workout-week-day.is-missed .workout-week-icon, .week-exercise.is-missed .week-exercise-copy > b { color: var(--danger); }
 .workout-week-day:focus-visible { outline-color: var(--green-600); }
+.training-tools .training-tools-panel button { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:48px; box-sizing:border-box; padding:12px; border:0; border-radius:10px; background:transparent; color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+.training-tools-panel button > span:last-child { color:var(--green-600); }
+.training-tools-panel button:hover { background:var(--surface-2); }
+.training-tools-panel button:focus-visible { outline:2px solid var(--green-600); outline-offset:3px; }
 
 /* Training overview follows the same open, editorial layout as the Calorie Bank. */
 .training-page-heading { margin: 4px 0 25px; }
@@ -78,4 +82,5 @@
   .training-page .workout-week-day .badge { font-size: .65rem; }
   .training-workouts, .training-page .workout-rest-card, .training-page > .morning-drills { padding: 25px 0; }
 }
+
 
