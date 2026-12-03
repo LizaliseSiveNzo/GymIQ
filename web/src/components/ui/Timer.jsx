@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createTimerAlarm } from '../../lib/timerAlarm.js';
 import './timer.css';
 
 const TICK_MS = 5000;                 // 5s per tick
@@ -48,43 +49,7 @@ export function advanceTimerDrag(rawMs, fromAngle, toAngle) {
   return {raw, snapped: Math.round(raw / TICK_MS) * TICK_MS};
 }
 function vibrate(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch { /* unsupported */ } }
-let audioCtx = null;
-function getCtx() {
-  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; } }
-  return audioCtx;
-}
-function playTick(secondsLeft) {
-  const ctx = getCtx();
-  if (!ctx) return;
-  try {
-    if (ctx.state === 'suspended') ctx.resume();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.type = 'square';
-    osc.frequency.value = 300 + (secondsLeft - 1) * 40; // deeper each second
-    gain.gain.value = 0.06 + (10 - secondsLeft) * 0.04; // louder each second
-    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.09);
-  } catch { /* audio unavailable */ }
-}
-function playAlarm() {
-  const ctx = getCtx();
-  if (!ctx) return;
-  try {
-    if (ctx.state === 'suspended') ctx.resume();
-    const master = ctx.createGain();
-    master.connect(ctx.destination); master.gain.value = 0.55;
-    for (let i = 0; i < 6; i++) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.connect(g); g.connect(master);
-      osc.type = 'sine';
-      osc.frequency.value = 620 + i * 110; // rising, prominent
-      const t = ctx.currentTime + i * 0.24;
-      osc.start(t); osc.stop(t + 0.2);
-    }
-  } catch { /* audio unavailable */ }
-}
+const timerAlarm = createTimerAlarm();
 
 export default function Timer({ onClose, open = true, onRunningChange }) {
   const [mode, setMode] = useState('timer');
@@ -104,7 +69,6 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   const [now, setNow] = useState(Date.now());
   const dialRef = useRef(null);
   const dragRef = useRef(null);
-  const tickRef = useRef(null);
 
   // Restore persisted state once.
   useEffect(() => {
@@ -133,10 +97,27 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   // Accurate timestamp-based clock.
   useEffect(() => {
     if (!running) return;
-    if (reducedMotion()) { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }
+    if (!open || reducedMotion()) { const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }
     let raf; const tick = () => { setNow(Date.now()); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [running, open]);
+
+  useEffect(() => {
+    if (!running) return;
+    const refresh = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('pageshow', refresh); };
   }, [running]);
+
+  // Restore a running countdown after a reload; navigating within the app
+  // retains the existing scheduled alarm in the module-level controller.
+  useEffect(() => {
+    if (mode === 'timer' && tRunning) {
+      const deadline=startRef.current+startRemainingRef.current;
+      if(deadline>Date.now())timerAlarm.schedule(deadline);
+    }
+  }, [mode, tRunning]);
 
   const elapsedMs = swRunning ? swAccum + (now - startRef.current) : swAccum;
   const remainingMs = tRunning ? Math.max(0, startRemainingRef.current - (now - startRef.current)) : totalMs;
@@ -144,18 +125,9 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   // Alarm when the countdown reaches zero.
   useEffect(() => {
     if (mode === 'timer' && tRunning && remainingMs <= 0) {
+      timerAlarm.complete(startRef.current + startRemainingRef.current);
       setTRunning(false); setTimesUp(true); setTotalMs(0);
-      vibrate([220, 120, 220, 120, 400]); playAlarm();
-    }
-  }, [remainingMs, tRunning, mode]);
-  // Tick cues for the final 10 seconds (deeper + louder each second).
-  useEffect(() => {
-    if (mode !== 'timer' || !tRunning) { tickRef.current = null; return; }
-    const secLeft = Math.ceil(remainingMs / 1000);
-    if (secLeft >= 1 && secLeft <= 10 && tickRef.current !== secLeft) {
-      tickRef.current = secLeft;
-      playTick(secLeft);
-      vibrate(12);
+      vibrate([180, 140, 180]);
     }
   }, [remainingMs, tRunning, mode]);
 
@@ -199,28 +171,30 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
 
   function switchMode(m) {
     setMode(m); setTimesUp(false); setManual(false);
-    if (m === 'timer') { if (swRunning) { setSwAccum(elapsedMs); setSwRunning(false); } }
-    else { if (tRunning) { setTotalMs(remainingMs); setTRunning(false); } }
+    if (m === 'timer') { if (swRunning) { setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); } }
+    else { if (tRunning) { timerAlarm.cancel(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); } }
   }
   function startTimer() {
     if (totalMs <= 0) return;
-    startRef.current = Date.now(); startRemainingRef.current = totalMs;
+    startRef.current = Date.now(); startRemainingRef.current = totalMs; setNow(startRef.current);
+    timerAlarm.schedule(startRef.current+totalMs);
     setTimesUp(false); setTRunning(true);
   }
-  function pauseTimer() { setTotalMs(remainingMs); setTRunning(false); }
-  function cancelTimer() { setTRunning(false); setTotalMs(0); setTimesUp(false); }
+  function pauseTimer() { timerAlarm.cancel(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); }
+  function cancelTimer() { timerAlarm.cancel(); setTRunning(false); setTotalMs(0); setTimesUp(false); }
   function addMinute() {
     const next = Math.min(MAX_MS, 60000);
     setTotalMs(next); setTimesUp(false);
-    startRef.current = Date.now(); startRemainingRef.current = next; setTRunning(true);
+    startRef.current = Date.now(); startRemainingRef.current = next; setNow(startRef.current); timerAlarm.schedule(startRef.current+next); setTRunning(true);
   }
 
-  function startStopwatch() { startRef.current = Date.now(); setSwRunning(true); }
-  function stopStopwatch() { setSwAccum(elapsedMs); setSwRunning(false); }
+  function startStopwatch() { startRef.current = Date.now(); setNow(startRef.current); setSwRunning(true); }
+  function stopStopwatch() { setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); }
   function resetStopwatch() { setSwRunning(false); setSwAccum(0); setLaps([]); }
   function lap() {
     const prevTotal = laps.length ? laps[laps.length - 1].totalMs : 0;
-    setLaps((l) => [...l, { lapMs: elapsedMs - prevTotal, totalMs: elapsedMs }]);
+    const current=swAccum + Math.max(0,Date.now()-startRef.current);
+    setLaps((l) => [...l, { lapMs: current - prevTotal, totalMs: current }]);
   }
 
   function submitManual() {
@@ -280,7 +254,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
         </div></div>
       </div>
 
-      <p className="timer-hint">{mode === 'timer' ? (tRunning ? 'Your timer keeps running when you close this screen.' : 'Drag the ring or tap the time to enter minutes and seconds.') : (swRunning ? 'Your stopwatch keeps running when you close this screen.' : 'Track your time, one lap at a time.')}{mode === 'timer' && rotations > 0 ? ` · ${rotations} ${rotations === 1 ? 'full turn' : 'full turns'}` : ''}</p>
+      <p className="timer-hint">{mode === 'timer' ? (tRunning ? 'Time keeps counting in the background. Some phones may delay the bell.' : 'Drag the ring or tap the time to enter minutes and seconds.') : (swRunning ? 'Your stopwatch keeps running when you close this screen.' : 'Track your time, one lap at a time.')}{mode === 'timer' && rotations > 0 ? ` · ${rotations} ${rotations === 1 ? 'full turn' : 'full turns'}` : ''}</p>
 
       {mode === 'stopwatch' && laps.length > 0 && (
         <div className="timer-laps">
