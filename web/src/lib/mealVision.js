@@ -8,7 +8,7 @@ export async function analyzeMealPhoto(files) {
   const list = Array.isArray(files) ? files : [files];
   const images = await Promise.all(list.map(downscaleImage));
   requireAiSharing();
-  const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images } });
+  const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images, review_version: 2 } });
   if (error) throw Error(error?.message || 'Could not analyse the photo.');
   if (data?.error) throw Error(data.detail ? `${data.error} — ${data.detail}` : data.error);
   return data;

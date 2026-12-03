@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       if ((count ?? 0) >= 3) return json({ error: 'You have used your 3 free photo scans today. Upgrade to premium for unlimited scans.' });
     }
 
-    const { image, images } = await req.json();
+    const { image, images, review_version } = await req.json();
     const imgs: string[] = Array.isArray(images) && images.length ? images : image ? [image] : [];
     if (!imgs.length) return json({ error: 'Choose a photo first.' });
     if (imgs.length > 3) return json({ error: 'You can upload up to 3 photos.' });
@@ -88,6 +88,7 @@ If the photos show an unpackaged or plated meal, return {"kind":"meal","foods":[
       const label = parsed.nutrition;
       const labelKcal = labelCalories(label);
       const useLabel = labelKcal !== null;
+      if (!useLabel && !match && review_version !== 2) return json({error:'Please update GymIQ to review this product and enter the label information.'});
       const num = (v: any, max = 100) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 10) / 10 : null; };
       if (!isPremium) await scoped.from('photo_scan_log').insert({ user_id: user.id });
       return json({ kind: 'product', product: {
@@ -124,6 +125,10 @@ If the photos show an unpackaged or plated meal, return {"kind":"meal","foods":[
     if (!outFoods.length) {
       const fr = j?.candidates?.[0]?.finishReason;
       return json({ error: 'No foods were detected. Try a clearer, closer photo.', detail: `finishReason=${fr} raw=${raw.slice(0, 300)}` });
+    }
+
+    if (outFoods.some((food) => !food.food_id) && review_version !== 2) {
+      return json({error:'Please update GymIQ to review unmatched foods before logging this meal.'});
     }
 
     let totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
