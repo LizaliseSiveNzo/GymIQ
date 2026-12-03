@@ -3,7 +3,7 @@ import { buildCheckoutPayload, normalizeAppOrigin } from '../../../../supabase/f
 
 describe('Yoco checkout return URLs', () => {
   it('adds HTTPS when the website setting is a bare domain', () => {
-    const payload = buildCheckoutPayload('www.gym-iq.co.za', 'test-user');
+    const payload = buildCheckoutPayload('www.gym-iq.co.za', 'test-user', {amount:10000,product:'gymiq_30_days'});
     expect(payload.successUrl).toBe('https://www.gym-iq.co.za/more?payment=processing');
     expect(payload.cancelUrl).toBe('https://www.gym-iq.co.za/more?payment=cancelled');
     expect(payload.failureUrl).toBe('https://www.gym-iq.co.za/more?payment=failed');
