@@ -3,6 +3,7 @@ import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted} from '../../lib/liveCoachAudio.js';
+import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import LiveCoachView from './LiveCoachView.jsx';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
@@ -89,6 +90,10 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const cameraRequest = useRef(null);
   const captionSpeaker = useRef(null);
   const cardSequence = useRef(0);
+  const toolRequests = useRef(new Map());
+  const cancelledTools = useRef(new Set());
+  const toolQueue = useRef(Promise.resolve());
+  const directActions = useRef(false);
   const micLevel = useRef(0);
   const micLevelAt = useRef(0);
   const thinkingUntil = useRef(0);
@@ -125,7 +130,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
     if (!open || started.current) return;
     started.current = true;
     setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(true); setActivity('listening');setClosing(false);isClosing.current=false;
-    micMuted.current=false; cameraOn.current=true; captionSpeaker.current=null;cardSequence.current=0;
+    micMuted.current=false; cameraOn.current=true; captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;
     const current=generation.current;
     run().catch((e) => { if(current!==generation.current)return; console.error('Gemini live failed:', e); endAll(); setError(e); setStatus('ended'); });
     return () => { started.current = false; clearTimeout(closeTimer.current);endAll(); };
@@ -135,10 +140,11 @@ export default function GeminiLiveCoach({ open, onClose }) {
     if (!getAiConsent()) throw new Error('AI sharing is turned off. Enable it in Coach settings.');
     const current = generation.current;
     setStatus('connecting');
-    const { data, error } = await supabase.functions.invoke('gymiq-live', { body: {} });
+    const { data, error } = await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset()} });
     if(current!==generation.current || !getAiConsent()) return;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
+    directActions.current=data.capabilities?.account_actions_v2===true;
 
     const ai = new GoogleGenAI({ httpOptions: { apiVersion: 'v1beta' }, apiKey: data.token });
     const session = await ai.live.connect({
@@ -187,8 +193,10 @@ export default function GeminiLiveCoach({ open, onClose }) {
     }
     if (c?.inputTranscription?.text) { addTranscript('user',c.inputTranscription.text); thinkingUntil.current=performance.now()+1500; }
     if (c?.outputTranscription?.text) { addTranscript('coach',c.outputTranscription.text); thinkingUntil.current=0; }
-    if (m?.toolCall?.functionCalls) {
-      for (const fc of m.toolCall.functionCalls) handleTool(fc);
+    if (m?.toolCallCancellation?.ids) for(const id of m.toolCallCancellation.ids) cancelledTools.current.add(id);
+    if (m?.toolCall?.functionCalls) for(const fc of m.toolCall.functionCalls){
+      const current=generation.current;
+      toolQueue.current=toolQueue.current.then(()=>current===generation.current&&!cancelledTools.current.has(fc.id)?handleTool(fc,current):undefined).catch(()=>{});
     }
   }
 
@@ -198,22 +206,42 @@ export default function GeminiLiveCoach({ open, onClose }) {
     return fc.args;
   }
 
-  async function handleTool(fc) {
-    if (!getAiConsent()) return;
+  async function handleTool(fc,current) {
+    const isActive=()=>current===generation.current&&getAiConsent()&&!cancelledTools.current.has(fc.id);
+    if (!isActive()) return;
     if(fc.name==='show_note') {
       const args=parseArgs(fc);const order=++cardSequence.current;setNotes(n=>[...n,{id:fc.id,order,title:String(args.title||''),text:String(args.text||'').slice(0,280)}]);
       sessionRef.current?.sendToolResponse({functionResponses:[{id:fc.id,name:fc.name,response:{ok:true}}]});return;
     }
-    const { data, error } = await supabase.functions.invoke('gymiq-coach-tool', { body: { name: fc.name, args: parseArgs(fc) } });
-    const msg = (error && error.message) || data?.error;
-    if (msg) {
-      sessionRef.current?.sendToolResponse({ functionResponses: [{ id: fc.id, name: fc.name, response: { error: msg } }] });
-      setError(new Error(msg));
-      return;
+    const reply=response=>{if(isActive())sessionRef.current?.sendToolResponse({functionResponses:[{id:fc.id,name:fc.name,response}]});};
+    try{
+      let requestId=fc.id?toolRequests.current.get(fc.id):null;
+      if(!requestId){requestId=crypto.randomUUID();if(fc.id)toolRequests.current.set(fc.id,requestId);}
+      const result=await executeLiveCoachTool({client:supabase,name:fc.name,args:parseArgs(fc),offset:new Date().getTimezoneOffset(),requestId,directActions:directActions.current,isActive});
+      if(result.type==='cancelled')return;
+      if(result.type==='error'){setError(new Error(result.message));reply({status:'rejected',error:result.message});return;}
+      const {data}=result;
+      if(result.type==='account'){
+        setError(null);reply(data);
+        if(fc.name==='remove_logged_food'&&data?.status==='removed'){
+          const order=++cardSequence.current;
+          setNotes(n=>[...n,{id:requestId,order,title:'Food removed',text:`${data.entry?.name||'Food'} · ${data.day}${data.message?` · ${data.message}`:''}`}]);
+        }
+        if(fc.name==='change_workout_targets'&&data?.status==='updated'){
+          const order=++cardSequence.current;
+          setNotes(n=>[...n,{id:requestId,order,title:'Workout updated',text:`${data.exercise?.name||'Exercise'} · ${data.workout||'Training programme'}`}]);
+        }
+        return;
+      }
+      const {status}=data,applyError=result.applyError;
+      const order=++cardSequence.current;
+      setProposals(p=>[...p.filter(item=>item.id!==data.id),{id:data.id,kind:data.kind,payload:data.payload,status,order}]);
+      if(applyError){setError(new Error(applyError));reply({status:'draft_not_applied',kind:data.kind,error:applyError});}
+      else {setError(null);reply({status:status==='draft'?'draft_prepared_not_applied':status,kind:data.kind,details:data.payload});}
+    }catch{
+      if(!isActive())return;
+      const message='Could not reach your coach tools. Please try again.';setError(new Error(message));reply({status:'rejected',error:message});
     }
-    const order=++cardSequence.current;
-    setProposals((p) => [...p, { id: data.id, kind: data.kind, payload: data.payload, status: 'draft', order }]);
-    sessionRef.current?.sendToolResponse({ functionResponses: [{ id: fc.id, name: fc.name, response: { status: 'draft_prepared_not_applied', kind: data.kind } }] });
   }
 
   async function applyProposal(p, discard) {
@@ -321,3 +349,4 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onClose={close} onApply={applyProposal}/>;
 }
+

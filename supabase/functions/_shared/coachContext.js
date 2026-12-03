@@ -12,7 +12,7 @@ export async function buildCoachContext(scoped, { userId, day, offset = 0 }) {
       scoped.from('nutrition_meal_plans').select('created_at,day,plan,target,source').eq('user_id', userId).eq('day', day).maybeSingle(),
       scoped.from('equipment_items').select('id,name').order('sort_order'),
       scoped.from('exercises').select('id,name,equipment_ids,movement_pattern,primary_muscle_id,secondary_muscle_fraction,cue_text').eq('is_custom', false).order('sort_order').limit(250),
-      scoped.from('workout_programmes').select('id,goal,days_per_week,session_minutes,programme_days(label,name,programme_exercises(exercise_id,name,target_sets,target_reps,target_rir))').eq('client_id', userId).eq('is_active', true).order('created_at', { ascending: false }).limit(1),
+      scoped.from('workout_programmes').select('id,name,goal,days_per_week,session_minutes,programme_days(id,label,name,sort_order,programme_exercises(id,exercise_id,name,sort_order,target_sets,target_reps,rep_min,rep_max,target_rir,rest_seconds))').eq('client_id', userId).eq('is_active', true).order('created_at', { ascending: false }).limit(1),
       loadCoachProgress(scoped),
     ]),
     loadCoachHistory(scoped, { userId, day, offset }),
@@ -32,8 +32,9 @@ export async function buildCoachContext(scoped, { userId, day, offset = 0 }) {
     available_ingredients: foods.filter((f) => kitchen.pantry.includes(f.id)).map(({ id, name, kcal, protein, carbs, fat, allergens, vegetarian, vegan }) => ({ id, name, kcal_per_100g: kcal, protein_per_100g: protein, carbs_per_100g: carbs, fat_per_100g: fat, allergens, vegetarian, vegan })),
     available_equipment: equipment.filter((e) => e.id === 'bodyweight' || kitchen.equipment.includes(e.id)),
     exercise_library: exercises,
-    current_programme: programme ? { goal: programme.goal, days_per_week: programme.days_per_week, session_minutes: programme.session_minutes, days: programme.programme_days } : null,
+    current_programme: programme ? { name: programme.name, goal: programme.goal, days_per_week: programme.days_per_week, session_minutes: programme.session_minutes, days: programme.programme_days } : null,
     personal_history: buildCoachHistory({ day, offset, records, progress, goal, plan, catalogue, foods }),
   };
   return { context, facts, baseline, settings, goal, plan, equipment, catalogue, programme };
 }
+
