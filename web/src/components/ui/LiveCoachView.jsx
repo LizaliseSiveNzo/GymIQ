@@ -23,7 +23,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
  useEffect(()=>{const previous=document.activeElement;screen.current?.querySelector('button')?.focus();return()=>previous?.focus?.();},[]);
  useEffect(()=>{if(transcriptOpen)sheet.current?.querySelector('button')?.focus();},[transcriptOpen]);
  const active=visible[Math.min(cardIndex,visible.length-1)];
- const stateLabel=status==='connecting'||status==='idle'?'Connecting…':status==='ended'?'Call ended':activity==='speaking'?'Speaking…':activity==='thinking'?'Thinking…':activity==='hearing'?'Listening to you…':'Listening…';
+ const stateLabel=status==='reconnecting'?'Reconnecting…':status==='connecting'||status==='idle'?'Connecting…':status==='ended'?'Call ended':activity==='speaking'?'Speaking…':activity==='thinking'?'Thinking…':activity==='hearing'?'Listening to you…':'Listening…';
  function cameraDown(e){drag.current={x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture?.(e.pointerId);}
  function cameraMove(e){const d=drag.current;if(!d)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.abs(x)+Math.abs(y)>8)d.moved=true;if(d.moved&&camera.current){camera.current.dataset.dragging='true';camera.current.style.transform=expanded?`translateY(${Math.max(0,y)}px)`:`translate(${x}px, ${y}px)`;}}
  function cameraUp(e){const d=drag.current;if(!d)return;drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}if(expanded){if(!d.moved||e.clientY-d.y>65)setExpanded(false);return;}if(!d.moved){setExpanded(true);haptic();return;}const x=e.clientX<window.innerWidth/2?'left':'right',y=e.clientY<window.innerHeight/2?'top':'bottom';setCorner(`${y}-${x}`);haptic();}
@@ -49,4 +49,5 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
   {transcriptOpen&&<div className="live-sheet-backdrop" onClick={()=>setTranscriptOpen(false)}><section ref={sheet} className="live-sheet" role="dialog" aria-modal="true" aria-label="Call transcript" onClick={e=>e.stopPropagation()} onTouchStart={e=>{sheetTouch.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(sheetTouch.current!=null&&e.changedTouches[0].clientY-sheetTouch.current>80)setTranscriptOpen(false);sheetTouch.current=null;}}><div className="live-sheet-grip"/><div className="live-sheet-header"><div><span className="live-sheet-kicker">THIS CALL</span><h2>Transcript</h2></div><button type="button" aria-label="Close transcript" onClick={()=>setTranscriptOpen(false)}><Icon name="close"/></button></div><div className="live-transcript-list">{transcript.length?transcript.map((turn,i)=><div key={i}><strong>{turn.speaker==='user'?'You':'Coach'}</strong><p>{turn.text}</p></div>):<p>Your conversation will appear here as you speak.</p>}</div><p className="live-sheet-note">Transcript is available during this call.</p></section></div>}
  </div>;
 }
+
 

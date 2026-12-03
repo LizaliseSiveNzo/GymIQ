@@ -4,7 +4,9 @@ import LogSyncBanner from '../components/ui/LogSyncBanner.jsx';
 import InstallPrompt from '../components/ui/InstallPrompt.jsx';
 import Timer from '../components/ui/Timer.jsx';
 import TrainingMenu from '../components/ui/TrainingMenu.jsx';
+import CoachLauncher from './CoachLauncher.jsx';
 import {TimerAccess} from './timerAccess.js';
+import {CoachPageContext} from './coachContext.js';
 import {APP_VERSION,APP_BUILD} from '../lib/version.js';
 import './coachFab.css';
 const TABS = [
@@ -19,10 +21,11 @@ function TabIcon({ name }) {
     {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
   </svg>;
 }
-export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, headerAction, children }) {
+export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, headerAction, coachContext, children }) {
   const [timerOpen, setTimerOpen] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
-  return <TimerAccess.Provider value={{openTimer:()=>setTimerOpen(true),timerRunning}}><div className="mf-app">
+  const [pageCoachContext,setPageCoachContext] = useState(null);
+  return <TimerAccess.Provider value={{openTimer:()=>setTimerOpen(true),timerRunning}}><CoachPageContext.Provider value={setPageCoachContext}><div className="mf-app">
     <header className="mf-header" style={{ position: 'relative' }}>
       <div className="mf-header-brand"><Link className="app-wordmark" to="/workout">GYM<span>IQ</span></Link><small className="app-version" title={`Build ${APP_BUILD}`}>v{APP_VERSION}</small></div>
       {showKicker && <div className="mf-kicker">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
@@ -34,8 +37,9 @@ export default function TabShell({ title, active, showTitle = false, showKicker 
         <span className="ic"><TabIcon name={t.icon} /></span>{t.label}
       </NavLink>)}
     </nav>
-    {showCoachFab && <Link className="coach-fab" to="/coach" aria-label="Open your AI coach" title="AI coach">✦</Link>}
+    {showCoachFab && <CoachLauncher context={coachContext||pageCoachContext||{kind:active==='bank'?'nutrition':active==='workout'?'training':'app'}}/>}
     <Timer open={timerOpen} onClose={() => setTimerOpen(false)} onRunningChange={setTimerRunning} />
-  </div></TimerAccess.Provider>;
+  </div></CoachPageContext.Provider></TimerAccess.Provider>;
 }
+
 

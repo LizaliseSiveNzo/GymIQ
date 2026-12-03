@@ -13,6 +13,8 @@
   font-size: 26px;
   line-height: 1;
   text-decoration: none;
+  border: 0;
+  cursor: pointer;
   box-shadow: var(--shadow-md);
   z-index: 40;
   transform: translateX(-50%);
@@ -21,4 +23,10 @@
 .coach-fab:active { transform: translateX(-50%) scale(.92); }
 .coach-fab:focus-visible { outline: 2px solid var(--green-600); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .coach-fab { transition: none; } }
+.coach-launcher-menu { position:fixed; z-index:41; left:50%; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 86px); transform:translateX(-50%); width:min(270px,calc(100vw - 32px)); padding:8px; border:1px solid var(--border); border-radius:15px; background:var(--surface); box-shadow:var(--shadow-lg); }
+.coach-launcher-menu button,.coach-launcher-menu a { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; box-sizing:border-box; padding:11px 12px; border:0; border-radius:9px; background:transparent; color:var(--ink); font:inherit; font-size:.85rem; font-weight:700; text-decoration:none; text-align:left; cursor:pointer; }
+.coach-launcher-menu button:hover,.coach-launcher-menu a:hover { background:var(--surface-2); }
+.coach-launcher-menu span { color:var(--green-600); }
+.coach-launcher-loading { position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:var(--bg); color:var(--ink); }
+
 

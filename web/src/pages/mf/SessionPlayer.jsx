@@ -32,6 +32,7 @@ import { exerciseDefault, loadExerciseTargets, targetKey } from '../../lib/exerc
 import {loadWorkoutWeek,weekStart,dayKey,exerciseIdentity} from '../../lib/workoutWeek.js';
 import {loadResumedWorkout,rememberWorkout,forgetWorkout} from '../../lib/workoutRecovery.js';
 import {numberedSets,numberForWorkingRow,workingRows,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../../lib/sessionSets.js';
+import {currentWorkoutForCoach,validateCoachSessionSwap} from '../../lib/liveWorkoutCoach.js';
 
 const DEFAULT_SCHEME = { sets: 3, repMin: 8, repMax: 12, rir: 2, restSeconds: 90 };
 const fmtClock = formatSessionTime;
@@ -78,6 +79,7 @@ export default function SessionPlayer() {
   const priorPrRef = useRef({});
   const logIdRef = useRef(null);
   const pendingSets = useRef(new Set());
+  const liveWorkoutRef = useRef(null);
   const rowMutationIds=useRef({}),lastSetTap=useRef({});
   const [rowBusy,setRowBusy]=useState({}),[rowErrors,setRowErrors]=useState({});
   const [progress,setProgress] = useState([]);
@@ -230,7 +232,7 @@ export default function SessionPlayer() {
         // Bar denominations from default gym profile
         const gp = await supabase.from('gym_profiles').select('id').eq('user_id', profile.id).eq('is_default', true).limit(1);
         if (gp.data?.[0]) {
-          const kit=await supabase.from('gym_profile_equipment').select('equipment_id').eq('profile_id',gp.data[0].id);
+          const kit=await supabase.from('gym_profile_equipment').select('equipment_id').eq('profile_id',gp.data[0].id).eq('selected',true);
           if(!kit.error)setAvailableEquipment((kit.data||[]).map(e=>e.equipment_id));
           const ge = await supabase.from('gym_profile_equipment')
             .select('denominations_kg,equipment_id').eq('profile_id', gp.data[0].id)
@@ -352,19 +354,25 @@ export default function SessionPlayer() {
     for(let i=0;i<(item.scheme.sets||3);i++)drafts.current[k][i]={...rowDraft(item,i),kg:String(suggestion.weight),reps:String(suggestion.rowReps?.[i]??suggestion.reps),source:'manual',coachSignature:suggestion.signature};
     timer.saveRecovery();forceRender();
   }
-  async function replaceExercise(ex){
-    if(!swapItem||swapBusy||pendingSets.current.size)return;
-    if((done[swapItem.key]||[]).length){setErrText('Remove the logged sets before swapping this exercise.');return;}
+  async function saveSessionReplacement(item,ex){
+    if(!item||swapBusy||pendingSets.current.size||discardBusy||discard||showFinish||finishing)throw Error('Wait for your workout to finish saving, then try again.');
+    if((done[item.key]||[]).length)throw Error('Remove the logged sets before swapping this exercise.');
+    if(!sync.online)throw Error('Connect to change an exercise in this session.');
+    if(plan.some(p=>p.key!==item.key&&p.exerciseId===ex.id))throw Error('That exercise is already in this workout.');
     setSwapBusy(true);setErrText('');
-    const replacement={...swapItem,key:swapItem.peId?swapItem.key:keyFor(null,ex.name),exerciseId:ex.id,name:ex.name,laterality:ex.laterality,equipmentIds:ex.equipment_ids||[],replacesKey:swapItem.key,originalName:swapItem.originalName||swapItem.name};
+    const replacement={...item,key:item.peId?item.key:keyFor(null,ex.name),exerciseId:ex.id,name:ex.name,laterality:ex.laterality,equipmentIds:ex.equipment_ids||[],replacesKey:item.key,originalName:item.originalName||item.name};
     try{
-      const updated=plan.map(item=>item.key===swapItem.key?replacement:item);
+      const updated=plan.map(row=>row.key===item.key?replacement:row);
       const {data,error}=await supabase.rpc('save_workout_session_plan',{p_log:logIdRef.current,p_plan:updated});
       if(error)throw error;
-      delete drafts.current[`rows_${swapItem.key}`];delete drafts.current[`rows_${replacement.key}`];
-      setExtraRows(rows=>{const next={...rows};delete next[swapItem.key];return next;});
+      delete drafts.current[`rows_${item.key}`];delete drafts.current[`rows_${replacement.key}`];
+      setExtraRows(rows=>{const next={...rows};delete next[item.key];return next;});
       setPlan(data);setSwapItem(null);timer.saveRecovery();forceRender();
-    }catch(e){setErrText(e.message||'Could not save this exercise replacement.');}finally{setSwapBusy(false);}
+      return {status:'updated',previous:item.name,exercise:ex.name,scope:'current workout only'};
+    }finally{setSwapBusy(false);}
+  }
+  async function replaceExercise(ex){
+    try{await saveSessionReplacement(swapItem,ex);}catch(e){setErrText(e.message||'Could not save this exercise replacement.');}
   }
   function correctSessionSet(row) {
     setDone(done=>Object.fromEntries(Object.entries(done).map(([key,sets])=>[key,sets.map(s=>s.id===row.id?row:s)])));
@@ -465,9 +473,22 @@ export default function SessionPlayer() {
   const targetMet = (item) => workingDone(item) >= (item.scheme.sets || 0);
   const allMet = includedPlan.length > 0 && includedPlan.every(targetMet);
   const active = includedPlan[Math.min(activeIdx, Math.max(0, includedPlan.length - 1))] || null;
+  liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId};
+  const coachContext={kind:'workout',
+    getCurrentWorkout:()=>currentWorkoutForCoach(liveWorkoutRef.current),
+    replaceCurrentExercise:async (exerciseId,isActive=()=>true)=>{
+      const snapshot=liveWorkoutRef.current,item=snapshot?.active;
+      if(!item||typeof exerciseId!=='string')throw Error('Choose a replacement for the current exercise.');
+      const {data:ex,error}=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',exerciseId).maybeSingle();
+      if(error||!ex)throw Error('That exercise is not available in your library.');
+      const latest=liveWorkoutRef.current;
+      validateCoachSessionSwap(snapshot,latest,ex,pendingSets.current.size);
+      if(!isActive())throw Error('This request was interrupted.');
+      return saveSessionReplacement(item,ex);
+    }};
 
   return (
-    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'}>
+    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext}>
       {errText && <div className="inline-error" role="alert">{errText}</div>}
       <SessionTiming clock={timer.clock} soundOn={soundOn} restComplete={restComplete}
         onPause={pauseSession} onResume={resumeSession}
@@ -666,3 +687,4 @@ export default function SessionPlayer() {
 }
 
 function keyFor(peId, name) { return peId ? `pe_${peId}` : `nm_${name}`; }
+

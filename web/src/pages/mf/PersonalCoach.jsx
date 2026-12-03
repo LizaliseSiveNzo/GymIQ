@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {supabase} from '../../lib/supabaseClient.js';
@@ -10,6 +10,7 @@ import {readView,saveView} from '../../lib/deviceCache.js';
 import {getAiConsent,setAiConsent} from '../../lib/aiConsent.js';
 import {reportClientIssue} from '../../lib/clientIssues.js';
 import GeminiLiveCoach from '../../components/ui/GeminiLiveCoach.jsx';
+import CoachCheckIn from '../../components/ui/CoachCheckIn.jsx';
 import useMembership from '../../hooks/useMembership.js';
 import './personalCoach.css';
 
@@ -35,12 +36,14 @@ const camIcon=<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const sendIcon=<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>;
 export default function PersonalCoach(){
  const {profile}=useAuth();
+ const location=useLocation();
  const [access,setAccess]=useState(null);
  const [turns,setTurns]=useState([]),[proposals,setProposals]=useState([]),[message,setMessage]=useState('');
  const [listening,setListening]=useState(false),[readingId,setReadingId]=useState(null);
  const [aiSharing,setAiSharing]=useState(getAiConsent);
  const [voices,setVoices]=useState([]),[voiceUri,setVoiceUri]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[settingsOpen,setSettingsOpen]=useState(false),[loadingSpeech,setLoadingSpeech]=useState(null),[voiceOpen,setVoiceOpen]=useState(false);
+ const [liveContext,setLiveContext]=useState(null);
  const voice=useRef(null),speech=useRef(null),conversation=useRef(null),request=useRef(null),settingsDialog=useRef(null);
  const cloudAudio=useRef(null),readingVersion=useRef(0);
  const selectedVoice=chooseCoachVoice(voices);
@@ -137,6 +140,7 @@ export default function PersonalCoach(){
 
  return <TabShell title="AI coach" showKicker={false} showCoachFab={false} headerAction={<button type="button" className="coach-settings-btn" onClick={()=>setSettingsOpen(true)} aria-label="Coach settings">{gearIcon}</button>}><div className="coach-page">
   {!access?<p role="status">Opening your coach…</p>:!access.enabled?<p className="mf-card">Your personal coach isn’t available for this account.</p>:<>
+   {premium&&<CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'} onTalk={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext({kind:'checkin'});setVoiceOpen(true);}}/>}
    {readingId&&<button type="button" className="btn btn-secondary coach-stop" onClick={stopReading}>■ Stop reading</button>}
    <div className="coach-workspace">
     <section ref={conversation} className="coach-conversation" aria-label="Coach conversation" aria-busy={busy==='chat'}>
@@ -155,7 +159,7 @@ export default function PersonalCoach(){
     {listening&&<p className="coach-listening" role="status">Listening… speak now · tap the mic to stop.</p>}
     {!access.configured&&<p className="inline-error coach-feedback">Your coach is unavailable right now.</p>}
     <form className="coach-composer" onSubmit={send}>
-     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
+     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext(null);setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
      <label className="coach-visually-hidden" htmlFor="coach-message">Message your coach</label>
      <textarea id="coach-message" maxLength={2000} rows={1} value={message} disabled={!!busy} placeholder="Message your coach" onChange={e=>{setMessage(e.target.value);request.current=null;}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
      {speechRecognitionClass()&&<button type="button" className={`coach-mic ${listening?'is-listening':''}`} disabled={!!busy} onClick={dictate} aria-label={listening?'Stop listening':'Speak your message'}>{micIcon}</button>}
@@ -164,5 +168,6 @@ export default function PersonalCoach(){
    </div>
    <dialog ref={settingsDialog} className="coach-settings-sheet" aria-label="Coach settings" onCancel={()=>setSettingsOpen(false)}><div className="coach-settings-head"><h2>Coach settings</h2><button type="button" className="btn btn-ghost" onClick={()=>setSettingsOpen(false)} aria-label="Close">✕</button></div><label className="coach-settings-row" htmlFor="coach-voice">Reading voice<select id="coach-voice" value={['','gemini'].includes(voiceUri)||voices.some(v=>v.voiceURI===voiceUri)?voiceUri:'gemini'} onChange={e=>{stopReading();setVoiceUri(e.target.value);try{localStorage.setItem(`gymiq_coach_voice_${profile.id}`,e.target.value);}catch{/* Optional device preference. */}}}><option value="gemini">Gemini (Read aloud)</option><option value="">Device · {selectedVoice?.name||'default'}</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label><label className="coach-settings-row" style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}><input type="checkbox" checked={aiSharing} onChange={e=>{const allowed=e.target.checked;setAiConsent(allowed);setAiSharing(allowed);if(!allowed){stopReading();setVoiceOpen(false);}}} />Share with AI assistants (DeepSeek & Gemini)</label><Link to="/privacy" className="coach-settings-link">Privacy</Link></dialog>
   </>}
- </div><GeminiLiveCoach open={voiceOpen} onClose={()=>setVoiceOpen(false)} /></TabShell>;
+ </div><GeminiLiveCoach open={voiceOpen} appContext={liveContext} onClose={()=>{setVoiceOpen(false);void refresh().catch(()=>setError('Could not refresh your coach history.'));}} /></TabShell>;
 }
+

@@ -7,6 +7,7 @@ import { LIVE_ACCOUNT_TOOL_NAMES, validLiveUuid, replacePlannedMeal, workoutTarg
 import { executeLiveDiary } from '../_shared/liveCoachDiary.js';
 
 const DRAFTS: Record<string,string> = {draft_meal:'meal',log_food:'log_food',draft_meal_plan:'meal_plan',replace_planned_meal:'meal_plan',draft_workout:'workout'};
+const EXTRA_READS = new Set(['get_weekly_checkin']);
 
 Deno.serve(async (req:Request) => {
   if (req.method === 'OPTIONS') return json({});
@@ -18,7 +19,7 @@ Deno.serve(async (req:Request) => {
     if (raw.length > 40000) return json({ error: 'That request is too large.' }, 400);
     const body = JSON.parse(raw);
     const name=body?.name, args=body?.args||{};
-    if (typeof name !== 'string' || (!DRAFTS[name] && !LIVE_ACCOUNT_TOOL_NAMES.has(name))) return json({ error: 'That action is not supported.' }, 400);
+    if (typeof name !== 'string' || (!DRAFTS[name] && !LIVE_ACCOUNT_TOOL_NAMES.has(name) && !EXTRA_READS.has(name))) return json({ error: 'That action is not supported.' }, 400);
     if (typeof args !== 'object' || Array.isArray(args)) return json({ error: 'Please retry that request.' }, 400);
     const offset=body.offset===undefined?0:body.offset;
     if (!Number.isInteger(offset)||Math.abs(offset)>840) return json({error:'Please check your device time zone.'},400);
@@ -47,6 +48,7 @@ Deno.serve(async (req:Request) => {
     const {context,facts,baseline,plan,programme}=await buildCoachContext(scoped,{userId:user.id,day:today,offset});
     if(name==='get_training_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,current_programme:facts.current_programme,training:facts.personal_history.training});
     if(name==='get_nutrition_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,goal:facts.personal_history.goal,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
+    if(name==='get_weekly_checkin')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,training:facts.personal_history.training,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
     if(name==='change_workout_targets'){
       if(!validLiveUuid(args.programme_exercise_id))return json({error:'Choose a specific exercise from your current programme.'},400);
       const workoutDay=programme?.programme_days?.find((day:{programme_exercises?:Array<{id:string}>})=>day.programme_exercises?.some(item=>item.id===args.programme_exercise_id));
@@ -88,4 +90,5 @@ Deno.serve(async (req:Request) => {
     return json({error:safe},400);
   }
 });
+
 

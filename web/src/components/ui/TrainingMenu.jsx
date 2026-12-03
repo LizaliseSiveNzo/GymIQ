@@ -24,7 +24,9 @@ export default function TrainingMenu(){
    <Link to="/workout/analytics" onClick={close}><span>Analytics</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/stats" onClick={close}><span>Exercise stats</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/history" onClick={close}><span>History</span><span aria-hidden="true">↗</span></Link>
+   <Link to="/coach?checkin=1" onClick={close}><span>Weekly check-in</span><span aria-hidden="true">↗</span></Link>
   </nav>
  </details>;
 }
+
 

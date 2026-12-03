@@ -15,6 +15,7 @@ import MealScanSheet from './ui/MealScanSheet.jsx';
 import ProductScanSheet from './ui/ProductScanSheet.jsx';
 import {analyzeMealPhoto} from '../lib/mealVision.js';
 import {getAiConsent} from '../lib/aiConsent.js';
+import {useCoachPageContext} from '../shell/coachContext.js';
 const AiReviewCard=lazy(()=>import('./ui/AiReviewCard.jsx'));
 
 const initial={sex:'female',age:'',height_cm:'',weight_kg:'',goal_weight_kg:'',monthly_loss_kg:1,activity_level:'sedentary',gym_days:3,gym_minutes:45,gym_basis:'planned',diet:'regular',excludes:[],general_plan:false};
@@ -32,6 +33,7 @@ async function invoke(body){
 }
 export default function NutritionHub({userId,section='home',onSectionChange=()=>{}}){
   const sync=useLogSync();
+  const setCoachPageContext=useCoachPageContext();
   const [recent,setRecent]=useState([]),[favourites,setFavourites]=useState([]);
   const [day,setDay]=useState(localDay()),[settings,setSettings]=useState(initial),[goal,setGoal]=useState(null);
   const [days,setDays]=useState([]),[entries,setEntries]=useState([]),[saved,setSaved]=useState([]),[plan,setPlan]=useState(null);
@@ -43,6 +45,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const today=localDay();
   const goalDialog=useRef(null);
   const [goalDismissed,setGoalDismissed]=useState(false);
+  useEffect(()=>{setCoachPageContext({kind:'nutrition',day});return()=>setCoachPageContext(null);},[day,setCoachPageContext]);
   useEffect(()=>{let active=true;setLoading(true);setError('');
     const saved=readView(userId,`nutrition:${day}`);
     function show(values){
@@ -91,6 +94,21 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     setDays(d.data||[]);setEntries(e.data||[]);
   }
   useEffect(()=>subscribeSynced(entry=>{if(entry.userId===userId&&entry.kind==='food'){void refresh().catch(()=>setError('Food synced, but totals could not refresh. Reload when connected.'));supabase.from('calorie_transactions').select('id,label,kcal,meal_slot,meal_snapshot,log_day').eq('user_id',userId).eq('kind','food').order('occurred_at',{ascending:false}).limit(30).then(({data,error})=>{if(!error)setRecent(data||[]);});}}),[userId,day]);
+  useEffect(()=>{let active=true;async function refreshAfterCoach(){
+    if(!navigator.onLine)return;
+    try{
+      await refresh();
+      const [nextPlan,nextMeals]=await Promise.all([
+        supabase.from('nutrition_meal_plans').select('*').eq('user_id',userId).eq('day',day).maybeSingle(),
+        supabase.from('saved_meals').select('*').eq('user_id',userId).order('created_at',{ascending:false}),
+      ]);
+      if(nextPlan.error||nextMeals.error)throw Error('Could not refresh your meals.');
+      if(active){setPlan(nextPlan.data);setSaved(nextMeals.data||[]);}
+    }catch{if(active)setError('Could not refresh your food records. Reload when connected.');}
+  }
+  window.addEventListener('gymiq-coach-updated',refreshAfterCoach);
+  return()=>{active=false;window.removeEventListener('gymiq-coach-updated',refreshAfterCoach);};
+  },[userId,day]);
   async function action(fn){if(busy)return;setBusy(true);setError('');setNotice('');try{await fn();}catch(e){setError(e.message||'Could not save. Please try again.');}finally{setBusy(false);}}
   async function saveGoal(e){e.preventDefault();await action(async()=>{
     const data=await invoke({action:'goal',settings});
@@ -290,4 +308,5 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     </dialog>
   </div>;
 }
+
 
