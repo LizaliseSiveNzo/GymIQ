@@ -156,6 +156,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   function addPhotoItem(foodId){const food=foods.find(f=>f.id===foodId);if(food)setPhotoItems(prev=>[...(prev||[]),{name:food.name,food_id:food.id,grams:food.portion_grams||100,estimated:false}]);}
   function removePhotoItem(i){setPhotoItems(prev=>(prev||[]).filter((_,n)=>n!==i));}
   async function savePhotoMeal(selectedDay,slot){
+    if((photoItems||[]).some(f=>!f.food_id||!(f.grams>0))){setPhotoError('Choose a matching food and portion for each item before logging.');return;}
     const items=(photoItems||[]).filter(f=>f.food_id&&f.grams>0).map(f=>({food_id:f.food_id,grams:f.grams}));
     if(!items.length){setPhotoError('No recognisable foods matched the library. Pick a food or log it manually instead.');return;}
     const name=(photoItems||[]).filter(f=>f.food_id).map(f=>f.name).slice(0,3).join(' + ');
@@ -238,7 +239,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     {notice&&<p className="nutrition-notice" role="status">{notice}</p>}
     {section!=='home'&&!['sources','insights'].includes(section)&&<div className="nutrition-view-date">{datePicker}</div>}
     {section==='home'&&<NutritionOverview day={day} today={today} datePicker={datePicker} weekStartDay={weekStartDay} currentWeekStart={currentWeekStart} weekEnd={addDays(weekStartDay,6)} dateLabel={dateLabel} shiftWeek={shiftWeek} busy={busy} period={period} setPeriod={setPeriod} summary={summary} guideKnown={guideKnown} dayMacros={dayMacros} macroTargets={macroTargets} onGoals={()=>onSectionChange('goals')}/>}
-    {section==='home'&&<section className="nutrition-capture" aria-label="Add food from a photo"><div><span className="nutrition-capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span><div><h2>Snap your meal</h2><p>Get a head start on your food log.</p></div></div><div className="nutrition-capture-actions"><button type="button" className="btn btn-primary" disabled={photoBusy} onClick={()=>photoInput.current?.click()}>Open camera <span aria-hidden="true">?</span></button><button type="button" className="btn btn-ghost" disabled={photoBusy} onClick={()=>galleryInput.current?.click()}>Choose photo</button></div></section>}
+    {section==='home'&&<section className="nutrition-capture" aria-label="Add food from a photo"><div><span className="nutrition-capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span><div><h2>Snap your meal or product</h2><p>For packaged foods, include a clear photo of the nutrition label.</p></div></div><div className="nutrition-capture-actions"><button type="button" className="btn btn-primary" disabled={photoBusy} onClick={()=>photoInput.current?.click()}>Open camera</button><button type="button" className="btn btn-ghost" disabled={photoBusy} onClick={()=>galleryInput.current?.click()}>Choose photos</button></div></section>}
     {section==='goals'&&<section className="mf-card"><h2>Your monthly goal</h2><p className="subtle">For general adult planning. Use 0 kg for maintenance. This tool does not provide a weight-gain plan. Limits may reduce the requested pace.</p><form onSubmit={saveGoal} className="nutrition-form">
       <div className="nutrition-fields"><label>Sex used for energy estimate<select value={settings.sex} onChange={e=>update('sex',e.target.value)}><option value="female">Female</option><option value="male">Male</option></select></label>
       {[['age','Age · years',18,85,1],['height_cm','Height · cm',130,230,.1],['weight_kg','Current weight · kg',35,300,.1],['goal_weight_kg','Goal weight · kg',35,300,.1],['monthly_loss_kg','Wanted loss · kg / 30 days',0,4,.1]].map(([key,label,min,max,step])=><label key={key}>{label}<input required type="number" inputMode="decimal" min={min} max={max} step={step} value={settings[key]} onChange={e=>update(key,e.target.value)}/></label>)}
@@ -289,3 +290,4 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     </dialog>
   </div>;
 }
+

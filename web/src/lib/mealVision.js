@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient.js';
 import { requireAiSharing } from './aiConsent.js';
 
-// Downscale a photo to ~1024px JPEG (keeps the vision call cheap and private),
+// Retain enough detail to read packaging while bounding upload size.
 // then ask the meal-analyze edge function to identify foods and portions.
 export async function analyzeMealPhoto(files) {
   requireAiSharing();
@@ -20,7 +20,7 @@ function downscaleImage(file) {
     const url = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const max = 1024;
+      const max = 1600;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const w = Math.max(1, Math.round(img.width * scale));
       const h = Math.max(1, Math.round(img.height * scale));
@@ -29,9 +29,10 @@ function downscaleImage(file) {
       const ctx = canvas.getContext('2d');
       if (!ctx) { reject(Error('Could not read that image.')); return; }
       ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
+      resolve(canvas.toDataURL('image/jpeg', 0.84).split(',')[1]);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(Error('Could not read that image.')); };
     img.src = url;
   });
 }
+

@@ -67,7 +67,8 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
     .slice(0, 4)
     .join(', ') || 'Your meal';
 
-  const hasItems = items.some((f) => f.food_id && f.grams > 0);
+  const needsMatch = items.some((f) => !f.food_id);
+  const hasItems = items.length > 0 && items.every((f) => f.food_id && f.grams > 0);
 
   async function handleSave() {
     if (saving) return;
@@ -112,6 +113,7 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
               </div>
             </div>
             <p className="meal-scan-estimate">Estimates from the photo — check and adjust.</p>
+            {needsMatch && <p className="meal-scan-estimate">Choose a matching food or remove each unmatched item before logging.</p>}
 
             <div className="meal-scan-items">
               {withKcal.map((f, i) => (
@@ -124,9 +126,9 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
                     </div>
                   ) : (
                     <>
-                      <span className="ms-item-name">{f.name}{f.estimated && <em>estimate</em>}</span>
+                      <span className="ms-item-name">{f.name}{!f.food_id && <em>choose match</em>}</span>
                       <span className="ms-item-portion">{f.grams}g</span>
-                      <span className="ms-item-kcal">{f.kcal} kcal</span>
+                      <span className="ms-item-kcal">{f.food_id ? `${f.kcal} kcal` : '—'}</span>
                     </>
                   )}
                 </div>
@@ -154,3 +156,4 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
     </div>
   );
 }
+

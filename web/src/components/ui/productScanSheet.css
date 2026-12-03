@@ -30,5 +30,9 @@
 @media (prefers-reduced-motion:reduce){.product-sheet{animation:none}}
 
 
-.product-sheet { background: rgba(255,255,255,.97); color: var(--ink); }
+.product-sheet { background: rgba(255,255,255,.97); color: var(--ink); box-sizing:border-box; max-height:calc(100dvh - 70px); overflow-y:auto; overscroll-behavior:contain; }
 .product-hero strong { color: var(--green-600); }
+.product-energy-input { display:flex; gap:8px; }
+.product-energy-input input { min-width:0; flex:1; }
+.product-energy-input select { min-height:44px; padding:0 10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--ink); font:inherit; }
+
