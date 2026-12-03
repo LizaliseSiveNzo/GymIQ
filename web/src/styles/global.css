@@ -242,3 +242,10 @@ html { -webkit-text-size-adjust: 100%; }
   .hamburger-bars { width: 18px; gap: 4px; }
   .hamburger-bars i { height: 2px; }
 }
+
+
+.lp-nav { background: rgba(255,255,255,.95); }
+.auth-brand .app-wordmark { color: #fff; }
+.auth-brand .app-wordmark > span:first-child { color: #dce7d8; }
+.auth-brand p { color: #d3e0e2; }
+.auth-brand .launch-eyebrow { color: #dce7d8; }

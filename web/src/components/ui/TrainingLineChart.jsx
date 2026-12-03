@@ -15,12 +15,12 @@ export default function TrainingLineChart({points,metric='load',name}){
  return <div ref={box} className="analytics-line-chart">
   {!points.length?<div className="analytics-empty">No completed sets for this exercise in the selected period.</div>:<>
    <svg viewBox={`0 0 ${width} ${h}`} width="100%" height={h} role="img" aria-label={`${name}: ${metric==='load'?'heaviest working-set load':'highest recorded reps'} over ${points.length} sessions`}>
-    <title>{name} · {unit} by completed session</title><defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c4ff31" stopOpacity=".2"/><stop offset="100%" stopColor="#c4ff31" stopOpacity="0"/></linearGradient></defs>
+    <title>{name} · {unit} by completed session</title><defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--green-600)" stopOpacity=".2"/><stop offset="100%" stopColor="var(--green-600)" stopOpacity="0"/></linearGradient></defs>
     {ticks.map(t=><g key={t}><line x1={left} x2={width-right} y1={top+plotH-t/max*plotH} y2={top+plotH-t/max*plotH} stroke="currentColor" opacity=".12"/><text x={left-9} y={top+plotH-t/max*plotH+4} textAnchor="end" className="analytics-axis">{t}</text></g>)}
     {points.length>1&&<polygon points={`${x(points[0])},${top+plotH} ${coords} ${x(points[points.length-1])},${top+plotH}`} fill={`url(#${gradient})`}/>}
-    <polyline points={coords} fill="none" stroke="#c4ff31" strokeWidth="2.5" strokeLinejoin="round"/>
-    {point&&<line x1={x(point)} x2={x(point)} y1={top} y2={top+plotH} stroke="#c4ff31" strokeDasharray="3 5" opacity=".3"/>}
-    {points.map((p,i)=><g key={p.id} onMouseEnter={()=>setSelected(i)} onClick={()=>setSelected(i)}><circle cx={x(p)} cy={y(p)} r="12" fill="transparent"/><circle cx={x(p)} cy={y(p)} r={i===selected?5:3.5} fill={i===selected?'#fff':'#c4ff31'} stroke="#171717" strokeWidth="2"/><title>{dateLabel(p.date)} · {p[field]} {unit}</title></g>)}
+    <polyline points={coords} fill="none" stroke="var(--green-600)" strokeWidth="2.5" strokeLinejoin="round"/>
+    {point&&<line x1={x(point)} x2={x(point)} y1={top} y2={top+plotH} stroke="var(--green-600)" strokeDasharray="3 5" opacity=".3"/>}
+    {points.map((p,i)=><g key={p.id} onMouseEnter={()=>setSelected(i)} onClick={()=>setSelected(i)}><circle cx={x(p)} cy={y(p)} r="12" fill="transparent"/><circle cx={x(p)} cy={y(p)} r={i===selected?5:3.5} fill={i===selected?'var(--surface)':'var(--green-600)'} stroke="var(--green-600)" strokeWidth="2"/><title>{dateLabel(p.date)} · {p[field]} {unit}</title></g>)}
     {dates.map(i=><text key={i} x={x(points[i])} y={h-13} textAnchor={points.length===1?'middle':i===0?'start':i===points.length-1?'end':'middle'} className="analytics-axis">{dateLabel(points[i].date)}</text>)}
    </svg>
    <div className="analytics-point-info" aria-live="polite"><strong>{point?metric==='load'?`${point.load} kg × ${point.loadReps} reps`:`${point.bestReps} reps at ${point.repsLoad} kg`:'—'}</strong><span>{point&&new Date(point.date).toLocaleString()} · {point?.sets} working sets</span></div>

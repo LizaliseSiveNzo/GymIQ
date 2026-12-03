@@ -20,3 +20,9 @@
 .diary-entry-actions{flex:none;display:flex;flex-direction:column;gap:4px;justify-content:center;padding:12px}
 .diary-entry-actions .btn{min-height:36px;padding:6px 10px;font-size:12px}
 @media(max-width:420px){.diary-entry-media,.diary-entry-media .food-image{width:72px}.diary-entry-actions{flex-direction:row;align-self:flex-end;padding:8px 10px}}
+
+
+.nutrition-overview { background: linear-gradient(130deg, #eff4ee, var(--surface) 75%); }
+.nutrition-check input { accent-color: var(--green-600); }
+.nutrition-preview, .nutrition-notice { border-color: var(--border-strong); background: var(--green-100); }
+.nutrition-hub button:focus-visible, .nutrition-hub summary:focus-visible { outline-color: var(--green-600); }

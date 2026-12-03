@@ -4,8 +4,8 @@
  */
 
 /* ============================================================================
-   GymIQ Design System — v2 (dark)
-   Charcoal base + electric-lime accent. Trainer ↔ client, adults-only.
+   GymIQ Design System — Field
+   Forest green, sage and lime on cool white surfaces.
    Install: import this once at your app root (e.g. in web/src/main.jsx:
      import '../../design/gymiq-design-system.css';
    or copy into web/src/styles/ and import there.)
@@ -16,46 +16,47 @@
 
 :root {
   /* ============================================================
-     GymIQ dark theme — charcoal base + electric-lime accent.
-     Variable NAMES are kept (navy-* / green-*) so no component
-     markup changes; only the VALUES flipped from the old PitchIQ
-     light/red identity. green-* now holds lime; navy-* now holds
-     the dark panel scale used by the sidebar and dark bands.
+     Shared Field palette. Existing variable names are retained for
+     compatibility with components throughout the app.
      ============================================================ */
 
   /* ---------- Dark panel scale (sidebar, bands, avatars) ---------- */
-  --navy-900: #000000;   /* darkest — sidebar / band background */
-  --navy-800: #0B0B0B;
-  --navy-700: #161616;   /* raised dark surface */
-  --navy-600: #262626;   /* avatar / chip fills */
-  --navy-500: #333333;
+  --navy-900: #102B20;
+  --navy-800: #193C31;
+  --navy-700: #285243;
+  --navy-600: #446657;
+  --navy-500: #627F70;
 
-  /* ---------- Brand: electric lime (action) ---------- */
-  --green-700: #A6E000;  /* hover / pressed */
-  --green-600: #C6FF3A;  /* primary action — electric lime */
-  --green-500: #B6F82E;  /* focus ring / active accent */
-  --green-400: #D6FF6E;
-  --green-100: rgba(198,255,58,.14);  /* lime tint / active bg */
-  --on-accent: #0C0F14;  /* text/icons ON lime (dark, for contrast) */
+  /* ---------- Brand: forest green with sage and lime accents ---------- */
+  --green-700: #102F23;
+  --green-600: #193C31;
+  --green-500: #285243;
+  --green-400: #60856D;
+  --green-100: rgba(113,153,119,.15);
+  --field-lime: #C4D765;
+  --field-sage: #DCE7D8;
+  --on-accent: #FFFFFF;
 
   /* ---------- Energy (gamification pop) ---------- */
-  --energy: #FF6A3D;     /* warm orange, distinct from the lime accent */
+  --energy: var(--field-lime);
 
-  /* ---------- Neutrals (dark) — MacroFactor-style near-black ---------- */
-  --bg:            #0B0B0B;  /* app background — near-black */
-  --surface:       #161616;  /* cards / panels */
-  --surface-2:     #202020;  /* subtle fills / inputs */
-  --border:        #242424;
-  --border-strong: #333333;
-  --ink:           #F5F5F5;  /* body + heading text (light) */
-  --text-muted:    #A8A8A8;  /* supporting text */
-  --text-subtle:   #7A7A7A;  /* captions / hints */
+  /* ---------- Light surfaces and forest text ---------- */
+  --bg:            #F3F6F6;
+  --surface:       #FFFFFF;
+  --surface-1:     var(--surface);
+  --surface-2:     #EFF4EE;
+  --border:        #D6E1D9;
+  --border-strong: #BCCEC0;
+  --ink:           #193C31;
+  --text:          var(--ink);
+  --text-muted:    #52685B;
+  --text-subtle:   #5C7063;
 
-  /* ---------- Semantic (brightened for dark) ---------- */
-  --success: #34D399;
-  --warning: #FBBF24;
-  --danger:  #FB7185;
-  --info:    #60A5FA;
+  /* ---------- Semantic ---------- */
+  --success: #27785D;
+  --warning: #806000;
+  --danger:  #B33D4B;
+  --info:    #326B9A;
   --success-bg: rgba(52,211,153,.14);
   --warning-bg: rgba(251,191,36,.14);
   --danger-bg:  rgba(251,113,133,.14);
@@ -82,10 +83,10 @@
   --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px; --r-full: 999px;
 
   /* ---------- Shadows (soft, light-UI) ---------- */
-  --shadow-xs: 0 1px 2px rgba(0,0,0,.4);
-  --shadow-sm: 0 2px 8px rgba(0,0,0,.45);
-  --shadow-md: 0 8px 24px rgba(0,0,0,.5);
-  --shadow-lg: 0 18px 50px rgba(0,0,0,.6);
+  --shadow-xs: 0 1px 2px rgba(25,60,49,.06);
+  --shadow-sm: 0 2px 8px rgba(25,60,49,.08);
+  --shadow-md: 0 8px 24px rgba(25,60,49,.10);
+  --shadow-lg: 0 18px 50px rgba(25,60,49,.14);
 
   /* ---------- Layout ---------- */
   --sidebar-w: 240px;

@@ -66,3 +66,9 @@
  .meal-scan-sheet{transform:none}
  .ms-macro{opacity:1}
 }
+
+
+.meal-scan-sheet, .meal-scan-error { background: rgba(255,255,255,.97); color: var(--ink); }
+.meal-scan-item { background: var(--surface-2); }
+.meal-scan-kcal strong, .ms-item-name em, .ms-item-kcal { color: var(--green-600); }
+.meal-scan-line { background: linear-gradient(90deg, transparent, var(--green-400), transparent); box-shadow: 0 0 18px var(--green-400); }

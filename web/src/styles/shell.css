@@ -417,3 +417,31 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .ai-review-note { font-size: 11px !important; line-height: 1.6; }
 .ai-review-result { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; font-size: 13px; line-height: 1.65; }
 .ai-review-next { background: var(--surface-2); padding: 12px; border-radius: 12px; }
+
+
+/* Field: forest, sage and lime on cool white. */
+.app-wordmark { font-style: normal; font-weight: 800; }
+.mf-tabbar { background: rgba(255,255,255,.97); box-shadow: 0 -4px 22px rgba(25,60,49,.06); }
+.mf-tab.active { background: var(--green-100); }
+.mf-tab .ic { display: flex; align-items: center; justify-content: center; }
+.mf-tab .ic svg { width: 23px; height: 23px; }
+.training-program { background: linear-gradient(135deg, #eff4ee, var(--surface) 75%); border-color: var(--border); }
+.avatar-lg { background: var(--green-100); color: var(--green-700); }
+.launch-feature.flagship, .plan-col.premium { border-color: var(--border-strong); background: linear-gradient(140deg, #eff4ee, var(--surface)); }
+.feature-badge.is-premium { background: var(--green-100); color: var(--green-700); border-color: var(--border-strong); }
+.membership-card { border-color: var(--border-strong); }
+.product-preview { border-color: var(--border); background: linear-gradient(145deg, #eff4ee, #fff); box-shadow: var(--shadow-lg); }
+.preview-top, .preview-session p, .preview-exercise > span, .preview-bank p { color: var(--text-muted); }
+.product-preview h2 span { color: var(--text-muted); }
+.preview-session, .preview-exercise { border-color: var(--border); }
+.preview-letter { color: var(--on-accent); }
+.preview-bank { background: var(--surface-2); border-color: var(--border); }
+.exercise-guide-dialog { background: var(--surface); }
+
+/* Field identity and current-day emphasis */
+.app-wordmark > span:first-child { color: inherit; }
+.mf-page-title { margin: 4px 0 20px; font-size: clamp(30px, 7vw, 40px); letter-spacing: -.045em; }
+.mf-tab.active { position: relative; background: transparent; color: var(--green-600); }
+.mf-tab.active::after { content: ''; position: absolute; bottom: 1px; width: min(74%, 76px); height: 4px; background: var(--field-lime); border-radius: 999px; }
+.day-pill.today { background: var(--field-lime); border-color: var(--field-lime); color: var(--ink); }
+.day-pill.today .d { color: var(--ink); }

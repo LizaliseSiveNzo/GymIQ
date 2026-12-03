@@ -43,3 +43,19 @@
 @media (prefers-reduced-motion:reduce){
  .timer-dial-wrap.is-up{animation:none}
 }
+
+
+.timer-screen { background: var(--bg); color: var(--ink); }
+.timer-glow { background: radial-gradient(60% 42% at 50% 34%, rgba(113,153,119,.15), transparent 70%); }
+.timer-close, .timer-segmented, .timer-lap { background: var(--surface-2); }
+.timer-segmented button.on, .timer-btn.primary { background: var(--green-600); color: var(--on-accent); }
+.dial-tick { stroke: #bacdce; }
+.dial-tick.major, .dial-arc, .dial-hand { stroke: var(--green-600); }
+.dial-inner { fill: #fff; stroke: var(--border); }
+.dial-knob { fill: var(--green-600); }
+.timer-readout, .timer-manual { color: var(--ink); }
+.timer-rotations { color: var(--green-700); background: var(--green-100); }
+.timer-timesup { color: var(--green-700); }
+.timer-lap.fastest { outline-color: var(--green-600); }
+.timer-btn { box-shadow: var(--shadow-sm); }
+.timer-btn.secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); }

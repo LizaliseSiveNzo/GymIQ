@@ -6,11 +6,18 @@ import Timer from '../components/ui/Timer.jsx';
 import {APP_VERSION,APP_BUILD} from '../lib/version.js';
 import './coachFab.css';
 const TABS = [
-  { label: 'Workouts', icon: '◈', path: '/workout' },
-  { label: 'Calorie Bank', icon: '◎', path: '/bank' },
-  { label: 'Account', icon: '☰', path: '/more' },
+  { label: 'Workouts', icon: 'workout', path: '/workout' },
+  { label: 'Calorie Bank', icon: 'bank', path: '/bank' },
+  { label: 'Account', icon: 'account', path: '/more' },
 ];
-export default function TabShell({ title, showKicker = true, showCoachFab = true, headerAction, children }) {
+function TabIcon({ name }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'workout' && <><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12" /></>}
+    {name === 'bank' && <><path d="M5 4v6a3 3 0 0 0 6 0V4M8 4v16M17 4c-2 2-3 5-3 8h4M18 4v16" /></>}
+    {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
+  </svg>;
+}
+export default function TabShell({ title, showTitle = false, showKicker = true, showCoachFab = true, headerAction, children }) {
   const [timerOpen, setTimerOpen] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
   return <div className="mf-app">
@@ -19,10 +26,10 @@ export default function TabShell({ title, showKicker = true, showCoachFab = true
       {showKicker && <div className="mf-kicker">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
       <div style={{ position: 'absolute', top: 10, right: 12, display: 'flex', gap: 8, alignItems: 'center' }}>{headerAction}<InstallPrompt/></div>
     </header>
-    <main id="main-content" className="mf-content"><LogSyncBanner/>{children}</main>
+    <main id="main-content" className="mf-content">{showTitle && <h1 className="mf-page-title">{title}</h1>}<LogSyncBanner/>{children}</main>
     <nav className="mf-tabbar" aria-label="Main navigation">
       {TABS.map(t => <NavLink key={t.path} to={t.path} className={({ isActive }) => `mf-tab ${isActive ? 'active' : ''}`}>
-        <span className="ic" aria-hidden="true">{t.icon}</span>{t.label}
+        <span className="ic"><TabIcon name={t.icon} /></span>{t.label}
       </NavLink>)}
     </nav>
     {showCoachFab && <button type="button" className={`timer-fab${timerRunning ? ' is-running' : ''}`} onClick={() => setTimerOpen(true)} aria-label="Open timer" title="Timer">⏱</button>}
