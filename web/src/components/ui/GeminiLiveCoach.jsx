@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
+import { getAiConsent } from '../../lib/aiConsent.js';
 import './geminiLiveCoach.css';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
@@ -76,8 +77,10 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const masterGain = useRef(null);
   const nextPlayTime = useRef(0);
   const started = useRef(false);
+  const generation = useRef(0);
 
   function endAll() {
+    generation.current++;
     try { cameraTimer.current && clearInterval(cameraTimer.current); } catch { /* ignore */ }
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
@@ -97,12 +100,15 @@ export default function GeminiLiveCoach({ open, onClose }) {
     started.current = true;
     setCaption(''); setNotes([]); setProposals([]); setError(null); setMuted(false);
     run().catch((e) => { console.error('Gemini live failed:', e); setError(e); setStatus('ended'); });
-    return () => { started.current = false; };
+    return () => { started.current = false; endAll(); };
   }, [open]);
 
   async function run() {
+    if (!getAiConsent()) throw new Error('AI sharing is turned off. Enable it in Coach settings.');
+    const current = generation.current;
     setStatus('connecting');
     const { data, error } = await supabase.functions.invoke('gymiq-live', { body: {} });
+    if(current!==generation.current || !getAiConsent()) return;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
 
@@ -122,10 +128,11 @@ export default function GeminiLiveCoach({ open, onClose }) {
         outputAudioTranscription: {},
       },
     });
+    if(current!==generation.current || !getAiConsent()){session.close();return;}
     sessionRef.current = session;
     setStatus('live');
-    startMic(session);
-    startCamera();
+    startMic(session,current);
+    startCamera(current);
     limitTimer.current = setTimeout(() => { setStatus('ended'); endAll(); }, SESSION_LIMIT_MS);
     setTimeLeft(Math.round(SESSION_LIMIT_MS / 1000));
     tickRef.current = setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
@@ -152,6 +159,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
   }
 
   async function handleTool(fc) {
+    if (!getAiConsent()) return;
     const { data, error } = await supabase.functions.invoke('gymiq-coach-tool', { body: { name: fc.name, args: parseArgs(fc) } });
     const msg = (error && error.message) || data?.error;
     if (msg) {
@@ -169,9 +177,10 @@ export default function GeminiLiveCoach({ open, onClose }) {
     setProposals((list) => list.map((x) => x.id === p.id ? { ...x, status: discard ? 'discarded' : 'applied' } : x));
   }
 
-  function startMic(session) {
+  function startMic(session,current) {
     (async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       micStream.current = stream;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       const ctx = new Ctx({ sampleRate: 16000 });
@@ -189,13 +198,15 @@ export default function GeminiLiveCoach({ open, onClose }) {
     })().catch(() => { /* mic denied — text-only fallback */ });
   }
 
-  function startCamera() {
+  function startCamera(current) {
     (async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       selfStream.current = stream;
       if (selfVideoRef.current) selfVideoRef.current.srcObject = stream;
       const video = document.createElement('video');
       video.srcObject = stream; video.muted = true; video.playsInline = true; await video.play();
+      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       const canvas = document.createElement('canvas');
       cameraTimer.current = setInterval(() => {
         if (!sessionRef.current) return;

@@ -1,6 +1,8 @@
-import {describe,it,expect,vi} from 'vitest';
+import {describe,it,expect,vi,beforeEach,afterEach} from 'vitest';
 import {createCoachAudio} from '../coachAudio.js';
 describe('Cloud audio playback',()=>{
+ beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})));vi.stubGlobal('URL',{createObjectURL:vi.fn(()=>'blob:test-audio')});});
+ afterEach(()=>vi.unstubAllGlobals());
  const fixture=load=>{
   const instances=[];class Audio{constructor(url){this.url=url;instances.push(this);}play=vi.fn(async()=>{});pause=vi.fn();removeAttribute=vi.fn();load=vi.fn();}
   return {reader:createCoachAudio({load,AudioClass:Audio}),instances};
@@ -17,7 +19,7 @@ describe('Cloud audio playback',()=>{
  it('does not let an older reply interrupt a newer reply',async()=>{
   let resolve;const f=fixture(id=>id==='old'?new Promise(done=>{resolve=done;}):Promise.resolve({url:'https://audio.test/new',expires_in:900}));
   const old=f.reader.read('old',()=>{});await f.reader.read('new',()=>{});resolve({url:'https://audio.test/old',expires_in:900});await old;
-  expect(f.instances.map(a=>a.url)).toEqual(['https://audio.test/new']);
+  expect(f.instances.map(a=>a.url)).toEqual(['blob:test-audio']);expect(fetch).toHaveBeenCalledWith('https://audio.test/new',expect.any(Object));
  });
  it('reports play rejection and keeps the cached URL for a user-initiated retry',async()=>{
   const load=vi.fn(async()=>({url:'https://audio.test/one',expires_in:900}));class Blocked{play(){return Promise.reject(Object.assign(Error('Tap again'),{name:'NotAllowedError'}));}pause(){}}

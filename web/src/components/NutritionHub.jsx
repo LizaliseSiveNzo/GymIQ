@@ -97,6 +97,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     await refresh();setNotice('Goal saved from today. Earlier calorie guides stay unchanged. Rebuild today’s plan to use the new guide.');
   });}
   async function generate(withAi){await action(async()=>{
+    if(withAi&&!getAiConsent())throw Error('AI sharing is turned off. Enable it in Coach settings to build with AI.');
     const data=await invoke({action:'plan',consent:withAi});
     setPlan({...data,day:today});
     setNotice(data.source==='deepseek'?'AI meal choices ready. GymIQ applied your preferences and calculated portions.':withAi?'AI is unavailable or its allowance is used up. A basic plan is ready.':'Your basic meal plan is ready.');

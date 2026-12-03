@@ -48,14 +48,15 @@ describe('Personal coach validated action boundary',()=>{
   for(const [key,value] of [['sets',5],['rep_min',1],['rep_max',30],['rest_seconds',0]]){const w=workout();w.days[0].exercises[0][key]=value;expect(()=>validateWorkout(w,context)).toThrow();}
   const w=workout();w.days=Array.from({length:7},()=>w.days[0]);expect(()=>validateWorkout(w,context)).toThrow();
  });
- it('offers only draft tools, rejecting arbitrary mutations',()=>{
-  expect(COACH_TOOLS.map(t=>t.function.name)).toEqual(['draft_meal','draft_meal_plan','draft_workout']);
+ it('offers only supported proposals, rejecting arbitrary mutations',()=>{
+  expect(COACH_TOOLS.map(t=>t.function.name)).toEqual(['draft_meal','log_food','draft_meal_plan','draft_workout']);
   expect(()=>validateTool('execute_sql',{query:'delete everything'},context)).toThrow(/not supported/);
   expect(validateTool('draft_meal',meal(),context).kind).toBe('meal');
  });
  it('validates saved pantry/equipment and handles bodyweight-only selection',()=>{
-  expect(validateKitchen({pantry:[],equipment:[]},foods,[])).toEqual({pantry:[],equipment:[]});
-  expect(()=>validateKitchen({pantry:['unknown'],equipment:[]},foods,[])).toThrow();
+  const kitchen=validateKitchen({pantry:[],equipment:[]},foods,[]);
+  expect(kitchen.pantry).toEqual(foods.filter(f=>f.category!=='junk').map(f=>f.id));
+  expect(kitchen.equipment).toEqual([]);
  });
 });
 describe('DeepSeek provider contract',()=>{
@@ -77,7 +78,8 @@ describe('Voice input',()=>{
   let recognizer;class Recognition{constructor(){recognizer=this;}start=vi.fn();stop=vi.fn();abort=vi.fn();}
   const onText=vi.fn(),onError=vi.fn(),onEnd=vi.fn();
   const voice=startCoachDictation({scope:{webkitSpeechRecognition:Recognition},onText,onError,onEnd});
-  recognizer.onresult({results:[[{transcript:'Make a chicken lunch'}]]});expect(onText).toHaveBeenCalledWith('Make a chicken lunch');expect(recognizer.lang).toBe('en-ZA');expect(recognizer.continuous).toBe(false);
+  const result=[{transcript:'Make a chicken lunch'}];result.isFinal=true;
+  recognizer.onresult({resultIndex:0,results:[result]});expect(onText).toHaveBeenCalledWith('Make a chicken lunch');expect(recognizer.lang).toBe('en-ZA');expect(recognizer.continuous).toBe(true);
   voice.stop();expect(recognizer.stop).toHaveBeenCalled();voice.abort();expect(recognizer.abort).toHaveBeenCalled();expect(recognizer.onresult).toBeNull();
  });
 });

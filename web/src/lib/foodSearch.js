@@ -22,7 +22,7 @@ const KEYWORDS = [
   ['grain', /\b(oats|oat|rice|bread|pasta|noodle|cereal|quinoa|barley|corn|popcorn|rice cake|tortilla|flour|porridge)\b/i],
   ['dairy_egg', /\b(milk|yoghurt|yogurt|cheese|butter|cream|egg|whey)\b/i],
   ['legume', /\b(lentil|bean|chickpea|pea|tofu|soy|hummus|tempeh)\b/i],
-  ['nut_seed', /\b(almond|nut|peanut|cashew|walnut|seed|chia|flax|sesame|pistachio|hazelnut)\b/i],
+  ['nut_seed', /\b(almonds?|nuts?|peanuts?|cashews?|walnuts?|seeds?|chia|flax|sesame|pistachios?|hazelnuts?)\b/i],
   ['oil_fat', /\b(oil|fat|avocado)\b/i],
   ['snack', /\b(chocolate|cake|biscuit|cookie|cracker|sweet|candy|honey|jam|sugar|syrup|ice cream)\b/i],
 ];

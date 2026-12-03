@@ -38,6 +38,7 @@ export default function PersonalCoach(){
  const [access,setAccess]=useState(null);
  const [turns,setTurns]=useState([]),[proposals,setProposals]=useState([]),[message,setMessage]=useState('');
  const [listening,setListening]=useState(false),[readingId,setReadingId]=useState(null);
+ const [aiSharing,setAiSharing]=useState(getAiConsent);
  const [voices,setVoices]=useState([]),[voiceUri,setVoiceUri]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[settingsOpen,setSettingsOpen]=useState(false),[loadingSpeech,setLoadingSpeech]=useState(null),[voiceOpen,setVoiceOpen]=useState(false);
  const voice=useRef(null),speech=useRef(null),conversation=useRef(null),request=useRef(null),settingsDialog=useRef(null);
@@ -54,7 +55,7 @@ export default function PersonalCoach(){
  },[profile.id]);
  useEffect(()=>{if(settingsOpen&&settingsDialog.current&&!settingsDialog.current.open)settingsDialog.current.showModal();else if(!settingsOpen&&settingsDialog.current?.open)settingsDialog.current.close();},[settingsOpen]);
  useEffect(()=>{if(voiceUri==='gemini')cloudAudio.current ||= createCoachAudio({load:loadSpeech});},[voiceUri,profile.id]);
- useEffect(()=>{if(voiceUri!=='gemini'){setLoadingSpeech(null);return;}const last=turns.filter(t=>t.status==='done'&&t.reply).slice(-1)[0];if(!last){setLoadingSpeech(null);return;}setLoadingSpeech(last.id);cloudAudio.current?.prefetch?.(last.id,()=>setLoadingSpeech(cur=>cur===last.id?null:cur));},[turns,voiceUri]);
+ useEffect(()=>{if(voiceUri!=='gemini'||!aiSharing){setLoadingSpeech(null);return;}const last=turns.filter(t=>t.status==='done'&&t.reply).slice(-1)[0];if(!last){setLoadingSpeech(null);return;}setLoadingSpeech(last.id);cloudAudio.current?.prefetch?.(last.id,()=>setLoadingSpeech(cur=>cur===last.id?null:cur));},[turns,voiceUri,aiSharing]);
  async function refresh(){
   const results=await Promise.all([
    supabase.from('coach_turns').select('id,prompt,reply,status,created_at').eq('user_id',profile.id).order('created_at',{ascending:false}).limit(20),
@@ -103,6 +104,7 @@ export default function PersonalCoach(){
  }
  function stopReading(){readingVersion.current++;cloudAudio.current?.stop();speech.current=null;globalThis.speechSynthesis?.cancel();setReadingId(null);}
  async function loadSpeech(turnId,signal){
+  if(!getAiConsent())throw Error('AI sharing is turned off.');
   const {data,error}=await supabase.functions.invoke('gymiq-speech',{body:{turn_id:turnId},signal});
   if(error)throw Error('Gemini voice is unavailable.');if(data?.error)throw Error(data.detail?`${data.error} — ${data.detail}`:data.error);return data;
  }
@@ -118,7 +120,7 @@ export default function PersonalCoach(){
  async function readReply(id,text){
   stopReading();const version=readingVersion.current;
   const fallback=(error)=>{if(readingVersion.current!==version)return;if(error)reportClientIssue(profile.id,'speech_failed');speakDevice(text,version,id);};
-  if(voiceUri==='gemini'&&navigator.onLine){
+  if(voiceUri==='gemini'&&navigator.onLine&&getAiConsent()){
    setReadingId(id);
    cloudAudio.current ||= createCoachAudio({load:loadSpeech});
    try{await cloudAudio.current.read(id,error=>{if(readingVersion.current===version){if(error)fallback(error);else setReadingId(null);}});return;}
@@ -153,14 +155,14 @@ export default function PersonalCoach(){
     {listening&&<p className="coach-listening" role="status">Listening… speak now · tap the mic to stop.</p>}
     {!access.configured&&<p className="inline-error coach-feedback">Your coach is unavailable right now.</p>}
     <form className="coach-composer" onSubmit={send}>
-     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{stopReading();setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
+     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
      <label className="coach-visually-hidden" htmlFor="coach-message">Message your coach</label>
      <textarea id="coach-message" maxLength={2000} rows={1} value={message} disabled={!!busy} placeholder="Message your coach" onChange={e=>{setMessage(e.target.value);request.current=null;}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
      {speechRecognitionClass()&&<button type="button" className={`coach-mic ${listening?'is-listening':''}`} disabled={!!busy} onClick={dictate} aria-label={listening?'Stop listening':'Speak your message'}>{micIcon}</button>}
      <button type="submit" className="coach-send" aria-label="Send message" disabled={!!busy||!message.trim()||!access.configured}>{sendIcon}</button>
     </form>
    </div>
-   <dialog ref={settingsDialog} className="coach-settings-sheet" aria-label="Coach settings" onCancel={()=>setSettingsOpen(false)}><div className="coach-settings-head"><h2>Coach settings</h2><button type="button" className="btn btn-ghost" onClick={()=>setSettingsOpen(false)} aria-label="Close">✕</button></div><label className="coach-settings-row" htmlFor="coach-voice">Reading voice<select id="coach-voice" value={['','gemini'].includes(voiceUri)||voices.some(v=>v.voiceURI===voiceUri)?voiceUri:'gemini'} onChange={e=>{stopReading();setVoiceUri(e.target.value);try{localStorage.setItem(`gymiq_coach_voice_${profile.id}`,e.target.value);}catch{/* Optional device preference. */}}}><option value="gemini">Gemini (Read aloud)</option><option value="">Device · {selectedVoice?.name||'default'}</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label><label className="coach-settings-row" style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}><input type="checkbox" defaultChecked={getAiConsent()} onChange={e=>setAiConsent(e.target.checked)} />Share with AI assistants (DeepSeek & Gemini)</label><Link to="/privacy" className="coach-settings-link">Privacy</Link></dialog>
+   <dialog ref={settingsDialog} className="coach-settings-sheet" aria-label="Coach settings" onCancel={()=>setSettingsOpen(false)}><div className="coach-settings-head"><h2>Coach settings</h2><button type="button" className="btn btn-ghost" onClick={()=>setSettingsOpen(false)} aria-label="Close">✕</button></div><label className="coach-settings-row" htmlFor="coach-voice">Reading voice<select id="coach-voice" value={['','gemini'].includes(voiceUri)||voices.some(v=>v.voiceURI===voiceUri)?voiceUri:'gemini'} onChange={e=>{stopReading();setVoiceUri(e.target.value);try{localStorage.setItem(`gymiq_coach_voice_${profile.id}`,e.target.value);}catch{/* Optional device preference. */}}}><option value="gemini">Gemini (Read aloud)</option><option value="">Device · {selectedVoice?.name||'default'}</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label><label className="coach-settings-row" style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}><input type="checkbox" checked={aiSharing} onChange={e=>{const allowed=e.target.checked;setAiConsent(allowed);setAiSharing(allowed);if(!allowed){stopReading();setVoiceOpen(false);}}} />Share with AI assistants (DeepSeek & Gemini)</label><Link to="/privacy" className="coach-settings-link">Privacy</Link></dialog>
   </>}
  </div><GeminiLiveCoach open={voiceOpen} onClose={()=>setVoiceOpen(false)} /></TabShell>;
 }

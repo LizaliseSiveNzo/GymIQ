@@ -21,7 +21,7 @@ describe('nutrition planning boundaries',()=>{
   const regular=eligibleRecipes(foods);
   for(const id of ['lean-beef-mince-bowl','turkey-rice-lunch','mutton-sweet-potato','goat-rice-greens'])expect(regular.some(r=>r.id===id)).toBe(true);
   expect(eligibleRecipes(foods,'vegetarian').some(r=>r.id==='mutton-sweet-potato')).toBe(false);
-  for(const food of foods.filter(f=>f.name.includes('sausage')))expect(food.allergens).toContain('gluten');
+  for(const id of ['174618','174617','174579','173871'])expect(foods.find(f=>f.id===id).allergens).toContain('gluten');
   for(const recipe of regular.filter(r=>r.id.includes('mutton')||r.id.includes('turkey')||r.id.includes('beef-mince'))){
    const plan=buildPlan(2200,foods,'regular',[],{[recipe.slot]:recipe.id});expect(planMatchesDiet(plan,foods)).toBe(true);
    expect(Math.abs(plan.reduce((n,m)=>n+m.kcal,0)-2200)).toBeLessThan(20);

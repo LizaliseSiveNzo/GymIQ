@@ -1,10 +1,13 @@
 import { supabase } from './supabaseClient.js';
+import { requireAiSharing } from './aiConsent.js';
 
 // Downscale a photo to ~1024px JPEG (keeps the vision call cheap and private),
 // then ask the meal-analyze edge function to identify foods and portions.
 export async function analyzeMealPhoto(files) {
+  requireAiSharing();
   const list = Array.isArray(files) ? files : [files];
   const images = await Promise.all(list.map(downscaleImage));
+  requireAiSharing();
   const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images } });
   if (error) throw Error(error?.message || 'Could not analyse the photo.');
   if (data?.error) throw Error(data.detail ? `${data.error} — ${data.detail}` : data.error);

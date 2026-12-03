@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getAiConsent } from '../../lib/aiConsent.js';
 export default function AiReviewCard({ domain }) {
   const {profile}=useAuth();
   const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const training=domain==='training';
   async function review(withAi){
     if(busy)return;
+    if(withAi&&!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings to review with AI.');return;}
     setBusy(true);setError('');
     const date=new Date();
     const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
