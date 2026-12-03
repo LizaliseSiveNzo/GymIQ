@@ -87,7 +87,7 @@ export default function MorningDrills() {
   return (
     <section className="mf-card morning-drills">
       <div className="section-heading">
-        <h2>🌅 Morning drills</h2>
+        <h2>Morning drills</h2>
         {!demo && <button type="button" className="btn btn-ghost" onClick={() => setPicker((p) => !p)}>{selected.length ? `Edit · ${selected.length}` : 'Choose exercises'}</button>}
       </div>
 
@@ -126,3 +126,4 @@ export default function MorningDrills() {
     </section>
   );
 }
+

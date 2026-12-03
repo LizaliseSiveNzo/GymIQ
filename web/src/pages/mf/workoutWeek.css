@@ -12,3 +12,70 @@
 .workout-week-day.is-complete .workout-week-icon, .week-calendar-done { color: #27785D !important; }
 .workout-week-day.is-missed .workout-week-copy b, .workout-week-day.is-missed .workout-week-icon, .week-exercise.is-missed .week-exercise-copy > b { color: var(--danger); }
 .workout-week-day:focus-visible { outline-color: var(--green-600); }
+
+/* Training overview follows the same open, editorial layout as the Calorie Bank. */
+.training-page-heading { margin: 4px 0 25px; }
+.training-page-heading h1 { margin: 0; font-size: clamp(32px, 7vw, 42px); letter-spacing: -.05em; }
+.training-page-heading p { margin: 8px 0 0; color: var(--text-muted); font-size: .9rem; }
+.training-page .workout-week-nav { gap: 10px; padding: 14px 0 20px; margin: 0; border-top: 1px solid var(--border); }
+.training-page .workout-week-nav > div { flex: 0 1 auto; min-width: 120px; }
+.training-page .workout-week-nav .btn-ghost { width: 40px; min-width: 40px; min-height: 40px; padding: 0; font-size: 22px; }
+.training-page .workout-week-nav strong { font-size: .8rem; }
+.training-page .workout-week-nav span { margin-top: 4px; font-size: .72rem; white-space: nowrap; }
+.training-page .workout-week-nav .btn-secondary { margin-left: auto; min-height: 40px; font-size: .75rem; }
+.training-week-overview { padding: clamp(20px, 5vw, 30px); background: #e6efe2; border-radius: 20px; }
+.training-overview-heading, .training-section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.training-overview-heading h2, .training-section-heading h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+.training-eyebrow { display: block; margin-bottom: 7px; color: var(--green-600); font-size: .66rem; font-weight: 800; letter-spacing: .13em; }
+.training-overview-dates, .training-section-heading > span { padding-top: 5px; color: var(--text-muted); font-size: .72rem; text-align: right; }
+.training-page .daystrip { gap: 4px; margin: 24px 0; padding: 0; overflow: visible; }
+.training-page .day-pill { min-width: 0; min-height: 68px; padding: 9px 0 7px; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); }
+.training-page .day-pill .d { margin: 3px 0; font-size: .95rem; }
+.training-page .day-pill.today { background: rgba(255,255,255,.8); }
+.training-page .day-pill.week-calendar-done { background: #cfe4cc !important; color: #275b42 !important; }
+.training-page .day-pill.week-calendar-rest { background: rgba(255,255,255,.48); }
+.training-page .day-pill .day-dot { min-height: 10px; font-weight: 800; }
+.training-page .workout-week-stats { gap: 12px; margin: 0; padding: 19px 0 4px; border-top: 1px solid #cbd9c8; }
+.training-page .training-stat { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.training-page .training-stat strong { font-size: clamp(1.55rem, 5vw, 2rem); line-height: 1.1; }
+.training-page .training-stat strong small { color: var(--text-muted); font-size: .85rem; font-weight: 500; letter-spacing: 0; }
+.training-page .training-stat span { display: block; margin-top: 7px; font-size: .72rem; line-height: 1.4; }
+.training-page .workout-next-button { min-height: 50px; margin: 22px 0 0; border-radius: 11px; font-size: .86rem; }
+.training-free-overview h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+.training-free-overview p, .training-free-records p { margin: 8px 0 0; color: var(--text-muted); font-size: .82rem; line-height: 1.6; }
+.training-free-records { padding: 28px 0; }
+.training-free-records h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+.training-free-records > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.training-workouts, .training-page .workout-rest-card, .training-page > .morning-drills { margin: 0; padding: 30px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.training-page .workout-week-list { display: block; margin: 15px 0 0; }
+.training-page .workout-week-day { min-height: 78px; padding: 15px 2px !important; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.training-page .workout-week-day:last-child { border-bottom: 0; }
+.training-page .workout-week-day:hover { background: #f3f7f1; }
+.training-page .workout-week-icon { width: 42px; height: 42px; border-radius: 12px; background: var(--field-sage); color: var(--ink); font-size: .88rem; }
+.training-page .workout-week-copy b { font-size: .95rem; }
+.training-page .workout-week-copy > .subtle { margin-top: 4px; font-size: .76rem; }
+.training-page .workout-week-day.is-complete .workout-week-icon { background: #d7ead5; color: #27785d; }
+.training-page .workout-week-day.is-complete .workout-week-copy { color: #27785d; text-decoration-color: #709b79; }
+.training-page .workout-week-day.is-missed .workout-week-icon { background: #f8e6e3; color: var(--danger); }
+.training-page .workout-week-day.is-missed .workout-week-copy b { color: var(--danger); }
+.training-page .workout-week-arrow { color: var(--green-600); font-size: 1.1rem; }
+.training-page .workout-rest-card > .subtle { margin: 8px 0 0; font-size: .82rem; }
+.training-page .workout-rest-row { min-height: 62px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.training-page .workout-rest-row:last-child { border-bottom: 0; }
+.training-page .workout-rest-row > span { width: 42px; color: var(--green-600); text-align: center; font-weight: 700; }
+.training-page .workout-rest-row strong { font-size: .88rem; }
+.training-page .workout-rest-row small { margin-top: 3px; font-size: .75rem; }
+.training-page .workout-rest-card > .btn { margin-top: 16px; }
+.training-page > .morning-drills .morning-drill { padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.training-page > .morning-drills .morning-drill:last-child { border-bottom: 0; }
+.training-page > .morning-drills h2 { font-size: 1.25rem; letter-spacing: -.035em; }
+@media (max-width: 540px) {
+  .training-page .workout-week-nav { flex-wrap: nowrap; }
+  .training-page .workout-week-nav > div { min-width: 96px; }
+  .training-page .workout-week-nav .btn-secondary { padding: 8px; white-space: nowrap; }
+  .training-page .workout-week-stats .training-stat { padding: 0; }
+  .training-page .workout-week-day { gap: 10px; }
+  .training-page .workout-week-day .badge { font-size: .65rem; }
+  .training-workouts, .training-page .workout-rest-card, .training-page > .morning-drills { padding: 25px 0; }
+}
+
