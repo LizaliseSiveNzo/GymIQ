@@ -17,6 +17,7 @@ function arcPath(cx, cy, r, deg) {
   const d = Math.max(0, Math.min(360, deg));
   if (d <= 0.001) return '';
   const s = polar(cx, cy, r, 0);
+  if (d >= 359.999) return `M ${s.x} ${s.y} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${s.x} ${s.y}`;
   const e = polar(cx, cy, r, d);
   return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${d > 180 ? 1 : 0} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
 }
@@ -31,11 +32,20 @@ function fmtMMSSHH(ms) {
   const h = Math.floor((total % 1000) / 10);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(h).padStart(2, '0')}`;
 }
-function parseTime(text) {
-  const m = String(text || '').trim().match(/^(\d{1,2}):([0-5]\d)$/);
+export function parseTime(text) {
+  let value = String(text || '').trim();
+  if (/^\d{1,4}$/.test(value)) { value = value.padStart(4, '0'); value = `${value.slice(0, 2)}:${value.slice(2)}`; }
+  const m = value.match(/^(\d{1,2}):([0-5]\d)$/);
   if (!m) return null;
   const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   return Math.max(0, Math.min(MAX_MS, sec * 1000));
+}
+export function advanceTimerDrag(rawMs, fromAngle, toAngle) {
+  let delta = toAngle - fromAngle;
+  if (delta > 180) delta -= 360;
+  if (delta < -180) delta += 360;
+  const raw = Math.max(0, Math.min(MAX_MS, rawMs + delta / 360 * ROTATION_MS));
+  return {raw, snapped: Math.round(raw / TICK_MS) * TICK_MS};
 }
 function vibrate(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch { /* unsupported */ } }
 let audioCtx = null;
@@ -151,8 +161,9 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
 
   const handAngle = mode === 'stopwatch'
     ? (elapsedMs % STOPWATCH_ROTATION_MS) / STOPWATCH_ROTATION_MS * 360
-    : (remainingMs % ROTATION_MS) / ROTATION_MS * 360;
+    : remainingMs > 0 && remainingMs % ROTATION_MS === 0 ? 360 : (remainingMs % ROTATION_MS) / ROTATION_MS * 360;
   const rotations = mode === 'timer' ? Math.floor(remainingMs / ROTATION_MS) : 0;
+  const handEnd = polar(110, 110, 78, handAngle);
 
   // Wind-up drag (timer, idle only).
   function pointerAngle(e) {
@@ -166,19 +177,17 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   function onPointerDown(e) {
     if (mode !== 'timer' || tRunning) return;
     e.preventDefault();
-    dragRef.current = { angle: pointerAngle(e), totalMs, tick: Math.round(totalMs / TICK_MS) };
+    dragRef.current = { angle: pointerAngle(e), totalMs, rawMs: totalMs, tick: Math.round(totalMs / TICK_MS) };
     dialRef.current.setPointerCapture(e.pointerId);
   }
   function onPointerMove(e) {
     if (!dragRef.current) return;
     e.preventDefault();
     const a = pointerAngle(e);
-    let delta = a - dragRef.current.angle;
-    if (delta > 180) delta -= 360;
-    if (delta < -180) delta += 360;
+    const next = advanceTimerDrag(dragRef.current.rawMs, dragRef.current.angle, a);
     dragRef.current.angle = a;
-    const next = Math.max(0, Math.min(MAX_MS, dragRef.current.totalMs + delta / 360 * ROTATION_MS));
-    const snapped = Math.round(next / TICK_MS) * TICK_MS;
+    dragRef.current.rawMs = next.raw;
+    const snapped = next.snapped;
     if (snapped !== dragRef.current.totalMs) {
       dragRef.current.totalMs = snapped;
       const tick = Math.round(snapped / TICK_MS);
@@ -245,32 +254,33 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   return (
     <div className="timer-screen" role="dialog" aria-modal="true" aria-label="Timer and stopwatch">
       <div className="timer-glow" aria-hidden="true" />
-      <button type="button" className="timer-close" onClick={onClose} aria-label="Close timer">✕</button>
+      <header className="timer-header"><div><span className="timer-kicker">GYMIQ · TOOLS</span><h2>{mode === 'timer' ? 'Timer' : 'Stopwatch'}</h2></div><button type="button" className="timer-close" onClick={onClose} aria-label="Close timer">✕</button></header>
 
-      <div className="timer-segmented" role="tablist">
+      <div className="timer-segmented" role="tablist" aria-label="Choose timer mode">
         <button type="button" role="tab" aria-selected={mode === 'timer'} className={mode === 'timer' ? 'on' : ''} onClick={() => switchMode('timer')}>Timer</button>
         <button type="button" role="tab" aria-selected={mode === 'stopwatch'} className={mode === 'stopwatch' ? 'on' : ''} onClick={() => switchMode('stopwatch')}>Stopwatch</button>
       </div>
 
       <div className={`timer-dial-wrap ${tRunning || swRunning ? 'is-running' : ''} ${timesUp ? 'is-up' : ''}`}>
-        <svg className="timer-dial" viewBox="0 0 220 220" ref={dialRef}
+        <div className="timer-dial-face"><svg className="timer-dial" viewBox="0 0 220 220" ref={dialRef} aria-hidden="true"
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           {ticks.map((t) => <line key={t.key} className={`dial-tick ${t.major ? 'major' : ''}`} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />)}
           <circle className="dial-inner" cx="110" cy="110" r="78" />
           <path className="dial-arc" d={arcPath(110, 110, 78, handAngle)} />
-          <line className="dial-hand" x1="110" y1="110" x2="110" y2="38" transform={`rotate(${handAngle} 110 110)`} />
-          <circle className="dial-knob" cx="110" cy="110" r="6" />
+          {handAngle > 0 && <circle className="dial-knob" cx={handEnd.x} cy={handEnd.y} r="4" />}
         </svg>
-        <div className="timer-readout" onClick={() => { if (mode === 'timer' && !tRunning) { setManual(true); setManualText(fmtMMSS(totalMs)); } }}>
+        <div className="timer-display"><span className="timer-display-label">{mode === 'timer' ? 'TIME REMAINING' : 'ELAPSED TIME'}</span>
           {manual ? (
-            <input autoFocus type="text" inputMode="numeric" className="timer-manual" value={manualText}
+            <input autoFocus type="text" inputMode="numeric" aria-label="Set timer in minutes and seconds" className="timer-manual" value={manualText}
               onChange={(e) => setManualText(e.target.value)} onBlur={submitManual}
               onKeyDown={(e) => { if (e.key === 'Enter') submitManual(); }} />
-          ) : mode === 'stopwatch' ? fmtMMSSHH(elapsedMs) : fmtMMSS(remainingMs)}
-        </div>
-        {mode === 'timer' && rotations > 0 && <div className="timer-rotations">×{rotations}</div>}
-        {mode === 'timer' && !tRunning && !manual && <div className="timer-hint">{totalMs > 0 ? 'Drag the hand to set the time' : 'Wind the hand clockwise to set a time'}</div>}
+          ) : mode === 'timer' && !tRunning ? <button type="button" className="timer-readout timer-readout-button" aria-label={`Set time, currently ${fmtMMSS(remainingMs)}`} onClick={() => { setManual(true); setManualText(fmtMMSS(totalMs)); }}>{fmtMMSS(remainingMs)}</button>
+          : <span className={`timer-readout${mode === 'stopwatch' ? ' timer-readout-stopwatch' : ''}`}>{mode === 'stopwatch' ? fmtMMSSHH(elapsedMs) : fmtMMSS(remainingMs)}</span>}
+          <span className="timer-display-status">{timesUp ? 'Complete' : running ? 'In progress' : mode === 'stopwatch' && swAccum > 0 ? 'Paused' : mode === 'timer' && totalMs > 0 ? 'Ready to start' : 'Ready when you are'}</span>
+        </div></div>
       </div>
+
+      <p className="timer-hint">{mode === 'timer' ? (tRunning ? 'Your timer keeps running when you close this screen.' : 'Drag the ring or tap the time to enter minutes and seconds.') : (swRunning ? 'Your stopwatch keeps running when you close this screen.' : 'Track your time, one lap at a time.')}{mode === 'timer' && rotations > 0 ? ` · ${rotations} ${rotations === 1 ? 'full turn' : 'full turns'}` : ''}</p>
 
       {mode === 'stopwatch' && laps.length > 0 && (
         <div className="timer-laps">

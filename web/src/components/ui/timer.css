@@ -1,61 +1,137 @@
-.timer-screen{position:fixed;inset:0;z-index:120;background:#0b0c09;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
-.timer-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 42% at 50% 34%,rgba(198,255,58,.16),rgba(198,255,58,.05) 45%,transparent 70%)}
-.timer-close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.06);color:var(--text-muted);font-size:16px;cursor:pointer}
-
-.timer-segmented{display:flex;gap:4px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px;margin-bottom:4px;position:relative;z-index:1}
-.timer-segmented button{border:0;border-radius:999px;background:transparent;color:var(--text-muted);padding:8px 18px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.timer-segmented button.on{background:var(--green-600,#c6ff3a);color:#0a0a0a}
-
-.timer-dial-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;touch-action:none}
-.timer-dial{width:min(78vw,340px);height:min(78vw,340px);touch-action:none;overflow:visible}
-.dial-tick{stroke:#33382c;stroke-width:2;stroke-linecap:round}
-.dial-tick.major{stroke:#c6ff3a;stroke-width:3}
-.dial-inner{fill:#12150f;stroke:#1d2119;stroke-width:1}
-.dial-arc{fill:none;stroke:#c6ff3a;stroke-width:3;stroke-linecap:round;opacity:.9}
-.dial-hand{stroke:#c6ff3a;stroke-width:3;stroke-linecap:round}
-.dial-knob{fill:#c6ff3a}
-
-.timer-readout{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--font-display,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:clamp(40px,13vw,58px);font-weight:800;letter-spacing:-.02em;color:#f4f7ee;font-variant-numeric:tabular-nums;line-height:1;text-align:center;cursor:default;white-space:nowrap}
-.timer-manual{width:7ch;background:transparent;border:1px solid var(--green-600);border-radius:12px;color:#f4f7ee;font:inherit;text-align:center;padding:6px 4px}
-.timer-rotations{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:13px;font-weight:700;color:#c6ff3a;background:rgba(198,255,58,.12);border-radius:999px;padding:3px 10px}
-.timer-hint{position:absolute;left:50%;top:72%;transform:translateX(-50%);width:100%;text-align:center;font-size:12px;color:var(--text-muted)}
-
-.timer-dial-wrap.is-running .dial-hand{transition:none}
-.timer-dial-wrap.is-up{animation:pulse .6s ease-in-out 3}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
-
-.timer-timesup{font-size:20px;font-weight:800;color:#c6ff3a;margin:4px 0 2px}
-
-.timer-laps{width:min(78vw,340px);max-height:120px;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 2px;display:flex;flex-direction:column;gap:4px}
-.timer-lap{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px}
-.timer-lap span{color:var(--text-muted)}
-.timer-lap b{font-variant-numeric:tabular-nums;text-align:center}
-.timer-lap.fastest{outline:1px solid rgba(198,255,58,.5)}
-.timer-lap.slowest{outline:1px solid rgba(239,68,68,.5)}
-
-.timer-controls{display:flex;gap:48px;justify-content:center;align-items:center;padding:16px 0 4px;position:relative;z-index:1}
-.timer-btn{width:78px;height:78px;border-radius:50%;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-.timer-btn:active{transform:scale(.95)}
-.timer-btn:disabled{opacity:.35;cursor:default}
-.timer-btn.secondary{background:#262b21;color:#e8eedc}
-.timer-btn.primary{background:var(--green-600,#c6ff3a);color:#0a0a0a}
-
-@media (prefers-reduced-motion:reduce){
- .timer-dial-wrap.is-up{animation:none}
+.timer-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
 }
-
-
-.timer-screen { background: var(--bg); color: var(--ink); }
-.timer-glow { background: radial-gradient(60% 42% at 50% 34%, rgba(113,153,119,.15), transparent 70%); }
-.timer-close, .timer-segmented, .timer-lap { background: var(--surface-2); }
-.timer-segmented button.on, .timer-btn.primary { background: var(--green-600); color: var(--on-accent); }
-.dial-tick { stroke: #bacdce; }
-.dial-tick.major, .dial-arc, .dial-hand { stroke: var(--green-600); }
-.dial-inner { fill: #fff; stroke: var(--border); }
-.dial-knob { fill: var(--green-600); }
-.timer-readout, .timer-manual { color: var(--ink); }
-.timer-rotations { color: var(--green-700); background: var(--green-100); }
-.timer-timesup { color: var(--green-700); }
-.timer-lap.fastest { outline-color: var(--green-600); }
-.timer-btn { box-shadow: var(--shadow-sm); }
-.timer-btn.secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); }
+.timer-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 42% at 50% 44%, rgba(113,153,119,.12), transparent 75%);
+}
+.timer-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 440px);
+  min-height: 48px;
+}
+.timer-kicker { color: var(--green-700); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.timer-header h2 { margin: 4px 0 0; font-size: 22px; line-height: 1.15; letter-spacing: -.035em; }
+.timer-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.timer-segmented {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  box-sizing: border-box;
+  width: min(100%, 320px);
+  margin-top: 24px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.timer-segmented button {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.timer-segmented button.on { background: var(--green-600); color: var(--on-accent); box-shadow: var(--shadow-sm); }
+.timer-dial-wrap { position: relative; z-index: 1; display: grid; flex: 1 0 auto; place-items: center; width: 100%; padding: 20px 0 12px; }
+.timer-dial-face { position: relative; width: min(78vw, 350px, 42dvh); min-width: 220px; aspect-ratio: 1; }
+.timer-dial { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+.dial-tick { stroke: #c4d2cc; stroke-width: 1.5; stroke-linecap: round; }
+.dial-tick.major { stroke: var(--green-600); stroke-width: 2.4; }
+.dial-inner { fill: #fff; stroke: var(--border); stroke-width: 2; }
+.dial-arc { fill: none; stroke: var(--green-600); stroke-width: 3; stroke-linecap: round; }
+.dial-knob { fill: var(--green-600); stroke: var(--bg); stroke-width: 1.5; }
+.timer-display {
+  position: absolute;
+  inset: 23%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+  pointer-events: none;
+}
+.timer-display-label { color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: .13em; line-height: 1.3; white-space: nowrap; }
+.timer-readout, .timer-manual {
+  box-sizing: border-box;
+  max-width: 100%;
+  color: var(--ink);
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(36px, 11vw, 54px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+.timer-readout-stopwatch { font-size: clamp(27px, 7.6vw, 38px); letter-spacing: -.045em; }
+.timer-readout-button { padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; }
+.timer-manual { width: 5.3ch; padding: 3px; border: 1px solid var(--green-600); border-radius: 8px; background: transparent; text-align: center; pointer-events: auto; }
+.timer-display-status { color: var(--text-muted); font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.timer-hint { position: relative; z-index: 1; max-width: 340px; min-height: 38px; margin: 0 0 8px; color: var(--text-muted); font-size: 13px; line-height: 1.45; text-align: center; }
+.timer-timesup { position: relative; z-index: 1; margin: 0 0 8px; color: var(--green-700); font-size: 15px; font-weight: 800; }
+.timer-laps { position: relative; z-index: 1; display: grid; gap: 4px; width: min(100%, 360px); max-height: 120px; overflow-y: auto; overscroll-behavior: contain; margin: 0 0 12px; }
+.timer-lap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.timer-lap span { color: var(--text-muted); }
+.timer-lap span:last-child { text-align: right; }
+.timer-lap.fastest { outline: 1px solid var(--green-600); }
+.timer-lap.slowest { outline: 1px solid #d88a7f; }
+.timer-controls { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 360px); }
+.timer-btn { min-height: 56px; padding: 12px; border: 1px solid transparent; border-radius: 16px; font: inherit; font-size: 15px; font-weight: 750; cursor: pointer; transition: transform .18s ease, background-color .18s ease, opacity .18s ease; }
+.timer-btn:active:not(:disabled), .timer-close:active { transform: scale(.97); }
+.timer-btn:disabled { opacity: .4; cursor: default; }
+.timer-btn.secondary { border-color: var(--border); background: var(--surface-2); color: var(--ink); }
+.timer-btn.primary { background: var(--green-600); color: var(--on-accent); }
+.timer-screen button:focus-visible, .timer-manual:focus-visible { outline: 3px solid var(--green-600); outline-offset: 3px; }
+.timer-dial-wrap.is-up .dial-inner { animation: timer-complete 1.2s ease-in-out 2; }
+@keyframes timer-complete { 50% { fill: #e8f2e7; } }
+@media (max-height: 640px) {
+  .timer-segmented { margin-top: 14px; }
+  .timer-dial-wrap { padding: 12px 0 8px; }
+  .timer-dial-face { width: min(70vw, 290px, 39dvh); min-width: 190px; }
+  .timer-display { gap: 5px; }
+  .timer-display-label { font-size: 9px; }
+  .timer-readout, .timer-manual { font-size: clamp(32px, 9vw, 46px); }
+  .timer-readout-stopwatch { font-size: clamp(25px, 7vw, 34px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer-screen *, .timer-screen *::before, .timer-screen *::after { animation: none !important; transition: none !important; }
+}
