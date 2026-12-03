@@ -88,12 +88,19 @@ Deno.serve(async (req) => {
       expireTime: lease.expires_at,
       newSessionExpireTime: new Date(Math.min(now + 30000, Date.parse(lease.expires_at))).toISOString(),
     };
-    const res = await fetch(GEMINI_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(tokenBody),
-      signal: AbortSignal.timeout(15000),
-    });
+    let res: Response;
+    try {
+      res = await fetch(GEMINI_TOKEN_URL, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(tokenBody),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      // The token was never returned to the caller, so this reservation is safe to release.
+      await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false);
+      return json({error:'Could not connect to the voice coach. Please try again.'},502);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false);
@@ -102,7 +109,7 @@ Deno.serve(async (req) => {
     }
     if (typeof data.name !== 'string' || !data.name) { await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false); return json({ error: 'Could not start the voice coach. Please try again.' }, 502); }
     const issued = await db.from('live_coach_leases').update({issued:true}).eq('id',lease.lease_id);
-    if (issued.error) return json({error:'Could not start the voice coach. Please try again.'},503);
+    if (issued.error) { await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false); return json({error:'Could not start the voice coach. Please try again.'},503); }
     return json({ token: data.name, model: 'gemini-3.8-live', systemInstruction, tools, lease, capabilities:{account_actions_v2:true} });
   } catch { return json({ error: 'Could not start the voice coach. Please try again.' }, 500); }
 });
