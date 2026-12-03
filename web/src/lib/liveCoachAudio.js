@@ -12,3 +12,34 @@ export function microphonePcmFrame(input, muted) {
   }
   return frame;
 }
+
+// Keep scheduled chunks together so an interrupted reply cannot overlap a new one.
+export function scheduleCoachAudio(ctx, output, buffer, sources, nextPlayTime) {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(output);
+  source.onended = () => {
+    sources.delete(source);
+    source.disconnect();
+  };
+  sources.add(source);
+  const start = Math.max(ctx.currentTime, nextPlayTime);
+  try {
+    source.start(start);
+  } catch (error) {
+    sources.delete(source);
+    source.disconnect();
+    throw error;
+  }
+  return start + buffer.duration;
+}
+
+export function stopCoachAudio(sources) {
+  for (const source of sources) {
+    source.onended = null;
+    try { source.stop(); } catch { /* Already stopped. */ }
+    try { source.disconnect(); } catch { /* Already disconnected. */ }
+  }
+  sources.clear();
+}
+

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
-import {microphonePcmFrame, setMicrophoneMuted} from '../../lib/liveCoachAudio.js';
+import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import LiveCoachView from './LiveCoachView.jsx';
 
@@ -98,6 +98,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const micLevelAt = useRef(0);
   const thinkingUntil = useRef(0);
   const nextPlayTime = useRef(0);
+  const playbackSources = useRef(new Set());
   const started = useRef(false);
   const generation = useRef(0);
   const closeTimer = useRef(null);
@@ -105,6 +106,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
 
   function endAll() {
     generation.current++;
+    stopCoachAudio(playbackSources.current);
     try { cameraTimer.current && clearInterval(cameraTimer.current); } catch { /* ignore */ }
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
@@ -185,7 +187,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
 
   function handleMessage(m) {
     const c = m?.serverContent;
-    if (c?.interrupted) { setCaption(''); nextPlayTime.current = 0; }
+    if (c?.interrupted) { setCaption(''); stopCoachAudio(playbackSources.current); nextPlayTime.current = 0; }
     if (c?.modelTurn?.parts) {
       for (const part of c.modelTurn.parts) {
         if (part.inlineData?.data) playAudio(part.inlineData.data, part.inlineData.mimeType);
@@ -313,12 +315,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
       const channel = audioBuffer.getChannelData(0);
       for (let i = 0; i < int16.length; i++) channel[i] = int16[i] / 32768;
       if (!masterGain.current) { masterGain.current = ctx.createGain(); playbackAnalyser.current=ctx.createAnalyser();playbackAnalyser.current.fftSize=256;masterGain.current.connect(playbackAnalyser.current);playbackAnalyser.current.connect(ctx.destination); }
-      const src = ctx.createBufferSource();
-      src.buffer = audioBuffer;
-      src.connect(masterGain.current);
-      const when = Math.max(ctx.currentTime, nextPlayTime.current);
-      src.start(when);
-      nextPlayTime.current = when + audioBuffer.duration;
+      nextPlayTime.current = scheduleCoachAudio(ctx, masterGain.current, audioBuffer, playbackSources.current, nextPlayTime.current);
     } catch { /* ignore */ }
   }
 
@@ -349,4 +346,5 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onClose={close} onApply={applyProposal}/>;
 }
+
 
