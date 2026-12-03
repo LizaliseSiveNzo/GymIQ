@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
-import './geminiLiveCoach.css';
+import {microphonePcmFrame, setMicrophoneMuted} from '../../lib/liveCoachAudio.js';
+import LiveCoachView from './LiveCoachView.jsx';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
 
@@ -52,17 +53,23 @@ function proposalLabel(p) {
 }
 function proposalSummary(p) {
   const d = p.payload || {};
-  if (p.kind === 'workout') return `${d.name || 'Programme'} · ${d.generated?.daysPerWeek || ''} training days · ${d.generated?.sessionMinutes || ''} min/session`;
-  if (p.kind === 'meal_plan') return `Today · ~${Math.round(d.target || 0)} kcal across 4 meals`;
-  return `${d.name || 'Meal'} · ${Math.round(d.kcal || 0)} kcal`;
+  if (p.kind === 'workout') return [d.name || 'Programme',d.generated?.daysPerWeek!=null?`${d.generated.daysPerWeek} training days`:null,d.generated?.sessionMinutes!=null?`${d.generated.sessionMinutes} min/session`:null].filter(Boolean).join(' · ');
+  if (p.kind === 'meal_plan') return [d.day||'Meal plan',d.target!=null?`~${Math.round(d.target)} kcal guide`:null,Array.isArray(d.meals)?`${d.meals.length} meals`:null].filter(Boolean).join(' · ');
+  return [d.name||'Meal',d.kcal!=null?`${Math.round(d.kcal)} kcal`:null].filter(Boolean).join(' · ');
 }
 
 export default function GeminiLiveCoach({ open, onClose }) {
   const [status, setStatus] = useState('idle'); // idle | connecting | live | ended
   const [caption, setCaption] = useState('');
+  const [transcript, setTranscript] = useState([]);
   const [notes, setNotes] = useState([]);
   const [proposals, setProposals] = useState([]);
   const [muted, setMuted] = useState(false);
+  const [micAvailable, setMicAvailable] = useState(null);
+  const [cameraAvailable, setCameraAvailable] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [activity, setActivity] = useState('listening');
+  const [closing, setClosing] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [error, setError] = useState(null);
   const sessionRef = useRef(null);
@@ -75,9 +82,21 @@ export default function GeminiLiveCoach({ open, onClose }) {
   const limitTimer = useRef(null);
   const tickRef = useRef(null);
   const masterGain = useRef(null);
+  const playbackAnalyser = useRef(null);
+  const presenceRef = useRef(null);
+  const micMuted = useRef(false);
+  const cameraOn = useRef(true);
+  const cameraRequest = useRef(null);
+  const captionSpeaker = useRef(null);
+  const cardSequence = useRef(0);
+  const micLevel = useRef(0);
+  const micLevelAt = useRef(0);
+  const thinkingUntil = useRef(0);
   const nextPlayTime = useRef(0);
   const started = useRef(false);
   const generation = useRef(0);
+  const closeTimer = useRef(null);
+  const isClosing = useRef(false);
 
   function endAll() {
     generation.current++;
@@ -85,22 +104,31 @@ export default function GeminiLiveCoach({ open, onClose }) {
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
     try { micCtx.current?.close(); } catch { /* ignore */ }
+    try { playCtxRef.current?.close(); } catch { /* ignore */ }
     try { micStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
     try { selfStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
     try { sessionRef.current?.close(); } catch { /* ignore */ }
     nextPlayTime.current = 0;
-    cameraTimer.current = null; limitTimer.current = null; micCtx.current = null; micStream.current = null; selfStream.current = null; sessionRef.current = null;
+    cameraTimer.current = null; limitTimer.current = null; tickRef.current = null; micCtx.current = null; micStream.current = null; selfStream.current = null; sessionRef.current = null;
+    playCtxRef.current = null; masterGain.current = null; playbackAnalyser.current = null; micLevel.current = 0;
   }
 
-  function close() { endAll(); onClose(); }
+  function close() {
+    if(isClosing.current)return;
+    isClosing.current=true;endAll();setClosing(true);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    closeTimer.current=setTimeout(()=>onClose(),reduced?0:220);
+  }
 
   // Start once when opened.
   useEffect(() => {
     if (!open || started.current) return;
     started.current = true;
-    setCaption(''); setNotes([]); setProposals([]); setError(null); setMuted(false);
-    run().catch((e) => { console.error('Gemini live failed:', e); setError(e); setStatus('ended'); });
-    return () => { started.current = false; endAll(); };
+    setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(true); setActivity('listening');setClosing(false);isClosing.current=false;
+    micMuted.current=false; cameraOn.current=true; captionSpeaker.current=null;cardSequence.current=0;
+    const current=generation.current;
+    run().catch((e) => { if(current!==generation.current)return; console.error('Gemini live failed:', e); endAll(); setError(e); setStatus('ended'); });
+    return () => { started.current = false; clearTimeout(closeTimer.current);endAll(); };
   }, [open]);
 
   async function run() {
@@ -116,9 +144,9 @@ export default function GeminiLiveCoach({ open, onClose }) {
     const session = await ai.live.connect({
       model: data.model || 'gemini-3.8-live',
       callbacks: {
-        onmessage: (m) => handleMessage(m),
-        onerror: () => { setStatus('ended'); setError(new Error('The voice coach connection dropped.')); },
-        onclose: () => { setStatus('ended'); },
+        onmessage: (m) => { if(current===generation.current)handleMessage(m); },
+        onerror: () => { if(current!==generation.current)return; endAll(); setStatus('ended'); setError(new Error('The voice coach connection dropped.')); },
+        onclose: () => { if(current!==generation.current)return; endAll(); setStatus('ended'); },
       },
       config: {
         responseModalities: [Modality.AUDIO],
@@ -138,6 +166,17 @@ export default function GeminiLiveCoach({ open, onClose }) {
     tickRef.current = setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
   }
 
+  function addTranscript(speaker,text) {
+    const fragment=String(text||'');if(!fragment)return;
+    const sameSpeaker=captionSpeaker.current===speaker;captionSpeaker.current=speaker;
+    setCaption(previous=>`${sameSpeaker?previous:''}${fragment}`.slice(-240));
+    setTranscript(previous=>{
+      const last=previous[previous.length-1];
+      if(last?.speaker===speaker)return [...previous.slice(0,-1),{...last,text:(last.text+fragment).slice(-6000)}];
+      return [...previous,{speaker,text:fragment}].slice(-100);
+    });
+  }
+
   function handleMessage(m) {
     const c = m?.serverContent;
     if (c?.interrupted) { setCaption(''); nextPlayTime.current = 0; }
@@ -146,7 +185,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
         if (part.inlineData?.data) playAudio(part.inlineData.data, part.inlineData.mimeType);
       }
     }
-    if (c?.outputTranscription?.text) setCaption((prev) => (prev + c.outputTranscription.text).slice(-800));
+    if (c?.inputTranscription?.text) { addTranscript('user',c.inputTranscription.text); thinkingUntil.current=performance.now()+1500; }
+    if (c?.outputTranscription?.text) { addTranscript('coach',c.outputTranscription.text); thinkingUntil.current=0; }
     if (m?.toolCall?.functionCalls) {
       for (const fc of m.toolCall.functionCalls) handleTool(fc);
     }
@@ -160,6 +200,10 @@ export default function GeminiLiveCoach({ open, onClose }) {
 
   async function handleTool(fc) {
     if (!getAiConsent()) return;
+    if(fc.name==='show_note') {
+      const args=parseArgs(fc);const order=++cardSequence.current;setNotes(n=>[...n,{id:fc.id,order,title:String(args.title||''),text:String(args.text||'').slice(0,280)}]);
+      sessionRef.current?.sendToolResponse({functionResponses:[{id:fc.id,name:fc.name,response:{ok:true}}]});return;
+    }
     const { data, error } = await supabase.functions.invoke('gymiq-coach-tool', { body: { name: fc.name, args: parseArgs(fc) } });
     const msg = (error && error.message) || data?.error;
     if (msg) {
@@ -167,7 +211,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
       setError(new Error(msg));
       return;
     }
-    setProposals((p) => [...p, { id: data.id, kind: data.kind, payload: data.payload, status: 'draft' }]);
+    const order=++cardSequence.current;
+    setProposals((p) => [...p, { id: data.id, kind: data.kind, payload: data.payload, status: 'draft', order }]);
     sessionRef.current?.sendToolResponse({ functionResponses: [{ id: fc.id, name: fc.name, response: { status: 'draft_prepared_not_applied', kind: data.kind } }] });
   }
 
@@ -182,6 +227,8 @@ export default function GeminiLiveCoach({ open, onClose }) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       micStream.current = stream;
+      setMicAvailable(true);
+      setMicrophoneMuted(stream,micMuted.current);
       const Ctx = window.AudioContext || window.webkitAudioContext;
       const ctx = new Ctx({ sampleRate: 16000 });
       micCtx.current = ctx;
@@ -190,26 +237,31 @@ export default function GeminiLiveCoach({ open, onClose }) {
       const sink = ctx.createGain(); sink.gain.value = 0; // prevent echo
       processor.onaudioprocess = (e) => {
         const input = e.inputBuffer.getChannelData(0);
-        const int16 = new Int16Array(input.length);
-        for (let i = 0; i < input.length; i++) { const s = Math.max(-1, Math.min(1, input[i])); int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+        let energy=0;for(let i=0;i<input.length;i++)energy+=input[i]*input[i];
+        micLevel.current=micMuted.current?0:Math.sqrt(energy/input.length);micLevelAt.current=performance.now();
+        const int16=microphonePcmFrame(input,micMuted.current);if(!int16)return;
         try { session.sendRealtimeInput({ audio: { data: toBase64(int16.buffer), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* ignore */ }
       };
       source.connect(processor); processor.connect(sink); sink.connect(ctx.destination);
-    })().catch(() => { /* mic denied — text-only fallback */ });
+    })().catch(() => { if(current===generation.current){setMicAvailable(false);setError(new Error('Microphone unavailable. Check your browser permissions and start a new call.'));} });
   }
 
   function startCamera(current) {
+    if(cameraRequest.current===current||selfStream.current)return;
+    cameraRequest.current=current;
     (async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
       if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       selfStream.current = stream;
+      stream.getVideoTracks().forEach(track=>{track.enabled=cameraOn.current;});
+      setCameraAvailable(true);
       if (selfVideoRef.current) selfVideoRef.current.srcObject = stream;
       const video = document.createElement('video');
       video.srcObject = stream; video.muted = true; video.playsInline = true; await video.play();
       if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
       const canvas = document.createElement('canvas');
       cameraTimer.current = setInterval(() => {
-        if (!sessionRef.current) return;
+        if (!sessionRef.current || !cameraOn.current) return;
         try {
           canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -217,7 +269,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
           sessionRef.current.sendRealtimeInput({ video: { data: b64, mimeType: 'image/jpeg' } });
         } catch { /* ignore */ }
       }, 1000);
-    })().catch(() => { /* camera denied — audio-only */ });
+    })().catch(() => { if(current===generation.current){setCameraAvailable(false);setCameraEnabled(false);cameraOn.current=false;} }).finally(()=>{if(cameraRequest.current===current)cameraRequest.current=null;});
   }
 
   function playAudio(b64, mimeType) {
@@ -232,7 +284,7 @@ export default function GeminiLiveCoach({ open, onClose }) {
       const audioBuffer = ctx.createBuffer(1, int16.length, rate);
       const channel = audioBuffer.getChannelData(0);
       for (let i = 0; i < int16.length; i++) channel[i] = int16[i] / 32768;
-      if (!masterGain.current) { masterGain.current = ctx.createGain(); masterGain.current.connect(ctx.destination); }
+      if (!masterGain.current) { masterGain.current = ctx.createGain(); playbackAnalyser.current=ctx.createAnalyser();playbackAnalyser.current.fftSize=256;masterGain.current.connect(playbackAnalyser.current);playbackAnalyser.current.connect(ctx.destination); }
       const src = ctx.createBufferSource();
       src.buffer = audioBuffer;
       src.connect(masterGain.current);
@@ -242,53 +294,30 @@ export default function GeminiLiveCoach({ open, onClose }) {
     } catch { /* ignore */ }
   }
 
-  function toggleMute() { const next = !muted; setMuted(next); if (masterGain.current) masterGain.current.gain.value = next ? 0 : 1; }
+  function toggleMute() { const next=!micMuted.current;micMuted.current=next;setMuted(next);setMicrophoneMuted(micStream.current,next); }
+  function toggleCamera() { const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);if(selfStream.current)selfStream.current.getVideoTracks().forEach(track=>{track.enabled=next;});else if(next)startCamera(generation.current); }
+
+  useEffect(()=>{
+    if(!open)return;
+    let frame,smoothed=0,lastActivity='listening';
+    const samples=new Uint8Array(256);
+    const animate=()=>{
+      const analyser=playbackAnalyser.current,ctx=playCtxRef.current;
+      let output=0;
+      if(analyser){analyser.getByteTimeDomainData(samples);for(const sample of samples){const n=(sample-128)/128;output+=n*n;}output=Math.sqrt(output/samples.length);}
+      const speaking=!!ctx&&ctx.state==='running'&&nextPlayTime.current>ctx.currentTime;
+      const hearing=!micMuted.current&&performance.now()-micLevelAt.current<500&&micLevel.current>.025;
+      const next=speaking?'speaking':hearing?'hearing':performance.now()<thinkingUntil.current?'thinking':'listening';
+      if(next!==lastActivity){lastActivity=next;setActivity(next);}
+      const target=Math.min(1,(speaking?output:hearing?micLevel.current:0)*5);
+      smoothed+=(target-smoothed)*.12;presenceRef.current?.style.setProperty('--voice-energy',smoothed.toFixed(3));
+      frame=requestAnimationFrame(animate);
+    };
+    frame=requestAnimationFrame(animate);return()=>cancelAnimationFrame(frame);
+  },[open]);
 
   if (!open) return null;
 
-  const connecting = status === 'connecting';
-  const ended = status === 'ended';
-
-  return (
-    <div className="voice-coach" role="dialog" aria-modal="true" aria-label="Voice coach">
-      <div className="voice-coach-stage">
-        <video ref={selfVideoRef} autoPlay playsInline muted className="voice-coach-self-fill" />
-        <div className={`voice-coach-orb${connecting || status === 'live' ? ' is-live' : ''}`} />
-        <div className="voice-coach-bar">
-          <span className="voice-coach-live">● {status === 'live' ? 'Live' : connecting ? 'Connecting…' : status}</span>
-          <button type="button" className="voice-coach-close" onClick={close} aria-label="End call">✕</button>
-        </div>
-      </div>
-      {status === 'live' && <p className="voice-coach-timer">{timeLeft}s</p>}
-      {connecting && !error && <p className="voice-coach-caption">Connecting to your coach…</p>}
-      {caption && <p className="voice-coach-caption" aria-live="polite">{caption}</p>}
-      {notes.map((n, i) => (
-        <div className="voice-coach-note" key={i}>{n.title && <strong>{n.title}</strong>}<span>{n.text}</span></div>
-      ))}
-      {proposals.map((p) => (
-        <div className="voice-coach-note" key={p.id}>
-          <strong>{proposalLabel(p)}</strong>
-          <span>{proposalSummary(p)}</span>
-          {p.status === 'draft' && (
-            <div className="voice-coach-actions">
-              <button type="button" className="btn btn-primary" onClick={() => applyProposal(p, false)}>Apply</button>
-              <button type="button" className="btn btn-ghost" onClick={() => applyProposal(p, true)}>Discard</button>
-            </div>
-          )}
-          {p.status === 'applied' && <span className="voice-coach-applied">Applied ✓</span>}
-          {p.status === 'discarded' && <span className="voice-coach-applied">Discarded</span>}
-        </div>
-      ))}
-      {error && (
-        <div className="voice-coach-error" role="alert">
-          <strong>{error.name || 'Error'}</strong>
-          <p>{error.message}</p>
-        </div>
-      )}
-      <div className="voice-coach-settings">
-        <button type="button" className="btn btn-secondary" onClick={toggleMute} disabled={status !== 'live'}>{muted ? 'Unmute' : 'Mute'}</button>
-        <button type="button" className="btn btn-primary" onClick={close}>{ended ? 'Close' : 'End call'}</button>
-      </div>
-    </div>
-  );
+  const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
+  return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onClose={close} onApply={applyProposal}/>;
 }
