@@ -1,7 +1,7 @@
 // gymiq-live: mints a short-lived Gemini Live ephemeral token for a premium user,
 // with their full personalised coaching context and the workout/meal tools.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
-import { authenticate, json } from '../_shared/launch.ts';
+import { admin, authenticate, json } from '../_shared/launch.ts';
 import { buildCoachContext } from '../_shared/coachContext.js';
 import { COACH_TOOLS } from '../_shared/coach.js';
 import { LIVE_ACCOUNT_TOOLS } from '../_shared/liveCoachTools.js';
@@ -52,6 +52,18 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: 'Voice coach is not configured yet.', code: 'not_configured' }, 503);
   try {
     const body = await req.json().catch(() => ({}));
+    const db = admin();
+    if (body.action === 'usage') {
+      const {lease_id, event_id, counts, incomplete} = body;
+      const uuid = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+      const fields = ['input_text','input_audio','input_video','output_text','output_audio'];
+      if (!uuid(lease_id) || !uuid(event_id) || !counts || typeof counts !== 'object' || fields.some(k => !Number.isInteger(counts[k]) || counts[k] < 0 || counts[k] > 10000000) || typeof incomplete !== 'boolean') return json({error:'Invalid usage report.'},400);
+      const lease = await db.from('live_coach_leases').select('id').eq('id',lease_id).eq('user_id',user.id).eq('issued',true).maybeSingle();
+      if (lease.error || !lease.data) return json({error:'Usage session unavailable.'},403);
+      const result = await db.from('live_coach_usage').upsert({event_id,lease_id,...Object.fromEntries(fields.map(k=>[k,counts[k]])),incomplete},{onConflict:'event_id',ignoreDuplicates:true});
+      if (result.error) return json({error:'Could not save usage.'},503);
+      return json({ok:true});
+    }
     const offset=body?.offset===undefined?0:body.offset;
     if(!Number.isInteger(offset)||Math.abs(offset)>840)return json({error:'Please check your device time zone.'},400);
     const day = new Date(Date.now()-offset*60000).toISOString().slice(0, 10);
@@ -66,11 +78,15 @@ Deno.serve(async (req) => {
 
     const tools = [{ functionDeclarations: [...COACH_TOOLS,...LIVE_ACCOUNT_TOOLS].map((t) => ({ name: t.function.name, description: t.function.description, parameters: t.function.parameters })) }];
 
+    const reservation = await db.rpc('reserve_live_coach_minute',{p_user:user.id});
+    if (reservation.error) return json({error:'Could not check your Live allowance. Please try again.'},503);
+    const lease = reservation.data;
+    if (!lease?.lease_id) return json({error:'You have used your Live allowance for this month. It resets on the first day of next month (South African time).',code:'live_quota_exhausted',reset_at:lease?.reset_at},429);
     const now = Date.now();
     const tokenBody = {
       uses: 1,
-      expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-      newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
+      expireTime: lease.expires_at,
+      newSessionExpireTime: new Date(Math.min(now + 30000, Date.parse(lease.expires_at))).toISOString(),
     };
     const res = await fetch(GEMINI_TOKEN_URL, {
       method: 'POST',
@@ -80,11 +96,15 @@ Deno.serve(async (req) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false);
       const detail = typeof data?.error?.message === 'string' ? data.error.message.slice(0, 200) : '';
       return json({ error: `Could not start the voice coach (${res.status}). ${detail || 'Please try again.'}` }, 502);
     }
-    if (typeof data.name !== 'string' || !data.name) return json({ error: 'Could not start the voice coach. Please try again.' }, 502);
-    return json({ token: data.name, model: 'gemini-3.8-live', systemInstruction, tools, capabilities:{account_actions_v2:true} });
+    if (typeof data.name !== 'string' || !data.name) { await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false); return json({ error: 'Could not start the voice coach. Please try again.' }, 502); }
+    const issued = await db.from('live_coach_leases').update({issued:true}).eq('id',lease.lease_id);
+    if (issued.error) return json({error:'Could not start the voice coach. Please try again.'},503);
+    return json({ token: data.name, model: 'gemini-3.8-live', systemInstruction, tools, lease, capabilities:{account_actions_v2:true} });
   } catch { return json({ error: 'Could not start the voice coach. Please try again.' }, 500); }
 });
+
 

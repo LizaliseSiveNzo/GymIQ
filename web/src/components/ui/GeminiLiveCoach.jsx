@@ -6,6 +6,7 @@ import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAud
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import {acquireLiveCamera, stopCameraStream} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
+import {liveUsageCounts} from '../../lib/liveUsage.js';
 import LiveCoachView from './LiveCoachView.jsx';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
@@ -29,7 +30,6 @@ const TOOLS = [
   },
 ];
 
-const SESSION_LIMIT_MS = 30 * 60 * 1000;
 const WORKOUT_TOOLS = [
   {name:'get_current_workout',description:'Read the exercise currently open in this workout, its completed sets and last recorded performance.'},
   {name:'replace_current_exercise',description:'Replace the current exercise for this session only, using an exact exercise_id from the library. Only use when the user explicitly asks to replace it; never replace an exercise with logged sets.',parameters:{type:'object',properties:{exercise_id:{type:'string',description:'Exact replacement exercise ID from the exercise library.'}},required:['exercise_id']}},
@@ -74,7 +74,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const [muted, setMuted] = useState(false);
   const [micAvailable, setMicAvailable] = useState(null);
   const [cameraAvailable, setCameraAvailable] = useState(false);
-  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraFacing, setCameraFacing] = useState('user');
   const [cameraSwitching, setCameraSwitching] = useState(false);
   const [activity, setActivity] = useState('listening');
@@ -94,7 +94,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const playbackAnalyser = useRef(null);
   const presenceRef = useRef(null);
   const micMuted = useRef(false);
-  const cameraOn = useRef(true);
+  const cameraOn = useRef(false);
   const cameraRequest = useRef(null);
   const cameraGeneration = useRef(0);
   const cameraFacingRef = useRef('user');
@@ -154,8 +154,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   useEffect(() => {
     if (!open || started.current) return;
     started.current = true;
-    setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(true); setActivity('listening');setClosing(false);isClosing.current=false;
-    micMuted.current=false; cameraOn.current=true; cameraFacingRef.current='user';setCameraFacing('user');setCameraSwitching(false);cameraRequest.current=null;captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current=new Map();localToolResults.current=new Map();reconnecting.current=false;
+    setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(false); setActivity('listening');setClosing(false);isClosing.current=false;
+    micMuted.current=false; cameraOn.current=false; cameraFacingRef.current='user';setCameraFacing('user');setCameraSwitching(false);cameraRequest.current=null;captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current=new Map();localToolResults.current=new Map();reconnecting.current=false;
     const current=generation.current;
     run().catch((e) => { if(current!==generation.current)return; console.error('Gemini live failed:', e); endAll(); setError(e); setStatus('ended'); });
     return () => { started.current = false; clearTimeout(closeTimer.current);endAll(); };
@@ -168,15 +168,10 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     if(!await connectLive(current,null))return;
     if(current!==generation.current)return;
     startMic(current);
-    startCamera(current);
-    const endsAt=Date.now()+SESSION_LIMIT_MS;
-    limitTimer.current = setTimeout(() => { setStatus('ended'); endAll(); }, SESSION_LIMIT_MS);
-    setTimeLeft(Math.round(SESSION_LIMIT_MS / 1000));
-    tickRef.current = setInterval(() => setTimeLeft(Math.max(0,Math.ceil((endsAt-Date.now())/1000))), 1000);
   }
 
   async function connectLive(current,handle) {
-    let data=handle?liveCredentials.current:null,error=null;
+    let data=handle&&Date.parse(liveCredentials.current?.lease?.expires_at)>Date.now()+5000?liveCredentials.current:null,error=null;
     if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset()} });data=result.data;error=result.error;}
     if(current!==generation.current || !getAiConsent()) return false;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
@@ -211,6 +206,23 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     sessionRef.current = session;
     reconnecting.current=false;
     setStatus('live');
+    if(data.lease){
+      clearTimeout(limitTimer.current); clearInterval(tickRef.current);
+      const expiry=Date.parse(data.lease.expires_at), last=data.lease.remaining_seconds<=60;
+      const totalEnds=Date.now()+data.lease.remaining_seconds*1000;
+      const tick=()=>setTimeLeft(Math.max(0,Math.ceil((totalEnds-Date.now())/1000)));
+      tick(); tickRef.current=setInterval(tick,1000);
+      limitTimer.current=setTimeout(()=>{
+        if(current!==generation.current)return;
+        if(last){endAll();setStatus('ended');setError(new Error('You have used your Live allowance for this month. It resets on the first day of next month.'));return;}
+        const handle=resumeHandle.current, old=sessionRef.current;
+        socketGeneration.current++;sessionRef.current=null;liveCredentials.current=null;
+        try{old?.close();}catch{/* Already closed. */}
+        stopCoachAudio(playbackSources.current);nextPlayTime.current=0;
+        setStatus('reconnecting');
+        connectLive(current,handle).catch(e=>{if(current===generation.current){endAll();setStatus('ended');setError(e);}});
+      },Math.max(0,expiry-Date.now()-(last?0:4000)));
+    }
     for(const [id,response] of pendingReplies.current){
       if(!cancelledTools.current.has(id)){try{session.sendToolResponse({functionResponses:[response]});pendingReplies.current.delete(id);}catch{/* Keep the reply for another reconnect. */}}
     }
@@ -219,6 +231,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   function handleConnectionDrop(current,epoch) {
     if(current!==generation.current||epoch!==socketGeneration.current)return;
+    clearTimeout(limitTimer.current);limitTimer.current=null;
     const oldSession=sessionRef.current;
     socketGeneration.current++;sessionRef.current=null;
     try {oldSession?.close();} catch { /* The connection may already be closed. */ }
@@ -246,6 +259,10 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   }
 
   function handleMessage(m) {
+    if(m?.serverContent?.turnComplete && m.usageMetadata && liveCredentials.current?.lease?.lease_id){
+      const usage=liveUsageCounts(m.usageMetadata);
+      if(usage)void supabase.functions.invoke('gymiq-live',{body:{action:'usage',lease_id:liveCredentials.current.lease.lease_id,event_id:crypto.randomUUID(),...usage}}).catch(()=>{});
+    }
     resumeHandle.current=updateLiveResumeHandle(resumeHandle.current,m?.sessionResumptionUpdate);
     const c = m?.serverContent;
     if (c?.interrupted) { setCaption(''); stopCoachAudio(playbackSources.current); nextPlayTime.current = 0; }
@@ -355,7 +372,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         try { sessionRef.current?.sendRealtimeInput({ audio: { data: toBase64(int16.buffer), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* ignore */ }
       };
       source.connect(processor); processor.connect(sink); sink.connect(ctx.destination);
-    })().catch(() => { if(current===generation.current){setMicAvailable(false);setError(new Error('Microphone unavailable. Check your browser permissions and start a new call.'));} });
+    })().catch(() => { if(current===generation.current){endAll();setStatus('ended');setMicAvailable(false);setError(new Error('Microphone unavailable. Check your browser permissions and start a new call.'));} });
   }
 
   async function startCamera(current, facing=cameraFacingRef.current, switching=false) {
@@ -454,6 +471,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal}/>;
 }
+
 
 
 

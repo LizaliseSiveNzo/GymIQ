@@ -41,3 +41,5 @@ html:has(.coach-page),body:has(.coach-page){overflow:hidden}
 .coach-send { background: var(--green-600); color: var(--on-accent); }
 .coach-notice, .coach-listening { color: var(--green-700); background: var(--green-100); border-color: var(--border-strong); }
 .coach-meal { border-color: var(--border); }
+.coach-live-allowance{margin:0 0 8px;padding:0 8px;color:var(--text-muted);font-size:.72rem;line-height:1.4}
+

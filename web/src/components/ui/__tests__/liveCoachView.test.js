@@ -13,7 +13,7 @@ describe('Live coach presentation',()=>{
  });
  it('shows an honest camera-off state and microphone action',()=>{
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,muted:true,cameraEnabled:false,micAvailable:true}));
-  expect(html).toContain('Camera unavailable');expect(html).toContain('Turn camera on');expect(html).toContain('Unmute microphone');
+  expect(html).toContain('Camera off');expect(html).toContain('Turn camera on');expect(html).toContain('Unmute microphone');
  });
  it('offers the correct camera switch while keeping the rear preview unmirrored',()=>{
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cameraAvailable:true,cameraEnabled:true,cameraFacing:'environment'}));
@@ -27,4 +27,5 @@ describe('Live coach presentation',()=>{
   expect(html).toContain('Chicken bowl');expect(html).toContain('Apply');expect(html).toContain('Discard');
  });
 });
+
 

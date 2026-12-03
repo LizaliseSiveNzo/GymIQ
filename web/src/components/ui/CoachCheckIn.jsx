@@ -34,8 +34,9 @@ export default function CoachCheckIn({onTalk,autoOpen=false}) {
         <div><dt>Food diary</dt><dd>{!result.foodKnown?'Not available':result.completeFoodDays?`${result.completeFoodDays} complete ${result.completeFoodDays===1?'day':'days'} · ${result.averageKcal.toLocaleString()} kcal average`:'No complete days recorded'}</dd></div>
         <div><dt>Weight trend</dt><dd>{result.weightChange===null?'More check-ins needed':Math.abs(result.weightChange)<0.05?'Steady':`${Math.abs(result.weightChange).toFixed(1)} kg ${result.weightChange>0?'up':'down'} vs previous week`}</dd></div>
       </dl><p><strong>Next step:</strong> {result.nextStep}</p><p className="coach-checkin-note">Based on synced records. Food averages use days you marked complete; weight trends need at least two check-ins in each week.</p>
-      <div className="coach-checkin-actions"><button type="button" className="btn btn-secondary" onClick={load} disabled={busy}>Refresh</button><button type="button" className="btn btn-primary" onClick={onTalk}>Discuss with Live coach</button></div></>}
+      <p className="subtle">Live coach: 20 min per calendar month, counted in started minutes. Camera starts off.</p><div className="coach-checkin-actions"><button type="button" className="btn btn-secondary" onClick={load} disabled={busy}>Refresh</button><button type="button" className="btn btn-primary" onClick={onTalk}>Discuss with Live coach</button></div></>}
     </div>
   </details>;
 }
+
 

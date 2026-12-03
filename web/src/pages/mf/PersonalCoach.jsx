@@ -158,6 +158,7 @@ export default function PersonalCoach(){
     {error&&<p className="inline-error coach-feedback" role="alert">{error}</p>}{notice&&<p className="coach-notice coach-feedback" role="status">{notice}</p>}
     {listening&&<p className="coach-listening" role="status">Listening… speak now · tap the mic to stop.</p>}
     {!access.configured&&<p className="inline-error coach-feedback">Your coach is unavailable right now.</p>}
+    {premium&&<p className="coach-live-allowance">Live coach: 20 min per calendar month, counted in started minutes. Camera starts off.</p>}
     <form className="coach-composer" onSubmit={send}>
      {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext(null);setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
      <label className="coach-visually-hidden" htmlFor="coach-message">Message your coach</label>
@@ -170,4 +171,5 @@ export default function PersonalCoach(){
   </>}
  </div><GeminiLiveCoach open={voiceOpen} appContext={liveContext} onClose={()=>{setVoiceOpen(false);void refresh().catch(()=>setError('Could not refresh your coach history.'));}} /></TabShell>;
 }
+
 
