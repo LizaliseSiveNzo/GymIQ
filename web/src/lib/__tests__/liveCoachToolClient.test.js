@@ -17,9 +17,14 @@ describe('Live coach action delivery',()=>{
   expect(c.functions.invoke.mock.calls[0][1].body.request_id).toBe(request.requestId);
  });
  it('keeps a failed change as a draft and provides the reason',async()=>{
-  const c=client({data:{id:'draft-id',kind:'workout',payload:{},status:'draft'},error:null},{data:null,error:{message:'Finish or cancel your current session before changing programmes.'}});
+  const c=client({data:{id:'draft-id',kind:'meal',payload:{},status:'draft'},error:null},{data:null,error:{message:'Finish or cancel your current session before changing programmes.'}});
   const result=await executeLiveCoachTool({...request,client:c});
   expect(result.data.status).toBe('draft');expect(result.applyError).toMatch(/Finish or cancel/);
+ });
+ it('requires review before replacing an entire workout programme',async()=>{
+  const c=client({data:{id:'draft-id',kind:'workout',payload:{},status:'draft'},error:null});
+  const result=await executeLiveCoachTool({...request,client:c,name:'draft_workout'});
+  expect(result.data.status).toBe('draft');expect(c.rpc).not.toHaveBeenCalled();
  });
  it('does not apply older server drafts without the capability signal',async()=>{
   const c=client({data:{id:'draft-id',kind:'meal',payload:{},status:'draft'},error:null});

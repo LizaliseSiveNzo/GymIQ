@@ -20,4 +20,9 @@
 .live-camera-flip { position:absolute; z-index:3; right:6px; bottom:6px; display:grid; place-items:center; width:40px; height:40px; padding:0; border:1px solid rgba(255,255,255,.55); border-radius:50%; background:rgba(20,35,28,.76); color:#fff; cursor:pointer; }
 .live-camera-flip svg { width:21px; height:21px; }
 .live-camera-flip:disabled { opacity:.45; cursor:default; }
+.live-workout-review { margin: 10px 0; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.live-workout-review summary { cursor: pointer; color: var(--green-700); font-weight: 700; }
+.live-workout-review div { padding-top: 10px; }
+.live-workout-review div strong { font-family: inherit; font-size: 13px; }
+.live-workout-review ul { margin: 5px 0 0; padding-left: 18px; color: var(--text-muted); }
 

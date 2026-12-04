@@ -67,7 +67,10 @@ export function validateWorkout(input,context) {
       return {exerciseId:e.id,name:e.name,sets:x.sets,repMin:x.rep_min,repMax:x.rep_max,rir:2,restSeconds:x.rest_seconds,pattern:e.movement_pattern,sort};
     });
     if(sets>24)throw Error('Keep each workout to at most 24 working sets.');
-    return {dayIndex:index,label:String.fromCharCode(65+index),name:title(d.name,70),exercises};
+    const label=String.fromCharCode(65+index);
+    const name=title(d.name,70).replace(new RegExp(`^(?:${label}\\s*[·:–—-]\\s*)+`,'i'),'').trim();
+    if(!name)throw Error('Use a short, clear workout name.');
+    return {dayIndex:index,label,name,exercises};
   });
   return {name:title(input.name),generated:{goal:input.goal,split:'full_body',daysPerWeek:days.length,sessionMinutes:input.session_minutes,deloadPolicy:'every_4w',weeks:Array.from({length:8},(_,i)=>({weekNumber:i+1,kind:(i+1)%4===0?'deload':'accumulate',volumeMultiplier:(i+1)%4===0?.5:1})),days}};
 }

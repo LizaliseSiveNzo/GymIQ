@@ -173,7 +173,7 @@ export default function SessionPlayer() {
         if (!isFree) {
           const pes = await supabase.from('programme_exercises')
             .select('id,exercise_id,name,target_sets,target_reps,target_rir,rest_seconds,exercises(laterality,equipment_ids)')
-            .eq('day_id', dayId).order('sort_order');
+            .eq('day_id', dayId).is('retired_on',null).order('sort_order');
           if (pes.error) throw pes.error;
           items = [...(pes.data||[]),...(weekly?.extras||[]).filter(e=>e.day_id===dayId&&!weekly.sessions.some(session=>session.id!==log.id&&(session.sets||[]).some(set=>exerciseIdentity(set)===exerciseIdentity(e))))].map((pe) => {
             const [repMin, repMax] = String(pe.target_reps || '8-12').split('-').map((v) => parseInt(v, 10));

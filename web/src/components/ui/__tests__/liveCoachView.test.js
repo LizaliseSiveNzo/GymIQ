@@ -26,6 +26,11 @@ describe('Live coach presentation',()=>{
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cards:[card]}));
   expect(html).toContain('Chicken bowl');expect(html).toContain('Apply');expect(html).toContain('Discard');
  });
+ it('shows the specific workouts before a whole-programme replacement',()=>{
+  const proposal={id:'p2',kind:'workout',status:'draft',payload:{generated:{days:[{label:'A',name:'Upper body',exercises:[{exerciseId:'press',name:'Bench Press',sets:3,repMin:8,repMax:12}]}]}}};
+  const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cards:[{key:'p2',kind:'proposal',title:'Programme',summary:'New programme',proposal}]}));
+  expect(html).toContain('replaces your entire training programme');expect(html).toContain('Bench Press');expect(html).toContain('Replace programme');
+ });
 });
 
 

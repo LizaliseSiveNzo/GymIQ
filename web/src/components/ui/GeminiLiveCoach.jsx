@@ -172,7 +172,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   async function connectLive(current,handle) {
     let data=handle&&Date.parse(liveCredentials.current?.lease?.expires_at)>Date.now()+5000?liveCredentials.current:null,error=null;
-    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset()} });data=result.data;error=result.error;}
+    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset(),workout_edit_version:1} });data=result.data;error=result.error;}
     if(current!==generation.current || !getAiConsent()) return false;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
@@ -332,6 +332,15 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
           const order=++cardSequence.current;
           setNotes(n=>[...n,{id:requestId,order,title:'Workout updated',text:`${data.exercise?.name||'Exercise'} · ${data.workout||'Training programme'}`}]);
         }
+        if(['add_workout_exercise','replace_workout_exercise','remove_workout_exercise'].includes(fc.name)&&data?.status==='updated'){
+          const order=++cardSequence.current;
+          const text=fc.name==='replace_workout_exercise'?`${data.previous_exercise||'Exercise'} → ${data.exercise?.name||'replacement'}`:`${data.exercise?.name||'Exercise'} · ${data.workout||'Workout'}`;
+          setNotes(n=>[...n,{id:requestId,order,title:fc.name==='add_workout_exercise'?'Exercise added':fc.name==='remove_workout_exercise'?'Exercise removed':'Exercise replaced',text}]);
+        }
+        if(fc.name==='create_workout_day'&&data?.status==='updated'){
+          const order=++cardSequence.current;
+          setNotes(n=>[...n,{id:requestId,order,title:'Workout added',text:data.workout||'New workout'}]);
+        }
         return;
       }
       const {status}=data,applyError=result.applyError;
@@ -346,7 +355,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   }
 
   async function applyProposal(p, discard) {
-    const { error } = await supabase.rpc('apply_coach_action', { p_id: p.id, p_discard: discard });
+    const { error } = await supabase.rpc(p.kind==='workout'?'confirm_live_workout':'apply_coach_action', { p_id: p.id, p_discard: discard });
     if (error) { setError(new Error(error.message)); return; }
     setProposals((list) => list.map((x) => x.id === p.id ? { ...x, status: discard ? 'discarded' : 'applied' } : x));
   }

@@ -51,7 +51,7 @@ Deno.serve(async(req:Request)=>{
    scoped.from('nutrition_meal_plans').select('created_at,day,plan,target,source').eq('user_id',user.id).eq('day',day).maybeSingle(),
    scoped.from('equipment_items').select('id,name').order('sort_order'),
    scoped.from('exercises').select('id,name,equipment_ids,movement_pattern,primary_muscle_id,secondary_muscle_fraction,cue_text').eq('is_custom',false).order('sort_order').limit(250),
-   scoped.from('workout_programmes').select('id,goal,days_per_week,session_minutes,programme_days(label,name,programme_exercises(exercise_id,name,target_sets,target_reps,target_rir))').eq('client_id',user.id).eq('is_active',true).order('created_at',{ascending:false}).limit(1),
+   scoped.from('workout_programmes').select('id,goal,days_per_week,session_minutes,programme_days(label,name,programme_exercises(exercise_id,name,target_sets,target_reps,target_rir,retired_on))').eq('client_id',user.id).eq('is_active',true).order('created_at',{ascending:false}).limit(1),
    loadCoachProgress(scoped),
    scoped.from('coach_turns').select('prompt,reply').eq('user_id',user.id).eq('status','done').order('created_at',{ascending:false}).limit(6),
   ]),loadCoachHistory(scoped,{userId:user.id,day,offset:body.offset})]);
@@ -60,6 +60,7 @@ Deno.serve(async(req:Request)=>{
   const kitchen=validateKitchen(settings,foods,equipment);
   const exercises=catalogue.filter((e:any)=>(e.equipment_ids||[]).every((id:string)=>id==='bodyweight'||kitchen.equipment.includes(id)));
   const programme=programmes[0];
+  if(programme?.programme_days)for(const d of programme.programme_days)d.programme_exercises=(d.programme_exercises||[]).filter((e:{retired_on:string|null})=>!e.retired_on);
   const context={foods,kitchen,exercises,day,target:goal?.result?.target,diet:goal?.settings?.diet||'regular',excludes:goal?.settings?.excludes||[]};
   const baseline={settings:kitchen,goal_updated_at:goal?.updated_at||null,plan_created_at:plan?.created_at||null,programme_id:programme?.id||null,offset:body.offset};
   const facts={day,daily_calorie_guide_estimate:context.target||null,diet:context.diet,excluded_allergens:context.excludes,

@@ -1,6 +1,13 @@
 import {supabase,storedSession} from './supabaseClient.js';
 import {readView,saveView,offlineWeek} from './deviceCache.js';
-export {weekStart,dayKey,addDays,exerciseIdentity,dayProgress} from '../../../supabase/functions/_shared/workoutWeek.js';
+export {weekStart,dayKey,addDays,exerciseIdentity,dayProgress,findWorkoutExerciseSet} from '../../../supabase/functions/_shared/workoutWeek.js';
+export function workoutDayTitle(day){
+ const name=String(day?.name||'').trim(),label=String(day?.label||'').trim();
+ if(!label)return name;
+ const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const clean=name.replace(new RegExp(`^(?:${escaped}\\s*[·:–—-]\\s*)+`,'i'),'').trim();
+ return clean?`${label} · ${clean}`:label;
+}
 export const savedWorkoutWeek=(userId,week,programmeId)=>readView(userId,`week:${week}:${programmeId||'active'}`);
 export async function loadWorkoutWeek({programmeId,week,userId=storedSession()?.user?.id,action='week',...extra}={}){
  const saved=action==='week'?savedWorkoutWeek(userId,week,programmeId):null;

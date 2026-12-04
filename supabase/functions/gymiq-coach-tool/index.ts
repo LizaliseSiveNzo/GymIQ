@@ -3,11 +3,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { admin, authenticate, json } from '../_shared/launch.ts';
 import { buildCoachContext } from '../_shared/coachContext.js';
 import { validateTool } from '../_shared/coach.js';
-import { LIVE_ACCOUNT_TOOL_NAMES, validLiveUuid, replacePlannedMeal, workoutTargetPatch } from '../_shared/liveCoachTools.js';
+import { LIVE_ACCOUNT_TOOL_NAMES, validLiveUuid, replacePlannedMeal, workoutEditRequest, sameWorkoutRequest } from '../_shared/liveCoachTools.js';
 import { executeLiveDiary } from '../_shared/liveCoachDiary.js';
 
 const DRAFTS: Record<string,string> = {draft_meal:'meal',log_food:'log_food',draft_meal_plan:'meal_plan',replace_planned_meal:'meal_plan',draft_workout:'workout'};
 const EXTRA_READS = new Set(['get_weekly_checkin']);
+const WORKOUT_EDITS = new Set(['add_workout_exercise','replace_workout_exercise','remove_workout_exercise','change_workout_targets','create_workout_day']);
 
 Deno.serve(async (req:Request) => {
   if (req.method === 'OPTIONS') return json({});
@@ -40,6 +41,14 @@ Deno.serve(async (req:Request) => {
 
     const db=admin();
     const actionId=body.request_id||crypto.randomUUID();
+    if(WORKOUT_EDITS.has(name)){
+      const prior=await db.from('coach_workout_edit_receipts').select('operation,args,result').eq('user_id',user.id).eq('request_id',actionId).maybeSingle();
+      if(prior.error)throw Error('Could not check the request. Please try again.');
+      if(prior.data){
+        if(prior.data.operation!==name||!sameWorkoutRequest(prior.data.args,args))return json({error:'Your request already has different details.'},409);
+        return json(prior.data.result);
+      }
+    }
     if(DRAFTS[name]) {
       const prior=await db.from('coach_actions').select('id,kind,payload,status').eq('id',actionId).eq('user_id',user.id).maybeSingle();
       if(prior.error)throw Error('Could not check the request. Please try again.');
@@ -49,23 +58,22 @@ Deno.serve(async (req:Request) => {
     if(name==='get_training_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,current_programme:facts.current_programme,training:facts.personal_history.training});
     if(name==='get_nutrition_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,goal:facts.personal_history.goal,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
     if(name==='get_weekly_checkin')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,training:facts.personal_history.training,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
-    if(name==='change_workout_targets'){
-      if(!validLiveUuid(args.programme_exercise_id))return json({error:'Choose a specific exercise from your current programme.'},400);
-      const workoutDay=programme?.programme_days?.find((day:{programme_exercises?:Array<{id:string}>})=>day.programme_exercises?.some(item=>item.id===args.programme_exercise_id));
-      if(!workoutDay)return json({error:'Choose an exercise from your current programme.'},400);
-      const {exercise,patch}=workoutTargetPatch(args,workoutDay.programme_exercises);
-      const active=await scoped.from('workout_logs').select('id').eq('client_id',user.id).is('completed_at',null).is('cancelled_at',null).limit(1);
-      if(active.error)return json({error:'Could not check your active workout. Please try again.'},503);
-      if(active.data?.length)return json({error:'Finish or cancel your current workout before changing your programme.'},400);
-      const currentProgramme=await scoped.from('workout_programmes').select('id').eq('id',programme.id).eq('client_id',user.id).eq('is_active',true).maybeSingle();
-      if(currentProgramme.error)return json({error:'Could not check your current programme. Please try again.'},503);
-      if(!currentProgramme.data)return json({error:'Your training programme changed. Please try again.'},409);
-      let update=scoped.from('programme_exercises').update(patch).eq('id',exercise.id).eq('client_id',user.id).eq('day_id',workoutDay.id);
-      for(const field of ['exercise_id','target_sets','target_reps','rep_min','rep_max','rest_seconds'])update=exercise[field]==null?update.is(field,null):update.eq(field,exercise[field]);
-      const changed=await update.select('id,name,target_sets,target_reps,rest_seconds').maybeSingle();
-      if(changed.error)return json({error:'Could not update that exercise. Please try again.'},503);
-      if(!changed.data)return json({error:'Your exercise changed. Check the programme and try again.'},409);
-      return json({status:'updated',workout:workoutDay.name,exercise:changed.data});
+    if(WORKOUT_EDITS.has(name)){
+      const selected=workoutEditRequest(name,args,programme,context);
+      const existing=selected.existing;
+      const expected=existing?Object.fromEntries(['target_sets','target_reps','rep_min','rep_max','rest_seconds'].map(key=>[key,existing[key]??null])):null;
+      const changed=await db.rpc('apply_live_workout_edit',{
+        p_user:user.id,p_request:actionId,p_operation:name,p_args:args,p_programme:programme.id,p_day:selected.day?.id||null,
+        p_existing:existing?.id||null,p_expected_exercise:existing?.exercise_id||null,p_exercise:selected.exercise?.id||null,
+        p_sets:args.sets??null,p_rep_min:args.rep_min??null,p_rep_max:args.rep_max??null,p_rest:args.rest_seconds??null,
+        p_patch:selected.patch||null,p_expected:expected,p_effective:today,
+      });
+      if(changed.error){
+        const detail=typeof changed.error.message==='string'?changed.error.message:'';
+        if(/^(Choose |Your |Use |Keep |That |Finish )/.test(detail))return json({error:detail},400);
+        return json({error:'Could not update that workout. Please try again.'},503);
+      }
+      return json(changed.data);
     }
 
     const proposal=name==='replace_planned_meal'?replacePlannedMeal(args,context,plan):validateTool(name,args,context);

@@ -95,7 +95,7 @@ export default function PersonalCoach(){
   });
  }
  async function apply(action,discard){await run(action.id,async()=>{
-  const {error}=await supabase.rpc('apply_coach_action',{p_id:action.id,p_discard:discard});
+  const {error}=await supabase.rpc(action.kind==='workout'?'confirm_live_workout':'apply_coach_action',{p_id:action.id,p_discard:discard});
   if(error)throw Error(error.message);
   await refresh();setNotice(discard?'Proposal discarded.':action.kind==='meal'?'Meal saved to Meal builder.':action.kind==='log_food'?'Logged to your food diary.':action.kind==='workout'?'Your new programme is ready in Training.':'Daily plan saved to Calorie Bank.');
  });}

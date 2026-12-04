@@ -41,6 +41,10 @@ describe('Personal coach validated action boundary',()=>{
   expect(result.generated.weeks[3]).toEqual({weekNumber:4,kind:'deload',volumeMultiplier:.5});
   expect(result.generated.days[0].exercises[0].target_weight).toBeUndefined();
  });
+ it('does not duplicate day labels supplied by the coach',()=>{
+  const w=workout();w.days[0].name='A · A · Push';
+  expect(validateWorkout(w,context).generated.days[0]).toMatchObject({label:'A',name:'Push'});
+ });
  it('rejects unavailable equipment and invented or duplicated exercises',()=>{
   for(const id of ['three','missing','one']){const w=workout();w.days[0].exercises[1].exercise_id=id;expect(()=>validateWorkout(w,context)).toThrow(/available equipment/);}
  });

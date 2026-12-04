@@ -9,7 +9,7 @@ import TabShell from '../../shell/TabShell.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import ExerciseIllustration from '../../components/ui/ExerciseIllustration.jsx';
-import {loadWorkoutWeek,savedWorkoutWeek,weekStart,exerciseIdentity} from '../../lib/workoutWeek.js';
+import {loadWorkoutWeek,savedWorkoutWeek,weekStart,dayKey,addDays,findWorkoutExerciseSet} from '../../lib/workoutWeek.js';
 import {offlineWeek} from '../../lib/deviceCache.js';
 import './workoutWeek.css';
 
@@ -30,6 +30,9 @@ export default function WorkoutSummary() {
   const [rows, setRows] = useState([]);
   const [mName, setMName] = useState({});
   const [error, setError] = useState('');
+  const [coachRefresh,setCoachRefresh]=useState(0);
+
+  useEffect(()=>{const refresh=()=>setCoachRefresh(n=>n+1);window.addEventListener('gymiq-coach-updated',refresh);return()=>window.removeEventListener('gymiq-coach-updated',refresh);},[]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -43,25 +46,23 @@ export default function WorkoutSummary() {
     if(!navigator.onLine){if(!hasSaved){setDay(null);setError('Connect once to save this workout on your device.');}return;}
     let cancelled = false;
     (async () => {
-      const [dayResult, exerciseResult, muscleResult] = await Promise.all([
+      const [dayResult, muscleResult] = await Promise.all([
         supabase.from('programme_days').select('id,label,name,programme_id').eq('id', dayId).maybeSingle(),
-        supabase.from('programme_exercises')
-          .select('id,name,target_sets,target_reps,target_rir,sort_order,exercise_id,exercises(primary_muscle_id,secondary_muscle_fraction)')
-          .eq('day_id', dayId).order('sort_order'),
         supabase.from('muscles').select('id,name'),
       ]);
       if (cancelled) return;
-      if (dayResult.error || exerciseResult.error || muscleResult.error) { if(!hasSaved){setError('Could not load this workout. Please return to your programme and try again.');setDay(null);} return; }
-      const d = dayResult.data, pes = exerciseResult.data, mus = muscleResult.data;
+      if (dayResult.error || muscleResult.error) { if(!hasSaved){setError('Could not load this workout. Please return to your programme and try again.');setDay(null);} return; }
+      const d = dayResult.data, mus = muscleResult.data;
       let loaded;
       try{loaded=d?await loadWorkoutWeek({programmeId:d.programme_id,week:selectedWeek}):null;}catch(e){if(!cancelled){setError(e.message);setDay(null);}return;}
       if(cancelled)return;
+      if(d&&!loaded?.days?.some(item=>item.id===dayId)){setError('This workout was not part of the selected week.');setDay(null);return;}
       setWeekData(loaded);setDay(d||null);
-      setRows([...(pes||[]),...(loaded?.extras||[]).filter(e=>e.day_id===dayId)]);
+      setRows([...(loaded?.exercises||[]),...(loaded?.extras||[])].filter(e=>e.day_id===dayId));
       setMName(Object.fromEntries((mus || []).map((m) => [m.id, m.name])));
     })();
     return () => { cancelled = true; };
-  }, [dayId, profile?.id, selectedWeek]);
+  }, [dayId, profile?.id, selectedWeek, coachRefresh]);
 
   const estMin = useMemo(() => {
     const sets = rows.reduce((a, r) => a + (r.target_sets || 0), 0);
@@ -82,8 +83,10 @@ export default function WorkoutSummary() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 90 }}>
         {rows.length === 0 && <div className="mf-card"><h4>Rest day</h4><div className="subtle">No exercises on this day.</div></div>}
         {rows.map((r) => {
-          const replacement=(weekData?.sessions||[]).flatMap(session=>session.sets||[]).find(set=>set.programme_exercise_id===r.id&&set.exercise_id!==r.exercise_id&&set.name!==r.name);
-          const performed=weekData?.sessions?.some(session=>(session.sets||[]).some(set=>set.programme_exercise_id===r.id||exerciseIdentity(set)===exerciseIdentity(r)));
+          const recorded=findWorkoutExerciseSet(dayId,r,weekData?.sessions||[]);
+          const replacement=recorded?.programme_exercise_id===r.id&&recorded.exercise_id!==r.exercise_id&&recorded.name!==r.name?recorded:null;
+          const performed=!!recorded;
+          const removed=r.retired_on&&r.retired_on<=(past?addDays(selectedWeek,6):dayKey());
           const missed=past&&weekData?.full_week&&!performed;
           const secs = Object.keys(r.exercises?.secondary_muscle_fraction || {});
           const chips = [r.exercises?.primary_muscle_id, ...secs].filter(Boolean).map((id) => mName[id] || id).slice(0, 4);
@@ -92,7 +95,7 @@ export default function WorkoutSummary() {
             <div key={r.id} className={`mf-card week-exercise ${performed?'is-complete':missed?'is-missed':''}`} style={{ display: 'flex', gap: 12 }}>
               <ExerciseIllustration exerciseId={r.exercise_id} name={r.name} />
               <div className="week-exercise-copy" style={{ flex: 1, minWidth: 0 }}>
-                <b style={{ fontSize: 15 }}>{r.name}</b><span className="subtle">{replacement?`✓ Replaced with ${replacement.name}`:performed?'✓ Performed this week':missed?'Missed this week':'Planned'}</span>{r.optional&&<span className="week-extra-label">Optional make-up · {r.target_sets} sets · from week of {r.source_week}</span>}
+                <b style={{ fontSize: 15 }}>{r.name}</b><span className="subtle">{replacement?`✓ Replaced with ${replacement.name}${removed?' · since removed':''}`:performed?(removed?'✓ Performed · since removed':'✓ Performed this week'):missed?'Missed this week':'Planned'}</span>{r.optional&&<span className="week-extra-label">Optional make-up · {r.target_sets} sets · from week of {r.source_week}</span>}
                 <div className="subtle" style={{ fontSize: 12.5, marginTop: 2 }}>
                   {r.target_sets || 3} × {hi ? `${lo}–${hi}` : lo} reps{r.target_rir != null ? ` @ RIR ${r.target_rir}` : ''}
                 </div>
