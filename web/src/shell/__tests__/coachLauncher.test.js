@@ -9,7 +9,7 @@ describe('coach launcher',()=>{
  it('offers the Live workout coach directly during a session',()=>{
   const html=render({kind:'workout'});
   expect(html).toContain('Start Live workout coach');
-  expect(html).not.toContain('aria-expanded');
+  expect(html).toContain('Open coach options');
  });
  it('keeps the coach options menu on other screens',()=>{
   const html=render({kind:'training'});

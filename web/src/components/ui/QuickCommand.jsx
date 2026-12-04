@@ -1,0 +1,59 @@
+﻿import {useCallback,useEffect,useRef,useState} from 'react';
+import {supabase} from '../../lib/supabaseClient.js';
+import {speechRecognitionClass,startCoachDictation} from '../../lib/coachVoice.js';
+import './quickCommand.css';
+
+// Quick commands are parsed locally; nothing is recorded until the user confirms.
+export default function QuickCommand({onClose}) {
+ const dialog=useRef(null),voice=useRef(null),request=useRef(null),mounted=useRef(true);
+ const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
+ const stop=useCallback(()=>{voice.current?.abort();voice.current=null;setListening(false);},[]);
+ const listen=useCallback(()=>{
+  if(!speechRecognitionClass()){setError('Voice input is unavailable here. Type your command below.');return;}
+  stop();setError('');setResult(null);setText('');
+  setListening(true);
+  try{voice.current=startCoachDictation({onText:value=>{if(mounted.current)setText(value);},onError:value=>{if(mounted.current){setError(value);setListening(false);}},onEnd:()=>{voice.current=null;if(mounted.current)setListening(false);}});}catch(e){setListening(false);setError(e.message);}
+ },[stop]);
+ useEffect(()=>{
+  mounted.current=true;if(dialog.current&&!dialog.current.open)dialog.current.showModal();listen();
+  const hidden=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',hidden);
+  return()=>{mounted.current=false;document.removeEventListener('visibilitychange',hidden);voice.current?.abort();voice.current=null;};
+ },[listen,stop]);
+ function close(){if(busy)return;stop();onClose();}
+ async function review(e){
+  e.preventDefault();if(busy||!text.trim())return;
+  stop();setError('');setResult(null);setSaved(null);setBusy('review');request.current=null;setAttempted(false);
+  try{const {prepareQuickCommand}=await import('../../lib/quickCommand.js');const value=await prepareQuickCommand(text.trim());if(!mounted.current)return;setResult(value);setSelected(value.status==='ready'&&value.options?.length===1?value.options[0].id:'');setSlot(value.slot||'snack');}
+  catch(e){if(mounted.current)setError(e.message||'Could not prepare that command. Please try again.');}
+  finally{if(mounted.current)setBusy('');}
+ }
+ async function confirm(){
+  if(!selected||busy)return;
+  setError('');setBusy('save');setAttempted(true);request.current ||= crypto.randomUUID();
+  try{const {executeQuickCommand}=await import('../../lib/quickCommand.js');const value=await executeQuickCommand({client:supabase,foodId:selected,grams:result.grams,slot,day:result.day,requestId:request.current});if(mounted.current)setSaved(value);}
+  catch(e){if(mounted.current)setError(e.message||'Could not save. Check your connection and retry.');}
+  finally{if(mounted.current)setBusy('');}
+ }
+ const options=result?.options||[],chosen=options.find(food=>food.id===selected);
+ return <dialog ref={dialog} className="quick-command" aria-labelledby="quick-command-title" onCancel={e=>{e.preventDefault();close();}}>
+  <div className="quick-command-head"><div><p className="quick-command-kicker">GYMIQ COACH</p><h2 id="quick-command-title">Quick command</h2></div><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
+  {saved?<div className="quick-command-success" role="status"><strong>Added to your food diary</strong><p>{saved.grams} g {saved.name} · {saved.slot} · {saved.day}</p><button type="button" className="quick-command-primary" onClick={close}>Done</button></div>:<>
+   <p className="quick-command-intro">Try “add 200 grams of cooked rice”. Review the food before saving.</p>
+   <form onSubmit={review}>
+    <label htmlFor="quick-command-input">Your command</label>
+    <textarea id="quick-command-input" value={text} maxLength={2000} rows={3} disabled={!!busy||attempted} placeholder="Add 200 grams of cooked rice" onChange={e=>{setText(e.target.value);setResult(null);}} />
+    <div className="quick-command-actions"><button type="button" className={`quick-command-mic${listening?' is-listening':''}`} disabled={!!busy||attempted} onClick={()=>listening?voice.current?.stop():listen()}>{listening?'■ Stop listening':'🎙 Speak'}</button><span role="status">{listening?'Listening…':''}</span></div>
+    {listening&&<small className="quick-command-privacy">Your browser may send speech to its recognition provider.</small>}
+    {!attempted&&<button type="submit" className="quick-command-primary" disabled={!!busy||!text.trim()}>{busy==='review'?'Finding food…':'Review command'}</button>}
+   </form>
+   {error&&<p className="quick-command-error" role="alert">{error}</p>}
+   {result&&<section className="quick-command-review" aria-label="Review food">
+    {result.message&&<p>{result.message}</p>}
+    {options.length>0&&<><p className="quick-command-label">{options.length>1?'Choose the right food':'Food to log'}</p><div className="quick-command-options">{options.map(food=><label key={food.id} className={`quick-command-option${food.id===selected?' selected':''}`}><input type="radio" name="quick-food" checked={selected===food.id} disabled={attempted} onChange={()=>setSelected(food.id)}/><span><strong>{food.name}</strong><small>{result.grams} g · {Math.round(food.kcal)} kcal (estimate)</small></span></label>)}</div>
+    <label className="quick-command-slot">Meal<select value={slot} disabled={attempted} onChange={e=>setSlot(e.target.value)}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="snack">Snack</option><option value="dinner">Dinner</option></select></label>
+    {chosen&&<p className="quick-command-date">Log {result.grams} g to {slot} · {result.day}</p>}
+    <button type="button" className="quick-command-primary" disabled={!chosen||!!busy} onClick={confirm}>{busy==='save'?'Saving…':attempted?'Retry saving':'Confirm & log food'}</button></>}
+   </section>}
+  </>}
+ </dialog>;
+}

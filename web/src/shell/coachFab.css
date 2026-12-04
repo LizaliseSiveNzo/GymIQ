@@ -37,3 +37,5 @@
 @media (prefers-reduced-motion: reduce) { .has-workout-action .coach-fab { animation:none; } }
 
 
+.coach-launcher-hint { display:block; padding:7px 12px; color:var(--text-muted,#52685b); font-size:.72rem; }
+.coach-launcher-options { position:fixed; z-index:41; left:calc(50% + 35px); bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); width:32px; height:32px; border:1px solid var(--border,#d6e1d9); border-radius:50%; background:var(--surface,#fff); color:var(--ink,#193c31); font-size:18px; line-height:1; cursor:pointer; box-shadow:var(--shadow-md); }
