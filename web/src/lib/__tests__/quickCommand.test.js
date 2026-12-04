@@ -8,6 +8,12 @@ describe('quick food commands',()=>{
   expect(['ready','choose']).toContain(p.status);expect(p.grams).toBe(200);expect(p.slot).toBe('lunch');
   expect(p.options.find(x=>x.name==='Brown rice · cooked')).toMatchObject({kcal:246});
  });
+ it('offers matching mince varieties for minced meat rather than guessing the type',()=>{
+  const p=prepareQuickCommand('200 grams minced meat');
+  expect(p.status).toBe('choose');
+  expect(p.options.some(x=>/beef mince/i.test(x.name))).toBe(true);
+  expect(p.options.some(x=>/turkey mince/i.test(x.name))).toBe(true);
+ });
  it('does not mistake multiple foods or another date for a single entry',()=>{
   expect(prepareQuickCommand('add 200 grams rice and 100 grams chicken').status).toBe('unsupported');
   expect(prepareQuickCommand('add 200 grams banana yesterday').status).toBe('unsupported');

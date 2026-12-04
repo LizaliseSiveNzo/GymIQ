@@ -5,14 +5,16 @@ import './quickCommand.css';
 
 // Quick commands are parsed locally; nothing is recorded until the user confirms.
 export default function QuickCommand({onClose}) {
- const dialog=useRef(null),voice=useRef(null),request=useRef(null),mounted=useRef(true);
+ const dialog=useRef(null),voice=useRef(null),request=useRef(null),mounted=useRef(true),textRef=useRef(''),startedByPointer=useRef(false),pointerStarted=useRef(0);
  const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
+ textRef.current=text;
  const stop=useCallback(()=>{voice.current?.abort();voice.current=null;setListening(false);},[]);
  const listen=useCallback(()=>{
   if(!speechRecognitionClass()){setError('Voice input is unavailable here. Type your command below.');return;}
-  stop();setError('');setResult(null);setText('');
+  const prefix=textRef.current.trim();
+  stop();setError('');setResult(null);
   setListening(true);
-  try{voice.current=startCoachDictation({onText:value=>{if(mounted.current)setText(value);},onError:value=>{if(mounted.current){setError(value);setListening(false);}},onEnd:()=>{voice.current=null;if(mounted.current)setListening(false);}});}catch(e){setListening(false);setError(e.message);}
+  try{voice.current=startCoachDictation({silenceMs:10000,onText:value=>{if(mounted.current)setText([prefix,value].filter(Boolean).join(' '));},onError:value=>{if(mounted.current){setError(value);setListening(false);}},onEnd:()=>{voice.current=null;if(mounted.current)setListening(false);}});}catch(e){setListening(false);setError(e.message);}
  },[stop]);
  useEffect(()=>{
   mounted.current=true;if(dialog.current&&!dialog.current.open)dialog.current.showModal();listen();
@@ -36,15 +38,13 @@ export default function QuickCommand({onClose}) {
  }
  const options=result?.options||[],chosen=options.find(food=>food.id===selected);
  return <dialog ref={dialog} className="quick-command" aria-labelledby="quick-command-title" onCancel={e=>{e.preventDefault();close();}}>
-  <div className="quick-command-head"><div><p className="quick-command-kicker">GYMIQ COACH</p><h2 id="quick-command-title">Quick command</h2></div><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
+  <div className="quick-command-head"><h2 id="quick-command-title">Quick command</h2><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
   {saved?<div className="quick-command-success" role="status"><strong>Added to your food diary</strong><p>{saved.grams} g {saved.name} · {saved.slot} · {saved.day}</p><button type="button" className="quick-command-primary" onClick={close}>Done</button></div>:<>
-   <p className="quick-command-intro">Try “add 200 grams of cooked rice”. Review the food before saving.</p>
    <form onSubmit={review}>
-    <label htmlFor="quick-command-input">Your command</label>
-    <textarea id="quick-command-input" value={text} maxLength={2000} rows={3} disabled={!!busy||attempted} placeholder="Add 200 grams of cooked rice" onChange={e=>{setText(e.target.value);setResult(null);}} />
-    <div className="quick-command-actions"><button type="button" className={`quick-command-mic${listening?' is-listening':''}`} disabled={!!busy||attempted} onClick={()=>listening?voice.current?.stop():listen()}>{listening?'■ Stop listening':'🎙 Speak'}</button><span role="status">{listening?'Listening…':''}</span></div>
-    {listening&&<small className="quick-command-privacy">Your browser may send speech to its recognition provider.</small>}
-    {!attempted&&<button type="submit" className="quick-command-primary" disabled={!!busy||!text.trim()}>{busy==='review'?'Finding food…':'Review command'}</button>}
+    <div className="quick-command-actions"><button type="button" className={`quick-command-mic${listening?' is-listening':''}`} disabled={!!busy||attempted} aria-label={listening?'Stop listening':'Start listening'} aria-pressed={listening} onPointerDown={e=>{if(e.button!==0)return;pointerStarted.current=Date.now();if(!listening){startedByPointer.current=true;listen();}}} onPointerCancel={()=>{startedByPointer.current=false;pointerStarted.current=0;}} onClick={e=>{const held=e.detail>0&&pointerStarted.current&&Date.now()-pointerStarted.current>500;pointerStarted.current=0;if(startedByPointer.current){startedByPointer.current=false;return;}if(held&&listening)return;if(listening)voice.current?.stop();else listen();}}>✦</button><span role="status">{listening?'Listening · tap to stop':'Tap or hold to speak'}</span></div>
+    {listening&&<small className="quick-command-privacy">Speech may be sent to your browser’s provider.</small>}
+    <textarea id="quick-command-input" aria-label="Quick command" value={text} maxLength={2000} rows={2} disabled={!!busy||attempted} placeholder="Say or type a command…" onChange={e=>{setText(e.target.value);setResult(null);}} />
+    {!attempted&&<button type="submit" className="quick-command-primary" disabled={!!busy||!text.trim()}>{busy==='review'?'Finding food…':'Review'}</button>}
    </form>
    {error&&<p className="quick-command-error" role="alert">{error}</p>}
    {result&&<section className="quick-command-review" aria-label="Review food">

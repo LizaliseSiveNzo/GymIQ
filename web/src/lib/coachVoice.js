@@ -25,12 +25,15 @@ export function startCoachDictation({scope=globalThis,onText,onError,onEnd,silen
     if(finished)return;
     finished=true;clearTimer();
     try{recognition.stop();}catch{/* already stopped */}
-    const text=finalText.replace(/\s+/g,' ').trim();
+    // Browsers can stop before returning a final result. Keep the words the
+    // user already saw rather than replacing them with a shorter transcript.
+    const text=fullText();
     if(text)onText?.(text.slice(0,2000));
     onEnd?.();
   };
   const resetSilence=()=>{clearTimer();silenceTimer=setTimeout(finish,silenceMs);};
   recognition.onresult=event=>{
+    if(finished)return;
     interim='';
     for(let i=event.resultIndex;i<event.results.length;i++){
       const r=event.results[i];
@@ -42,7 +45,7 @@ export function startCoachDictation({scope=globalThis,onText,onError,onEnd,silen
   };
   recognition.onerror=event=>{
     const e=event.error;
-    if(e==='no-speech'){resetSilence();return;}                     // keep listening through silence
+    if(e==='no-speech')return; // Keep the existing silence deadline across restarts.
     if(e==='aborted')return;                                        // aborted; onend handles it
     if(e==='not-allowed'||e==='service-not-allowed')onError?.('Microphone permission was denied. You can type your message.');
     else if(e==='network')onError?.('Voice input lost its connection. You can type your message.');

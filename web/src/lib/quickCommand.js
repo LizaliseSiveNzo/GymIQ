@@ -18,7 +18,7 @@ export function prepareQuickCommand(text) {
  if(!Number.isFinite(grams)||grams<1||grams>1500)return {status:'clarify',message:'Choose a weight between 1 and 1,500 grams.',options:[]};
  const slot=(original.toLowerCase().match(/\b(breakfast|lunch|snack|dinner)\b/)||[])[1]||'snack';
  let query=original.replace(unit,' ').replace(/\b(?:giq|gym\s*iq|please|add|log|record|track|ate|eaten|i|had|have|for|to|my|the|a|an|of|today|breakfast|lunch|snack|dinner)\b/gi,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
- query=query.replace(/\bpeaches\b/gi,'peach');
+ query=query.replace(/\bpeaches\b/gi,'peach').replace(/\bminced\s+meat\b/gi,'mince').replace(/\bminced\b/gi,'mince');
  if(!query)return {status:'clarify',message:'Please say which food you ate.',grams,slot,options:[]};
  if(/\b(rice|pasta|noodles?)\b/i.test(query)&&!/\b(cooked|uncooked|raw|dry)\b/i.test(query))return {status:'clarify',message:'Was it weighed cooked or uncooked? Please include that in your command.',grams,slot,query,options:[]};
  query=query.replace(/\buncooked\b/gi,'dry');
