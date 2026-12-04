@@ -2,6 +2,16 @@ export function stopCameraStream(stream) {
   stream?.getTracks().forEach(track => track.stop());
 }
 
+// A local send confirms only that the browser handed a frame to the SDK, not
+// that the model received it or that the subject is visible in the picture.
+export function liveCameraStatus({enabled, stream, connected, lastFrameAt, now=Date.now()}) {
+  if (!enabled) return {status:'off', frames_sent_recently:false};
+  const track=stream?.getVideoTracks?.()[0];
+  if (!track || track.readyState!=='live' || !track.enabled || !connected || !lastFrameAt || now-lastFrameAt>4000 || now<lastFrameAt)
+    return {status:'unavailable', frames_sent_recently:false};
+  return {status:'on', frames_sent_recently:true, note:'Frames were sent recently; this does not establish what is visible.'};
+}
+
 // Some phones cannot open both lenses at once, so release the old stream first.
 export async function acquireLiveCamera({mediaDevices, facing, previousFacing, previousStream, isCurrent}) {
   stopCameraStream(previousStream);

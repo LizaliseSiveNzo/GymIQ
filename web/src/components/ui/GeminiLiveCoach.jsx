@@ -5,12 +5,12 @@ import { getAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import {toolsForLiveContext,isBlockedProgrammeEdit} from '../../lib/liveWorkoutTools.js';
-import {acquireLiveCamera, stopCameraStream} from '../../lib/liveCamera.js';
+import {acquireLiveCamera, stopCameraStream, liveCameraStatus} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
 import {liveUsageCounts} from '../../lib/liveUsage.js';
 import LiveCoachView, {FloatingLiveCoachView} from './LiveCoachView.jsx';
 
-const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
+const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app. Speak only English. Give practical, encouraging workout and nutrition help in short, spoken-friendly replies. Call get_live_camera_status before answering whether you can see the user or reviewing form. Only describe what recent frames actually show; if the view is unclear, ask the user to adjust the camera. Give one or two useful movement cues when visible, without claiming to diagnose injury, guarantee safe form or observe a whole repetition from a still image.`;
 
 const TOOLS = [
   {
@@ -94,6 +94,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const cameraOn = useRef(false);
   const cameraRequest = useRef(null);
   const cameraGeneration = useRef(0);
+  const cameraLastFrame = useRef(0);
   const cameraFacingRef = useRef('user');
   const captionSpeaker = useRef(null);
   const cardSequence = useRef(0);
@@ -126,6 +127,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     reconnecting.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current.clear();localToolResults.current.clear();
     reconnectLoop.current?.stop();reconnectLoop.current=null;
     cameraGeneration.current++;
+    cameraLastFrame.current=0;
     stopCoachAudio(playbackSources.current);
     try { cameraTimer.current && clearInterval(cameraTimer.current); } catch { /* ignore */ }
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
@@ -200,6 +202,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     });
     if(current!==generation.current||epoch!==socketGeneration.current||!getAiConsent()){session.close();return false;}
     sessionRef.current = session;
+    cameraLastFrame.current=0;
     reconnecting.current=false;
     setStatus('live');
     if(data.lease){
@@ -295,6 +298,9 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       const args=parseArgs(fc);const order=++cardSequence.current;setNotes(n=>[...n,{id:fc.id,order,title:String(args.title||''),text:String(args.text||'').slice(0,280)}]);
       reply({ok:true});return;
     }
+    if(fc.name==='get_live_camera_status'){
+      reply(liveCameraStatus({enabled:cameraOn.current,stream:selfStream.current,connected:!!sessionRef.current,lastFrameAt:cameraLastFrame.current}));return;
+    }
     if(isBlockedProgrammeEdit(fc.name,contextRef.current?.kind==='workout')){
       reply({status:'rejected',error:'Finish or cancel this workout before changing the programme. For this workout, use edit_session_workout.'});return;
     }
@@ -386,6 +392,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   async function startCamera(current, facing=cameraFacingRef.current, switching=false) {
     if(cameraRequest.current!==null||(!switching&&selfStream.current))return;
     const request=++cameraGeneration.current;
+    cameraLastFrame.current=0;
     cameraRequest.current=request;
     const isCurrent=()=>current===generation.current&&request===cameraGeneration.current&&getAiConsent();
     const previousStream=selfStream.current;
@@ -414,14 +421,29 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       setCameraAvailable(true);
       if(result.status==='restored')setError(new Error('The other camera is unavailable. Your previous camera is still on.'));
       const canvas=document.createElement('canvas');
+      let failedFrames=0;
       cameraTimer.current=setInterval(()=>{
         if(!sessionRef.current||!cameraOn.current)return;
         try {
-          canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
+          const track=stream.getVideoTracks()[0];
+          if(!track||track.readyState!=='live'||!track.enabled)throw Error('Camera stopped');
+          if(!video.videoWidth||!video.videoHeight||video.readyState<2)throw Error('Camera frame not ready');
+          canvas.width=video.videoWidth;canvas.height=video.videoHeight;
           canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
           const b64=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+          if(!b64)throw Error('Camera frame unavailable');
           sessionRef.current.sendRealtimeInput({video:{data:b64,mimeType:'image/jpeg'}});
-        } catch { /* ignore */ }
+          cameraLastFrame.current=Date.now();failedFrames=0;
+        } catch {
+          cameraLastFrame.current=0;
+          if(++failedFrames>=5&&isCurrent()){
+            clearInterval(cameraTimer.current);cameraTimer.current=null;
+            stopCameraStream(selfStream.current);selfStream.current=null;
+            if(selfVideoRef.current)selfVideoRef.current.srcObject=null;
+            cameraOn.current=false;setCameraAvailable(false);setCameraEnabled(false);
+            setError(new Error('The camera could not send video. Turn it on again to retry.'));
+          }
+        }
       },1000);
     } catch {
       if(isCurrent()){
@@ -454,6 +476,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   function toggleMute() { const next=!micMuted.current;micMuted.current=next;setMuted(next);setMicrophoneMuted(micStream.current,next); }
   function toggleCamera() {
     const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);setError(null);
+    cameraLastFrame.current=0;
     if(next){startCamera(generation.current);return;}
     cameraGeneration.current++;cameraRequest.current=null;
     if(cameraTimer.current)clearInterval(cameraTimer.current);cameraTimer.current=null;

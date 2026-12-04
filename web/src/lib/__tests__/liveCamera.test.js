@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {acquireLiveCamera} from '../liveCamera.js';
+import {acquireLiveCamera,liveCameraStatus} from '../liveCamera.js';
 
 function camera(facing) {
   const track={stop:vi.fn(),getSettings:()=>({facingMode:facing})};
@@ -42,6 +42,21 @@ describe('Live coach camera switching', () => {
     const result=await acquireLiveCamera({mediaDevices,facing:'environment',previousFacing:'user',previousStream:front.stream,isCurrent:()=>true});
     expect(wrong.track.stop).toHaveBeenCalledOnce();
     expect(result.status).toBe('restored');
+  });
+});
+
+describe('Live camera status',()=>{
+  const stream={getVideoTracks:()=>[{readyState:'live',enabled:true}]};
+  it('reports off even when a previous frame was sent',()=>{
+    expect(liveCameraStatus({enabled:false,stream,connected:true,lastFrameAt:1000,now:1001})).toEqual({status:'off',frames_sent_recently:false});
+  });
+  it('requires a current live camera, connection and recent frame',()=>{
+    const value={enabled:true,stream,connected:true,lastFrameAt:1000,now:2000};
+    expect(liveCameraStatus(value)).toMatchObject({status:'on',frames_sent_recently:true});
+    expect(liveCameraStatus({...value,lastFrameAt:0}).status).toBe('unavailable');
+    expect(liveCameraStatus({...value,connected:false}).status).toBe('unavailable');
+    expect(liveCameraStatus({...value,now:6000}).status).toBe('unavailable');
+    expect(liveCameraStatus({...value,stream:{getVideoTracks:()=>[{readyState:'ended',enabled:true}]}}).status).toBe('unavailable');
   });
 });
 
