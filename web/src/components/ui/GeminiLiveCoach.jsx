@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
+import {toolsForLiveContext,isBlockedProgrammeEdit} from '../../lib/liveWorkoutTools.js';
 import {acquireLiveCamera, stopCameraStream} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
 import {liveUsageCounts} from '../../lib/liveUsage.js';
@@ -30,10 +31,6 @@ const TOOLS = [
   },
 ];
 
-const WORKOUT_TOOLS = [
-  {name:'get_current_workout',description:'Read the exercise currently open in this workout, its completed sets and last recorded performance.'},
-  {name:'replace_current_exercise',description:'Replace the current exercise for this session only, using an exact exercise_id from the library. Only use when the user explicitly asks to replace it; never replace an exercise with logged sets.',parameters:{type:'object',properties:{exercise_id:{type:'string',description:'Exact replacement exercise ID from the exercise library.'}},required:['exercise_id']}},
-];
 
 function toBase64(buffer) {
   let binary = '';
@@ -180,10 +177,9 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     directActions.current=data.capabilities?.account_actions_v2===true;
     const epoch=++socketGeneration.current;
     const workout=contextRef.current?.kind==='workout';
-    const tools=(data.tools||TOOLS).map(tool=>({...tool,functionDeclarations:tool.functionDeclarations?[...tool.functionDeclarations]:undefined}));
-    if(workout){const declarations=tools.find(tool=>Array.isArray(tool.functionDeclarations));if(declarations)declarations.functionDeclarations.push(...WORKOUT_TOOLS);else tools.push({functionDeclarations:WORKOUT_TOOLS});}
+    const tools=toolsForLiveContext(data.tools||TOOLS,workout);
     const viewingDay=contextRef.current?.kind==='nutrition'&&/^\d{4}-\d{2}-\d{2}$/.test(contextRef.current?.day||'')?contextRef.current.day:null;
-    const appInstruction=workout?'\nThe user is in an active workout. Call get_current_workout to see the current exercise and previous performance. When explicitly asked to replace this exercise for this session, use replace_current_exercise with an exact library ID. Never claim a change unless the tool reports updated.':viewingDay?`\nThe user is viewing the Calorie Bank for ${viewingDay}. Food logging tools log today only. If the viewed day differs from today, clarify the intended day before logging and never claim you logged to another date.`:contextRef.current?.kind==='checkin'?'\nThe user opened you from their weekly check-in. Use the training and nutrition account tools to discuss recorded trends when asked.':'\nThe user may be viewing another area of GymIQ. Food logging tools log today unless the tool explicitly says otherwise.';
+    const appInstruction=workout?'\nThe user is in an active workout. These session-specific instructions take priority over general programme editing instructions. For questions or requested changes about this workout, first call get_current_workout. Use edit_session_workout to add, replace or change planned sets, reps or rest for one requested exercise in the current session only. Removing an exercise by voice is unavailable; direct the user to workout controls. Use exact session keys from get_current_workout and exact exercise IDs from the supplied library. Ask which exercise when ambiguous, and clarify whether reps refer to a target rather than a completed set. Never change completed set records, never change the rest of the programme, and never claim a change unless the tool reports updated. If the user wants a permanent programme change, explain that it can be done after finishing or cancelling this workout.':viewingDay?`\nThe user is viewing the Calorie Bank for ${viewingDay}. Food logging tools log today only. If the viewed day differs from today, clarify the intended day before logging and never claim you logged to another date.`:contextRef.current?.kind==='checkin'?'\nThe user opened you from their weekly check-in. Use the training and nutrition account tools to discuss recorded trends when asked.':'\nThe user may be viewing another area of GymIQ. Food logging tools log today unless the tool explicitly says otherwise.';
     const ai = new GoogleGenAI({ httpOptions: { apiVersion: 'v1beta' }, apiKey: data.token });
     const session = await ai.live.connect({
       model: data.model || 'gemini-3.8-live',
@@ -299,20 +295,23 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       const args=parseArgs(fc);const order=++cardSequence.current;setNotes(n=>[...n,{id:fc.id,order,title:String(args.title||''),text:String(args.text||'').slice(0,280)}]);
       reply({ok:true});return;
     }
-    if(fc.name==='get_current_workout'||fc.name==='replace_current_exercise'){
+    if(isBlockedProgrammeEdit(fc.name,contextRef.current?.kind==='workout')){
+      reply({status:'rejected',error:'Finish or cancel this workout before changing the programme. For this workout, use edit_session_workout.'});return;
+    }
+    if(fc.name==='get_current_workout'||fc.name==='edit_session_workout'){
       try{
         if(fc.id&&localToolResults.current.has(fc.id)){reply(localToolResults.current.get(fc.id));return;}
         const context=contextRef.current;
         if(context?.kind!=='workout')throw Error('Open an active workout first.');
-        const result=fc.name==='get_current_workout'?await context.getCurrentWorkout():await context.replaceCurrentExercise(parseArgs(fc).exercise_id,isActive);
+        const result=fc.name==='get_current_workout'?await context.getCurrentWorkout():await context.editSessionWorkout(parseArgs(fc),isActive);
         if(!isActive())return;
         if(fc.id)localToolResults.current.set(fc.id,result);
         reply(result);
-        if(fc.name==='replace_current_exercise'&&result?.status==='updated'){
+        if(fc.name==='edit_session_workout'&&result?.status==='updated'){
           const order=++cardSequence.current;
-          setNotes(n=>[...n,{id:fc.id,order,title:'Exercise changed',text:`${result.previous} → ${result.exercise} · this workout only`}]);
+          setNotes(n=>[...n,{id:fc.id,order,title:'Workout updated',text:result.message||'Changed for this workout only.'}]);
         }
-      }catch(e){if(isActive()){const message=/^(Open |Choose |Wait |Remove |Connect |That |Your |Could not |This )/.test(e?.message||'')?e.message:'Could not update your workout. Please try again.';setError(new Error(message));reply({status:'rejected',error:message});}}
+      }catch(e){if(isActive()){const message=/^(Open |Choose |Wait |Remove |Connect |That |Your |Could not |This |Finish |Use |The |Only |Please |No |An |Cannot )/.test(e?.message||'')?e.message:'Could not update your workout. Please try again.';setError(new Error(message));reply({status:'rejected',error:message});}}
       return;
     }
     try{

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {currentWorkoutForCoach,validateCoachSessionSwap} from '../liveWorkoutCoach.js';
+import {currentWorkoutForCoach,validateCoachSessionSwap,buildCoachSessionPlan} from '../liveWorkoutCoach.js';
 
 const item={key:'pe_1',name:'Goblet squat',exerciseId:'squat',scheme:{sets:3,repMin:8,repMax:12,restSeconds:90}};
 const makeState=()=>({active:item,plan:[item],done:{},progress:[],availableEquipment:['dumbbell'],logId:'session'});
@@ -20,6 +20,32 @@ describe('coach inside a workout',()=>{
     expect(()=>validateCoachSessionSwap(state,state,{id:'press',equipment_ids:['barbell']},0)).toThrow('equipment');
     const withDuplicate={...state,plan:[item,{key:'pe_2',exerciseId:'lunge'}]};
     expect(()=>validateCoachSessionSwap(withDuplicate,withDuplicate,{id:'lunge',equipment_ids:[]},0)).toThrow('already in this workout');
+  });
+  it('reports every visible exercise with stable keys and logged-set counts',()=>{
+    const other={...item,key:'pe_2',name:'Press',exerciseId:'press'};
+    const state={...makeState(),plan:[item,other],done:{pe_2:[{completed:true,weight:40,reps:8},{completed:true,set_type:'warmup'}]}};
+    expect(currentWorkoutForCoach(state).exercises).toMatchObject([{key:'pe_1',current:true},{key:'pe_2',completed_sets:1,current:false,logged_sets:[{weight_kg:40,reps:8},{}]}]);
+  });
+  it('changes only the requested exercise and keeps recorded progress',()=>{
+    const other={...item,key:'pe_2',name:'Press',exerciseId:'press'};
+    const state={...makeState(),plan:[item,other],done:{pe_1:[{completed:true}]}};
+    const change=buildCoachSessionPlan(state,{action:'targets',key:'pe_2',sets:4,rep_min:10,rep_max:12});
+    expect(change.plan[0]).toBe(item);
+    expect(change.plan[1].scheme).toMatchObject({sets:4,repMin:10,repMax:12});
+    expect(state.done.pe_1).toHaveLength(1);
+    expect(()=>buildCoachSessionPlan(state,{action:'remove',key:'pe_1'})).toThrow('logged sets');
+    expect(()=>buildCoachSessionPlan(state,{action:'replace',key:'pe_1'}, {id:'row',name:'Row'})).toThrow('logged sets');
+    expect(()=>buildCoachSessionPlan({...state,done:{pe_1:[{set_number:3,completed:true}]}},{action:'targets',key:'pe_1',sets:2})).toThrow('sets already logged');
+    expect(()=>buildCoachSessionPlan(state,{action:'remove',key:'pe_2'})).toThrow('not available');
+  });
+  it('validates addition, duplicates, equipment, targets and pending writes',()=>{
+    const state=makeState(),lunge={id:'lunge',name:'Lunge',equipment_ids:['dumbbell']};
+    expect(buildCoachSessionPlan(state,{action:'add'},lunge).plan).toHaveLength(2);
+    expect(()=>buildCoachSessionPlan(state,{action:'add'},{id:'squat',name:'Goblet squat'})).toThrow('already in this workout');
+    expect(()=>buildCoachSessionPlan(state,{action:'add'},{id:'press',name:'Press',equipment_ids:['barbell']})).toThrow('equipment');
+    expect(()=>buildCoachSessionPlan(state,{action:'targets',sets:0})).toThrow('sets');
+    expect(()=>buildCoachSessionPlan(state,{action:'targets',rep_min:20,rep_max:10})).toThrow('minimum');
+    expect(()=>buildCoachSessionPlan(state,{action:'targets',sets:4},null,1)).toThrow('finish saving');
   });
 });
 

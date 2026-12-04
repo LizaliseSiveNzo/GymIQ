@@ -32,7 +32,7 @@ import { exerciseDefault, loadExerciseTargets, targetKey } from '../../lib/exerc
 import {loadWorkoutWeek,weekStart,dayKey,exerciseIdentity} from '../../lib/workoutWeek.js';
 import {loadResumedWorkout,rememberWorkout,forgetWorkout} from '../../lib/workoutRecovery.js';
 import {numberedSets,numberForWorkingRow,workingRows,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../../lib/sessionSets.js';
-import {currentWorkoutForCoach,validateCoachSessionSwap} from '../../lib/liveWorkoutCoach.js';
+import {currentWorkoutForCoach,validateCoachSessionSwap,buildCoachSessionPlan} from '../../lib/liveWorkoutCoach.js';
 
 const DEFAULT_SCHEME = { sets: 3, repMin: 8, repMax: 12, rir: 2, restSeconds: 90 };
 const fmtClock = formatSessionTime;
@@ -80,6 +80,8 @@ export default function SessionPlayer() {
   const logIdRef = useRef(null);
   const pendingSets = useRef(new Set());
   const liveWorkoutRef = useRef(null);
+  const coachEditBusyRef = useRef(false);
+  const savedPlanRef = useRef(null);
   const rowMutationIds=useRef({}),lastSetTap=useRef({});
   const [rowBusy,setRowBusy]=useState({}),[rowErrors,setRowErrors]=useState({});
   const [progress,setProgress] = useState([]);
@@ -159,6 +161,7 @@ export default function SessionPlayer() {
         }
         if (!log?.id) throw new Error('Could not open your workout. Please try again.');
         if (cancelled) return;
+        savedPlanRef.current=log.session_plan??null;
         rememberWorkout(profile.id,log,workoutName);
         logIdRef.current = log.id;
         setLogId(log.id);setReadiness(log.coach_readiness||'ready');
@@ -274,6 +277,7 @@ export default function SessionPlayer() {
   const unilateral = (item) => String(item.laterality || '').startsWith('unilateral');
 
   async function removeSet(item, row, idx) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(discardBusy||discard||showFinish||finishing)return;
     const key=`${item.key}_${idx}`;
     const tapKey=`${logIdRef.current}:${key}`;
@@ -305,6 +309,7 @@ export default function SessionPlayer() {
     return store[idx];
   }
   function setRowDraft(item, idx, patch) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     setRowErrors(errors=>({...errors,[`${item.key}_${idx}`]:''}));
     const k = `rows_${item.key}`;
     const store = (drafts.current[k] ||= {});
@@ -314,6 +319,7 @@ export default function SessionPlayer() {
   }
   // Commit a set when its tick-box is checked.
   async function logSet(item, idx) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(discardBusy||discard||showFinish||finishing||numberedSets(done[item.key]).has(idx+1))return;
     const key=`${item.key}_${idx}`;
     const tapKey=`${logIdRef.current}:${key}`;
@@ -337,9 +343,10 @@ export default function SessionPlayer() {
   }
 
   async function addFreeExercise(ex) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(swapBusy)return;setSwapBusy(true);setErrText('');
     const updated=[...plan,{key:keyFor(null,ex.name),peId:null,exerciseId:ex.id,name:ex.name,laterality:ex.laterality,equipmentIds:ex.equipment_ids||[],scheme:{...DEFAULT_SCHEME}}];
-    try{const {data,error}=await supabase.rpc('save_workout_session_plan',{p_log:logIdRef.current,p_plan:updated});if(error)throw error;setPlan(data);setPickerOpen(false);}
+    try{const {data,error}=await supabase.rpc('save_coach_session_plan',{p_log:logIdRef.current,p_expected:savedPlanRef.current,p_plan:updated});if(error)throw error;savedPlanRef.current=data;setPlan(data);setPickerOpen(false);}
     catch(e){setErrText(e.message||'Could not save the exercise.');}finally{setSwapBusy(false);}
   }
 
@@ -349,12 +356,14 @@ export default function SessionPlayer() {
     catch{setErrText('Could not save your readiness check-in. Please retry.');}finally{setReadinessBusy(false);}
   }
   function applyCoach(item,suggestion){
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if((done[item.key]||[]).length||pendingSets.current.size||discardBusy)return;
     const k=`rows_${item.key}`;drafts.current[k]||={};
     for(let i=0;i<(item.scheme.sets||3);i++)drafts.current[k][i]={...rowDraft(item,i),kg:String(suggestion.weight),reps:String(suggestion.rowReps?.[i]??suggestion.reps),source:'manual',coachSignature:suggestion.signature};
     timer.saveRecovery();forceRender();
   }
   async function saveSessionReplacement(item,ex){
+    if(coachEditBusyRef.current)throw Error('Wait for the coach to finish updating your workout.');
     if(!item||swapBusy||pendingSets.current.size||discardBusy||discard||showFinish||finishing)throw Error('Wait for your workout to finish saving, then try again.');
     if((done[item.key]||[]).length)throw Error('Remove the logged sets before swapping this exercise.');
     if(!sync.online)throw Error('Connect to change an exercise in this session.');
@@ -363,8 +372,9 @@ export default function SessionPlayer() {
     const replacement={...item,key:item.peId?item.key:keyFor(null,ex.name),exerciseId:ex.id,name:ex.name,laterality:ex.laterality,equipmentIds:ex.equipment_ids||[],replacesKey:item.key,originalName:item.originalName||item.name};
     try{
       const updated=plan.map(row=>row.key===item.key?replacement:row);
-      const {data,error}=await supabase.rpc('save_workout_session_plan',{p_log:logIdRef.current,p_plan:updated});
+      const {data,error}=await supabase.rpc('save_coach_session_plan',{p_log:logIdRef.current,p_expected:savedPlanRef.current,p_plan:updated});
       if(error)throw error;
+      savedPlanRef.current=data;
       delete drafts.current[`rows_${item.key}`];delete drafts.current[`rows_${replacement.key}`];
       setExtraRows(rows=>{const next={...rows};delete next[item.key];return next;});
       setPlan(data);setSwapItem(null);timer.saveRecovery();forceRender();
@@ -387,12 +397,14 @@ export default function SessionPlayer() {
     timer.saveRecovery();forceRender();
   }
   function editSessionSet(row) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(row._queued){setErrText('Sync this set before editing it.');return;}
     if(pendingSets.current.size){setErrText('Wait for your set to finish saving first.');return;}
     pauseSession();setEditingSet(row);
   }
 
   function requestDiscard(action) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(queuedSets.length){setErrText('Sync or review the queued sets before removing an exercise or cancelling this workout.');return;}
     if (pendingSets.current.size) { setErrText('Wait for your set to finish saving, then try again.'); return; }
     pauseSession(); setDiscardError(''); setDiscard(action);
@@ -415,6 +427,7 @@ export default function SessionPlayer() {
     finally {setDiscardBusy(false);}
   }
   async function restoreExercise(item) {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(discardBusy)return;
     setDiscardBusy(true);
     try {
@@ -442,6 +455,7 @@ export default function SessionPlayer() {
   }, [sessionSets, timer.clock.elapsedMs, progressUnavailable]);
 
   async function finishWorkout() {
+    if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     let pending;try{pending=await queueStore.list(profile.id);}catch{setErrText('Could not check device saves. Keep this workout open and retry.');return;}
     if(pending.some(e=>e.kind==='set'&&e.payload.log_id===logIdRef.current)){setErrText('Your sets are saved on this device. Connect and sync them before finishing the workout.');setShowFinish(false);return;}
     if (pendingSets.current.size) { setErrText('Wait for your set to finish saving, then try again.'); return; }
@@ -473,7 +487,7 @@ export default function SessionPlayer() {
   const targetMet = (item) => workingDone(item) >= (item.scheme.sets || 0);
   const allMet = includedPlan.length > 0 && includedPlan.every(targetMet);
   const active = includedPlan[Math.min(activeIdx, Math.max(0, includedPlan.length - 1))] || null;
-  liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId};
+  liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId,excludedKeys};
   const coachContext={kind:'workout',
     getCurrentWorkout:()=>currentWorkoutForCoach(liveWorkoutRef.current),
     replaceCurrentExercise:async (exerciseId,isActive=()=>true)=>{
@@ -485,6 +499,44 @@ export default function SessionPlayer() {
       validateCoachSessionSwap(snapshot,latest,ex,pendingSets.current.size);
       if(!isActive())throw Error('This request was interrupted.');
       return saveSessionReplacement(item,ex);
+    },
+    editSessionWorkout:async (args,isActive=()=>true)=>{
+      if(coachEditBusyRef.current||swapBusy||discardBusy||discard||showFinish||finishing||pendingSets.current.size||queuedSets.length)throw Error('Wait for your workout to finish saving, then try again.');
+      if(!sync.online)throw Error('Connect to change the workout.');
+      coachEditBusyRef.current=true;setSwapBusy(true);
+      try {
+        const snapshot=liveWorkoutRef.current;
+        let ex=null;
+        if(args?.action==='add'||args?.action==='replace'){
+          if(typeof args.exercise_id!=='string')throw Error('Choose an exercise from the library.');
+          const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',args.exercise_id).maybeSingle();
+          if(result.error||!result.data)throw Error('That exercise is not available in your library.');
+          ex=result.data;
+        }
+        const latest=liveWorkoutRef.current;
+        if(!isActive())throw Error('This request was interrupted.');
+        if(!latest||latest.logId!==snapshot?.logId||latest.plan!==snapshot.plan||latest.active?.key!==snapshot.active?.key)throw Error('Your workout changed. Please ask again.');
+        const change=buildCoachSessionPlan(latest,args,ex,pendingSets.current.size);
+        const {data,error}=await supabase.rpc('save_coach_session_plan',{p_log:latest.logId,p_expected:savedPlanRef.current,p_plan:change.plan});
+        if(error)throw error;
+        savedPlanRef.current=data;
+        if(args.action==='replace'||args.action==='remove'){
+          delete drafts.current[`rows_${change.item.key}`];
+          if(change.next)delete drafts.current[`rows_${change.next.key}`];
+          setExtraRows(rows=>{const next={...rows};delete next[change.item.key];return next;});
+        }
+        if(args.action==='remove'){
+          const visible=data.filter(row=>!excludedKeys.includes(row.key));
+          const oldActive=latest.active.key;
+          const nextIndex=visible.findIndex(row=>row.key===oldActive);
+          setActiveIdx(nextIndex<0?0:nextIndex);
+        }
+        // Update the snapshot immediately so back-to-back tool calls cannot use an old plan.
+        const currentKey=args.action==='replace'&&change.item?.key===latest.active.key?change.next.key:latest.active.key;
+        liveWorkoutRef.current={...latest,plan:data,active:data.find(row=>row.key===currentKey)||data.find(row=>!excludedKeys.includes(row.key))||null};
+        setPlan(data);timer.saveRecovery();forceRender();
+        return {status:'updated',message:change.description+'. This change applies to the current workout only; logged sets were kept.',scope:'current workout only',exercise:change.next?.name||change.item?.name,targets:change.next?.scheme};
+      } finally {coachEditBusyRef.current=false;setSwapBusy(false);}
     }};
 
   return (
