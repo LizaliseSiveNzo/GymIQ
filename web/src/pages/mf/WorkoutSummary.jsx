@@ -73,7 +73,7 @@ export default function WorkoutSummary() {
   if (day === null) return <TabShell active="workout" title="Workout"><div className="mf-card"><h4>{error || 'Workout not found'}</h4><a className="btn btn-secondary" href="/workout">Back to Workout</a></div></TabShell>;
 
   return (
-    <TabShell active="workout" title={day.name || `Workout ${day.label || ''}`}>
+    <TabShell active="workout" title={day.name || `Workout ${day.label || ''}`} coachDocked>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
         <h3 style={{ margin: 0 }}>{rows.length} exercises</h3>
         <button className="btn btn-ghost" style={{ minHeight: 30 }} onClick={() => navigate(past?`/workout?week=${selectedWeek}`:'/workout')}>← Back</button>
@@ -111,7 +111,7 @@ export default function WorkoutSummary() {
       </div>
 
       {/* sticky start */}
-      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px)', padding: '0 16px', zIndex: 40 }}>
+      <div className="workout-sticky-action">
         <button className="btn btn-primary btn-lg btn-block" disabled={rows.length === 0||past||!weekData?.can_write}
           onClick={() => navigate(`/workout/session/${dayId}`)}>
           {past?'Past week · view only':weekData?.fromDevice?'Connect to start workout':'Start workout'}

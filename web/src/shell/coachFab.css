@@ -29,4 +29,11 @@
 .coach-launcher-menu span { color:var(--green-600); }
 .coach-launcher-loading { position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:var(--bg); color:var(--ink); }
 
+/* Leave the primary workout action unobstructed while the coach peeks above it. */
+.workout-sticky-action { position:fixed; z-index:40; left:50%; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); transform:translateX(-50%); box-sizing:border-box; width:min(100%,720px); padding:0 16px; }
+.has-workout-action .coach-fab { z-index:39; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 54px); animation:coach-dock-in .3s ease-out; }
+.has-workout-action .coach-launcher-menu { bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 120px); }
+@keyframes coach-dock-in { from { opacity:0; transform:translate(-50%,8px) scale(.96); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .has-workout-action .coach-fab { animation:none; } }
+
 

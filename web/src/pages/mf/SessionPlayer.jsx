@@ -488,7 +488,7 @@ export default function SessionPlayer() {
     }};
 
   return (
-    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext}>
+    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext} coachDocked={plan.length > 0}>
       {errText && <div className="inline-error" role="alert">{errText}</div>}
       <SessionTiming clock={timer.clock} soundOn={soundOn} restComplete={restComplete}
         onPause={pauseSession} onResume={resumeSession}
@@ -649,7 +649,7 @@ export default function SessionPlayer() {
       <SessionDiscardDialog action={discard} busy={discardBusy} error={discardError} onClose={()=>setDiscard(null)} onConfirm={confirmDiscard}/>
       {/* sticky complete/finish */}
       {plan.length > 0 && (
-        <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px)', padding: '0 16px', zIndex: 40 }}>
+        <div className="workout-sticky-action">
           <button className="btn btn-primary btn-lg btn-block" disabled={summary.sets === 0 || discardBusy} onClick={() => { pauseSession(); setShowFinish(true); }}>
             {allMet ? 'Complete workout' : 'Finish workout'}
           </button>

@@ -7,7 +7,7 @@ import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import {acquireLiveCamera, stopCameraStream} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
 import {liveUsageCounts} from '../../lib/liveUsage.js';
-import LiveCoachView from './LiveCoachView.jsx';
+import LiveCoachView, {FloatingLiveCoachView} from './LiveCoachView.jsx';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app that helps people train, eat and progress. You give practical, encouraging, evidence-based help with workouts, nutrition and habit-building. Keep replies short and spoken-friendly: one to four sentences, then ask what they want to do next. When you see the user on camera, watch their form and give simple, safe cues.`;
 
@@ -401,7 +401,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(result.status==='cancelled')return;
       if(result.status==='unavailable'){
         cameraOn.current=false;setCameraEnabled(false);
-        if(switching)setError(new Error('Could not switch cameras. Turn the camera on to try again.'));
+        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':'Camera unavailable. Check your browser permissions and try again.'));
         return;
       }
       const {stream}=result;
@@ -428,7 +428,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(isCurrent()){
         stopCameraStream(selfStream.current);selfStream.current=null;
         cameraOn.current=false;setCameraAvailable(false);setCameraEnabled(false);
-        if(switching)setError(new Error('Could not switch cameras. Turn the camera on to try again.'));
+        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':'Camera unavailable. Check your browser permissions and try again.'));
       }
     } finally {
       if(cameraRequest.current===request){cameraRequest.current=null;if(isCurrent())setCameraSwitching(false);}
@@ -453,7 +453,15 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   }
 
   function toggleMute() { const next=!micMuted.current;micMuted.current=next;setMuted(next);setMicrophoneMuted(micStream.current,next); }
-  function toggleCamera() { const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);if(selfStream.current)selfStream.current.getVideoTracks().forEach(track=>{track.enabled=next;});else if(next)startCamera(generation.current); }
+  function toggleCamera() {
+    const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);setError(null);
+    if(next){startCamera(generation.current);return;}
+    cameraGeneration.current++;cameraRequest.current=null;
+    if(cameraTimer.current)clearInterval(cameraTimer.current);cameraTimer.current=null;
+    stopCameraStream(selfStream.current);selfStream.current=null;
+    if(selfVideoRef.current)selfVideoRef.current.srcObject=null;
+    setCameraAvailable(false);setCameraSwitching(false);
+  }
   function switchCamera() { if(!cameraOn.current||cameraRequest.current!==null)return;startCamera(generation.current,cameraFacingRef.current==='user'?'environment':'user',true); }
 
   useEffect(()=>{
@@ -478,7 +486,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   if (!open) return null;
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
-  return <LiveCoachView status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal}/>;
+  const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal}/>;
 }
 
 

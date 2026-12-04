@@ -1,7 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {createElement} from 'react';
-import LiveCoachView from '../LiveCoachView.jsx';
+import LiveCoachView, {FloatingLiveCoachView} from '../LiveCoachView.jsx';
 
 const props={status:'live',activity:'listening',cameraAvailable:false,cameraEnabled:false,micAvailable:true,muted:false,caption:'Private caption text',transcript:[{speaker:'user',text:'Private conversation'}],cards:[],error:null,timeLeft:70,videoRef:{current:null},presenceRef:{current:null},onMute:vi.fn(),onCamera:vi.fn(),onClose:vi.fn(),onApply:vi.fn()};
 
@@ -30,6 +30,29 @@ describe('Live coach presentation',()=>{
   const proposal={id:'p2',kind:'workout',status:'draft',payload:{generated:{days:[{label:'A',name:'Upper body',exercises:[{exerciseId:'press',name:'Bench Press',sets:3,repMin:8,repMax:12}]}]}}};
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cards:[{key:'p2',kind:'proposal',title:'Programme',summary:'New programme',proposal}]}));
   expect(html).toContain('replaces your entire training programme');expect(html).toContain('Bench Press');expect(html).toContain('Replace programme');
+ });
+});
+
+describe('floating Live coach during a workout',()=>{
+ it('is non-modal and keeps the off camera element mounted',()=>{
+  const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,props));
+  expect(html).toContain('Live coach during workout');
+  expect(html).not.toContain('aria-modal');expect(html).not.toContain('role="dialog"');
+  expect(html).toContain('<video');expect(html).toMatch(/hidden=""/);
+ });
+ it('offers microphone, camera and end controls without leaving the workout',()=>{
+  const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true}));
+  expect(html).toContain('Mute microphone');expect(html).toContain('Turn camera on');expect(html).toContain('End call');
+ });
+ it('shows the correct camera switch and preserves review actions',()=>{
+  const proposal={id:'p2',kind:'workout',status:'draft',payload:{generated:{days:[{label:'A',name:'Upper body',exercises:[{exerciseId:'press',name:'Bench Press',sets:3,repMin:8,repMax:12}]}]}}};
+  const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true,cameraEnabled:true,cameraAvailable:true,cameraFacing:'environment',cards:[{key:'p2',kind:'proposal',title:'Programme',summary:'New programme',proposal}]}));
+  expect(html).toContain('Turn camera off');expect(html).toContain('Switch to front camera');expect(html).toContain('Bench Press');expect(html).toContain('Replace programme');
+ });
+ it('lets someone turn their camera off while the call is reconnecting',()=>{
+  const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true,cameraEnabled:true,cameraAvailable:true,status:'reconnecting'}));
+  const cameraButton=html.match(/<button[^>]*aria-label="Turn camera off"[^>]*>/)?.[0];
+  expect(cameraButton).toBeTruthy();expect(cameraButton).not.toContain('disabled');
  });
 });
 
