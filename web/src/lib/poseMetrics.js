@@ -32,7 +32,10 @@ export function fromVertical(a, b) {
   return (Math.atan2(Math.abs(dx), Math.abs(dy)) * 180) / Math.PI;
 }
 
-const vis = (lm, i) => (lm[i] && (lm[i].visibility ?? 1) > 0.5 ? lm[i] : null);
+const vis = (lm, i) => {
+  const p=lm[i];
+  return p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x>=0 && p.x<=1 && p.y>=0 && p.y<=1 && (p.visibility ?? 0)>0.5 ? p : null;
+};
 // Pick whichever side (left/right) is more confidently visible.
 function sideAngle(lm, aI, bI, cI, aI2, bI2, cI2) {
   const l = angle(vis(lm, aI), vis(lm, bI), vis(lm, cI));
@@ -97,6 +100,7 @@ export function createAnalyzer(exercise) {
       }
     },
     live() { return { reps, state }; },
+    invalidate() { state='up'; repMin=999; repTorsoAtMin=null; },
     finish() {
       return { reps, perRep, coverage: frames ? tracked / frames : 0 };
     },

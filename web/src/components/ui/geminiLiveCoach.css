@@ -47,3 +47,8 @@
 .floating-live button:focus-visible{outline:2px solid var(--green-600);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.floating-live *{animation:none!important;transition:none!important}.floating-live-presence{transform:none}}
 
+.live-movement { margin: 8px auto; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, #e5eee8); color: var(--ink, #173b30); font-size: 13px; text-align: left; max-width: 340px; }
+.live-movement summary { cursor: pointer; font-weight: 700; }
+.live-movement p { margin: 8px 0; line-height: 1.35; }
+.live-movement label { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.live-movement select { max-width: 65%; padding: 6px 8px; border: 1px solid #b9c9bd; border-radius: 8px; background: white; color: #173b30; font: inherit; }

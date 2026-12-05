@@ -10,8 +10,9 @@ import {acquireLiveCamera, stopCameraStream, liveCameraStatus} from '../../lib/l
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
 import {liveUsageCounts} from '../../lib/liveUsage.js';
 import LiveCoachView, {FloatingLiveCoachView} from './LiveCoachView.jsx';
+import useLivePose from '../../hooks/useLivePose.js';
 
-const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app. Speak only English. Give practical, encouraging workout and nutrition help in short, spoken-friendly replies. Call get_live_camera_status before answering whether you can see the user or reviewing form. Only describe what recent frames actually show; if the view is unclear, ask the user to adjust the camera. Give one or two useful movement cues when visible, without claiming to diagnose injury, guarantee safe form or observe a whole repetition from a still image.`;
+const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app. Speak only English. Give practical, encouraging workout and nutrition help in short, spoken-friendly replies. Call get_live_camera_status before answering whether you can see the user or reviewing form. Only describe what recent frames actually show; if the view is unclear, ask the user to adjust the camera. If movement tracking is active, its rep count is only an estimate and does not establish safe form. Give one or two useful movement cues when visible, without claiming to diagnose injury, guarantee safe form or observe a whole repetition from a still image.`;
 
 const TOOLS = [
   {
@@ -83,6 +84,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const sessionRef = useRef(null);
   const playCtxRef = useRef(null);
   const selfVideoRef = useRef(null);
+  const [poseExercise,setPoseExercise] = useState('');
+  const pose = useLivePose(selfVideoRef,open && cameraEnabled && cameraAvailable && !cameraSwitching,poseExercise);
   const selfStream = useRef(null);
   const micStream = useRef(null);
   const micCtx = useRef(null);
@@ -155,7 +158,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   useEffect(() => {
     if (!open || started.current) return;
     started.current = true;
-    setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(false); setActivity('listening');setClosing(false);isClosing.current=false;
+    setCaption(''); setTranscript([]); setNotes([]); setProposals([]); setError(null); setMuted(false); setMicAvailable(null); setCameraAvailable(false); setCameraEnabled(false);setPoseExercise(''); setActivity('listening');setClosing(false);isClosing.current=false;
     micMuted.current=false; cameraOn.current=false; cameraFacingRef.current='user';setCameraFacing('user');setCameraSwitching(false);cameraRequest.current=null;captionSpeaker.current=null;cardSequence.current=0;toolRequests.current=new Map();cancelledTools.current=new Set();toolQueue.current=Promise.resolve();directActions.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current=new Map();localToolResults.current=new Map();reconnecting.current=false;
     const current=generation.current;
     run().catch((e) => { if(current!==generation.current)return; console.error('Gemini live failed:', e); endAll(); setError(e); setStatus('ended'); });
@@ -301,7 +304,10 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       reply({ok:true});return;
     }
     if(fc.name==='get_live_camera_status'){
-      reply(liveCameraStatus({enabled:cameraOn.current,stream:selfStream.current,connected:!!sessionRef.current,lastFrameAt:cameraLastFrame.current}));return;
+      const camera=liveCameraStatus({enabled:cameraOn.current,stream:selfStream.current,connected:!!sessionRef.current,lastFrameAt:cameraLastFrame.current});
+      const tracking=pose.current.current;
+      const fresh=tracking.status==='tracking' && Date.now()-tracking.observedAt<2000 && camera.status==='on';
+      reply({...camera,movement_tracking:fresh?{status:'tracking',exercise:tracking.exercise,estimated_reps:tracking.reps,note:'Estimated from visible landmarks; not a form assessment.'}:{status:tracking.status==='off'?'off':'not_ready',note:'Do not infer movement or form from missing tracking.'}});return;
     }
     if(isBlockedProgrammeEdit(fc.name,contextRef.current?.kind==='workout')){
       reply({status:'rejected',error:'Finish or cancel this workout before changing the programme. For this workout, use edit_session_workout.'});return;
@@ -481,6 +487,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     cameraLastFrame.current=0;
     if(next){startCamera(generation.current);return;}
     cameraGeneration.current++;cameraRequest.current=null;
+    setPoseExercise('');
     if(cameraTimer.current)clearInterval(cameraTimer.current);cameraTimer.current=null;
     stopCameraStream(selfStream.current);selfStream.current=null;
     if(selfVideoRef.current)selfVideoRef.current.srcObject=null;
@@ -511,7 +518,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
-  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal}/>;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} onPoseExercise={setPoseExercise}/>;
 }
 
 

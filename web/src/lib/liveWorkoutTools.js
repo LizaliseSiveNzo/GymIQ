@@ -9,7 +9,7 @@ export const WORKOUT_TOOLS = [
 // otherwise choose a broader, permanent edit for a request about today's workout.
 export function toolsForLiveContext(tools, workout) {
   const result=(tools||[]).map(tool=>({...tool,functionDeclarations:tool.functionDeclarations?.filter(item=>!workout||!sessionActions.has(item.name))}));
-  const camera={name:'get_live_camera_status',description:'Check whether the camera is off, unavailable, or has sent a recent frame. Does not indicate what the image shows.'};
+  const camera={name:'get_live_camera_status',description:'Check camera availability and, when explicitly enabled, an approximate on-device movement count. Camera status alone does not indicate what the image shows. Tracking is not a form assessment.'};
   const target=result.find(tool=>Array.isArray(tool.functionDeclarations));
   if(target)target.functionDeclarations.push(camera);else result.push({functionDeclarations:[camera]});
   if(workout){const declarations=result.find(tool=>Array.isArray(tool.functionDeclarations));if(declarations)declarations.functionDeclarations.push(...WORKOUT_TOOLS);else result.push({functionDeclarations:[...WORKOUT_TOOLS]});}

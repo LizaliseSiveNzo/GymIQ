@@ -34,6 +34,12 @@ describe('Live coach presentation',()=>{
 });
 
 describe('floating Live coach during a workout',()=>{
+ it('offers opt-in movement tracking only with the camera on',()=>{
+  const off=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true}));
+  expect(off).not.toContain('Movement tracking');
+  const on=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true,cameraEnabled:true,cameraAvailable:true,poseExercise:'Squat',poseView:{status:'tracking',reps:3}}));
+  expect(on).toContain('Movement tracking');expect(on).toContain('3 estimated reps');
+ });
  it('is non-modal and keeps the off camera element mounted',()=>{
   const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,props));
   expect(html).toContain('Live coach during workout');
