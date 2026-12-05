@@ -3,11 +3,34 @@ import { searchFoods, groupFoods } from '../../lib/foodSearch.js';
 import FoodImage from './FoodImage.jsx';
 import './foodPicker.css';
 
+const BROWSE_PREVIEW_SIZE = 5;
+
+export function FoodPickerGroup({ group, expanded, onToggle, onPick }) {
+  const canExpand = group.foods.length > BROWSE_PREVIEW_SIZE;
+  const visibleFoods = expanded ? group.foods : group.foods.slice(0, BROWSE_PREVIEW_SIZE);
+  return (
+    <div>
+      <div className="food-picker-group">{group.label}</div>
+      {visibleFoods.map((f) => (
+        <button type="button" key={f.id} className="food-picker-item" onClick={() => onPick(f.id)}>
+          <FoodImage foodId={f.id} /><span>{f.name}</span>
+        </button>
+      ))}
+      {canExpand && (
+        <button type="button" className="food-picker-more" aria-expanded={expanded} onClick={onToggle}>
+          {expanded ? `Show fewer ${group.label}` : `Show all ${group.foods.length} ${group.label}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // Searchable food picker: a search box over category-grouped foods with
 // thumbnails, used instead of a long <select> list.
 export default function FoodPicker({ foods, value, onChange, initialOpen = false }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(initialOpen);
+  const [expandedGroups, setExpandedGroups] = useState({});
   const selected = foods.find((f) => f.id === value);
   const searching = query.trim().length > 0;
   const results = useMemo(() => (searching ? searchFoods(foods, query) : null), [foods, query, searching]);
@@ -42,14 +65,8 @@ export default function FoodPicker({ foods, value, onChange, initialOpen = false
                   ))
                 : <p className="subtle" style={{ margin: 8 }}>No matches for “{query}”.</p>
             ) : groups.map((g) => (
-              <div key={g.id}>
-                <div className="food-picker-group">{g.label}</div>
-                {g.foods.map((f) => (
-                  <button type="button" key={f.id} className="food-picker-item" onClick={() => pick(f.id)}>
-                    <FoodImage foodId={f.id} /><span>{f.name}</span>
-                  </button>
-                ))}
-              </div>
+              <FoodPickerGroup key={g.id} group={g} expanded={!!expandedGroups[g.id]} onPick={pick}
+                onToggle={() => setExpandedGroups((current) => ({ ...current, [g.id]: !current[g.id] }))} />
             ))}
           </div>
         </div>

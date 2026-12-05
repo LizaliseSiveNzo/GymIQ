@@ -18,7 +18,7 @@ export const FOOD_CATEGORIES = [
 const KEYWORDS = [
   ['meat_fish', /\b(chicken|turkey|beef|pork|lamb|mutton|goat|venison|sausage|tuna|fish|salmon|mince|sirloin|thigh|fillet|steak|roast|bacon|egg)\b/i],
   ['fruit', /\b(banana|apple|orange|strawberr|blueberr|grapes|mango|pineapple|watermelon|peach|pear|kiwi|fruit|melon|berry)\b/i],
-  ['vegetable', /\b(broccoli|carrot|tomato|cucumber|sweet potato|potato|spinach|kale|lettuce|pepper|onion|garlic|cabbage|vegetable|salad|mushroom|zucchini|courgette|pumpkin)\b/i],
+  ['vegetable', /\b(beetroot|beet|broccoli|carrot|tomato|cucumber|sweet potato|potato|spinach|kale|lettuce|pepper|onion|garlic|cabbage|vegetable|salad|mushroom|zucchini|courgette|aubergine|brinjal|eggplant|pumpkin|butternut)\b/i],
   ['grain', /\b(oats|oat|rice|bread|pasta|noodle|cereal|quinoa|barley|corn|popcorn|rice cake|tortilla|flour|porridge)\b/i],
   ['dairy_egg', /\b(milk|yoghurt|yogurt|cheese|butter|cream|egg|whey)\b/i],
   ['legume', /\b(lentil|bean|chickpea|pea|tofu|soy|hummus|tempeh)\b/i],
@@ -44,10 +44,24 @@ export function normalizeFood(text) {
     .trim();
 }
 
-// Common plurals should find the same entries as singular food names. Keep
-// other words intact so a specific request like "potato chips" stays specific.
+// Common South African and international names refer to the same ingredient.
+// These aliases only rewrite a name: they never replace a missing ingredient
+// with a nutritionally different one or change its preparation method.
 function searchTerms(text) {
-  return normalizeFood(text).replace(/\b(potatoes|carrots|apples)\b/g, word => ({potatoes:'potato',carrots:'carrot',apples:'apple'})[word]);
+  return normalizeFood(text)
+    .replace(/\b(?:minced\s+meat|ground\s+meat)\b/g,'mince')
+    .replace(/\bground\s+beef\b/g,'beef mince')
+    .replace(/\b(?:baby\s+marrows?|courgettes?|zucchinis?)\b/g,'zucchini')
+    .replace(/\b(?:aubergines?|brinjals?|eggplants?)\b/g,'eggplant')
+    .replace(/\b(?:spring\s+onions?|green\s+onions?|scallions?)\b/g,'spring onion')
+    .replace(/\b(?:rocket|arugula)\b/g,'arugula')
+    .replace(/\b(?:coriander\s+leaves|cilantro)\b/g,'cilantro')
+    .replace(/\b(?:mielie|mealie)\s+meal\b/g,'maize meal')
+    .replace(/\b(?:mielies?|mealies?|sweetcorn|sweet\s+corn)\b/g,'sweet corn')
+    .replace(/\b(?:chickpeas?|garbanzo(?:\s+beans?)?)\b/g,'chickpea')
+    .replace(/\b(?:beet\s+root|beat\s+root|beetroots?|beets?)\b/g,'beetroot')
+    .replace(/\b(potatoes|carrots|apples|tomatoes|onions|peppers|cucumbers|mushrooms|bananas|oranges|pears)\b/g,
+      word => ({potatoes:'potato',carrots:'carrot',apples:'apple',tomatoes:'tomato',onions:'onion',peppers:'pepper',cucumbers:'cucumber',mushrooms:'mushroom',bananas:'banana',oranges:'orange',pears:'pear'})[word]);
 }
 
 const processed = /\b(chips?|crisps?|fries|fried|cake|pie|biscuits?|cookies?|candy|candied|battered|breaded|juice|sauce)\b/;

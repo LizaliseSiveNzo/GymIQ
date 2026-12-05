@@ -8,3 +8,5 @@
 .food-picker-group{padding:8px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted,#999);}
 .food-picker-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;background:transparent;border:none;border-radius:8px;color:var(--text,#eee);font:inherit;text-align:left;cursor:pointer;}
 .food-picker-item:hover{background:var(--surface-2,#242424);}
+.food-picker-more{display:block;width:100%;min-height:40px;padding:8px 10px;background:transparent;border:0;border-radius:8px;color:var(--accent,#718c28);font:inherit;font-size:.875rem;text-align:left;cursor:pointer;}
+.food-picker-more:hover,.food-picker-more:focus-visible{background:var(--surface-2,#242424);}

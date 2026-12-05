@@ -54,6 +54,25 @@ describe('searchFoods', () => {
     expect(searchFoods(variants,'mince').map(f=>f.id)).toEqual(['beef','turkey']);
     expect(searchFoods(variants,'turkey mince').map(f=>f.id)).toEqual(['turkey']);
   });
+  it('recognises familiar South African and international names without inventing substitutes', () => {
+    const ingredients=[
+      {id:'beet-raw',name:'Beetroot · raw'},
+      {id:'beet-cooked',name:'Beetroot · boiled'},
+      {id:'aubergine',name:'Aubergine · raw'},
+      {id:'courgette',name:'Courgette · cooked'},
+      {id:'corn',name:'Sweet corn · boiled'},
+      {id:'maize-meal',name:'Maize meal · cooked'},
+      {id:'carrot',name:'Carrot · raw'},
+    ];
+    expect(searchFoods(ingredients,'beets').map(f=>f.id)).toEqual(['beet-raw','beet-cooked']);
+    expect(searchFoods(ingredients,'beat root').map(f=>f.id)).toEqual(['beet-raw','beet-cooked']);
+    expect(searchFoods(ingredients,'beetroot cooked').map(f=>f.id)).toEqual([]);
+    expect(searchFoods(ingredients,'brinjal')[0].id).toBe('aubergine');
+    expect(searchFoods(ingredients,'baby marrow')[0].id).toBe('courgette');
+    expect(searchFoods(ingredients,'mielies')[0].id).toBe('corn');
+    expect(searchFoods(ingredients,'mielie meal').map(f=>f.id)).toEqual(['maize-meal']);
+    expect(searchFoods(ingredients,'unlisted vegetable')).toEqual([]);
+  });
 });
 
 describe('groupFoods', () => {
