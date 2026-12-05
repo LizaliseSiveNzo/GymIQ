@@ -14,6 +14,7 @@ import MealEditor from './ui/MealEditor.jsx';
 import CorrectionForm,{parseCorrectedProductMacros} from './ui/CorrectionForm.jsx';
 import MealScanSheet from './ui/MealScanSheet.jsx';
 import ProductScanSheet from './ui/ProductScanSheet.jsx';
+import PlannedMealReview from './ui/PlannedMealReview.jsx';
 import {analyzeMealPhoto} from '../lib/mealVision.js';
 import {getAiConsent} from '../lib/aiConsent.js';
 import {useCoachPageContext} from '../shell/coachContext.js';
@@ -41,6 +42,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const [cards,setCards]=useState(()=>SLOTS.map(slot=>({...blankMeal(),slot}))),[editingId,setEditingId]=useState(null),[correcting,setCorrecting]=useState(null),[period,setPeriod]=useState('day');
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [weights,setWeights]=useState([]),[weighIn,setWeighIn]=useState('');
+  const [planReview,setPlanReview]=useState(null);
   const [photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState(''),[photoPreview,setPhotoPreview]=useState(null),[photoItems,setPhotoItems]=useState(null),[photoProduct,setPhotoProduct]=useState(null);
   const photoInput=useRef(null),galleryInput=useRef(null),foodWriteLock=useRef(false),editorNewCardId=useRef(null);
   const today=localDay();
@@ -141,7 +143,18 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const cardById=id=>cards.find(c=>c.id===id);
   const patchCard=(id,patch)=>setCards(cs=>cs.map(c=>c.id===id?{...c,...patch}:c));
   function cardKcal(card){if(card.manual)return card.kcal?`${format(card.kcal)} kcal`:'— kcal';try{const t=mealTotals(card.items,foods);return `${format(t.kcal)} kcal · P ${format(t.protein)}g · C ${format(t.carbs)}g · F ${format(t.fat)}g`;}catch{return '—';}}
-  function choose(m){setCards(cs=>cs.map(c=>c.slot===m.slot?{...c,name:m.name,items:m.items.map(i=>({...i})),manual:false,kcal:'',eaten:false}:c));}
+  function openPlanReview(meal){setError('');setPlanReview({day,meal:{...meal,items:meal.items.map(item=>({...item}))}});}
+  async function confirmPlanMeal(meal,selectedDay,requestId){
+    if(foodWriteLock.current||busy)throw Error('Wait for the current save to finish.');
+    foodWriteLock.current=true;setBusy(true);setError('');setNotice('');
+    try{
+      if(!meal.name?.trim())throw Error('Give the meal a name first.');
+      mealTotals(meal.items,foods);
+      await sync.enqueue('food',mealPayload(meal,selectedDay),requestId);
+      setPlanReview(null);onSectionChange('diary');
+      setNotice(`${meal.name} saved for ${selectedDay} · ${meal.slot}. It will appear in your diary after sync.`);
+    }finally{foodWriteLock.current=false;setBusy(false);}
+  }
   function useQuick(value){
     if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}
     const card={...newCard(value.slot||'snack'),name:value.name,items:value.items?value.items.map(i=>({...i})):null,manual:!value.items,kcal:value.items?'':String(value.kcal),product_macros:value.product_macros?{...value.product_macros}:null,eaten:false};
@@ -273,14 +286,14 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const macroTargets={protein:guideKcal?Math.round(guideKcal*0.25/4):0,carbs:guideKcal?Math.round(guideKcal*0.45/4):0,fat:guideKcal?Math.round(guideKcal*0.30/9):0};
   const guideKnown=summary.guideDays===summary.days&&summary.guideDays>0;
   const weekStartDay=startOfWeek(day),currentWeekStart=startOfWeek(today);
-  function shiftWeek(n){if(editingId||correcting){setNotice('Finish or cancel your current edit before changing the date.');return;}const d=addDays(startOfWeek(day),n);setDay(d);setCards(SLOTS.map(slot=>({...blankMeal(),slot})));setEditingId(null);setCorrecting(null);}
+  function shiftWeek(n){if(editingId||correcting||planReview){setNotice('Finish or cancel your current edit before changing the date.');return;}const d=addDays(startOfWeek(day),n);setDay(d);setCards(SLOTS.map(slot=>({...blankMeal(),slot})));setEditingId(null);setCorrecting(null);}
   const show=key=>section==='home'||section===key;
   useEffect(()=>{
     if(!loading && !goal && !goalDismissed && goalDialog.current){
       goalDialog.current.showModal();
     }
   },[loading,goal,goalDismissed]);
-  const datePicker=<label className="nutrition-date">Viewing day<input type="date" disabled={busy||!!editingId||!!correcting} title={editingId||correcting?'Finish or cancel your current edit before changing the date.':undefined} value={day} max={today} min={localDay(new Date(Date.now()-365*86400000))} onChange={e=>{if(e.target.value){setDay(e.target.value);setCards(SLOTS.map(slot=>({...blankMeal(),slot})));setEditingId(null);setCorrecting(null);}}}/></label>;
+  const datePicker=<label className="nutrition-date">Viewing day<input type="date" disabled={busy||!!editingId||!!correcting||!!planReview} title={editingId||correcting||planReview?'Finish or cancel your current edit before changing the date.':undefined} value={day} max={today} min={localDay(new Date(Date.now()-365*86400000))} onChange={e=>{if(e.target.value){setDay(e.target.value);setCards(SLOTS.map(slot=>({...blankMeal(),slot})));setEditingId(null);setCorrecting(null);}}}/></label>;
   if(loading)return <div className="mf-card" role="status">Loading your food & goals…</div>;
   return <div className={`nutrition-hub${section==='home'?' nutrition-hub--home':''}`}>
     {error&&<p className="inline-error mf-card" role="alert">{error}</p>}
@@ -311,9 +324,10 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
       {!plan&&goal?.settings?.default_plan&&day===today&&<button className="btn btn-secondary" disabled={busy} onClick={()=>applyPreset(goal.settings.default_plan)} style={{marginTop:12}}>Use your default plan</button>}
       <details className="mf-card" style={{marginTop:12}}><summary>📅 Weekly plans</summary><p className="subtle">A complete day of meals to apply as-is, or set as your repeating daily default so you don't have to think about your food plan.</p>{WEEKLY_PLANS.map(preset=>{const totalKcal=SLOTS.reduce((n,slot)=>{try{return n+mealTotals(preset.meals[slot].items,foods).kcal;}catch{return n;}},0);const isDefault=goal?.settings?.default_plan===preset.id;return <div className="mf-card" key={preset.id} style={{marginTop:8}}><div className="row between"><strong>{preset.name}</strong>{isDefault&&<span className="badge badge-neutral">Your default</span>}</div><p className="subtle" style={{margin:'4px 0'}}>{preset.description}</p><p className="subtle">≈ {format(totalKcal)} kcal/day</p><ul style={{fontSize:13,margin:'6px 0'}}>{SLOTS.map(slot=><li key={slot}><b>{slot}</b>: {preset.meals[slot].name} — {preset.meals[slot].items.map(i=>i.grams+'g').join(' + ')}</li>)}</ul><div className="launch-actions"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>applyPreset(preset.id)}>Use today</button><button className="btn btn-secondary" disabled={busy||day!==today} onClick={()=>setDefaultPlan(preset.id)}>{isDefault?'Keep as default':'Set as daily default'}</button></div></div>;})}</details>
       {plan&&!planCompatible&&<p className="nutrition-notice">This saved plan does not match your meal preference. Rebuild today’s plan for the updated choices. Your logged food stays unchanged.</p>}
-      {plan&&planCompatible&&<>{goal?.result?.target!=null&&plan.target!==goal.result.target&&<p className="subtle">Your guide has changed; rebuild the plan.</p>}<div className="nutrition-plan-grid">{plan.plan.map((m,index)=><Fragment key={m.slot}><article className="nutrition-meal"><div className="nutrition-meal-heading"><span className="nutrition-eyebrow">{m.slot}</span><button className="btn btn-ghost nutrition-shuffle-one" aria-label={`Shuffle ${m.slot}`} disabled={busy||day!==today} onClick={()=>shuffle(m.slot)}>↻ Shuffle</button></div><h3>{m.name}</h3><strong>{format(m.kcal)} <small>kcal</small></strong><p className="subtle">{format(m.protein)} g protein · {format(m.carbs)} g carbs · {format(m.fat)} g fat</p><div className="nutrition-meal-thumbs">{m.items.map((i,n)=><FoodImage key={n} foodId={i.food_id}/>)}</div><details><summary>Ingredients & portions</summary><ul>{m.items.map((i,n)=><li className="nutrition-food-row" key={n}><FoodImage foodId={i.food_id}/><span>{format(i.grams)} g {foods.find(f=>f.id===i.food_id)?.name}</span></li>)}</ul>{m.preparation&&<p>{m.preparation}</p>}</details><button className="btn btn-secondary" disabled={busy} onClick={()=>choose(m)}>Use in meal builder</button></article>{index===1&&<div className="nutrition-shuffle-center"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>shuffle('all')}>↻ Shuffle all meals</button><small>New choices. Same daily calorie guide.</small></div>}</Fragment>)}</div></>}
+      {plan&&planCompatible&&<>{goal?.result?.target!=null&&plan.target!==goal.result.target&&<p className="subtle">Your guide has changed; rebuild the plan.</p>}<div className="nutrition-plan-grid">{plan.plan.map((m,index)=><Fragment key={m.slot}><article className="nutrition-meal"><div className="nutrition-meal-heading"><span className="nutrition-eyebrow">{m.slot}</span><button className="btn btn-ghost nutrition-shuffle-one" aria-label={`Shuffle ${m.slot}`} disabled={busy||day!==today} onClick={()=>shuffle(m.slot)}>↻ Shuffle</button></div><h3>{m.name}</h3><strong>{format(m.kcal)} <small>kcal</small></strong><p className="subtle">{format(m.protein)} g protein · {format(m.carbs)} g carbs · {format(m.fat)} g fat</p><div className="nutrition-meal-thumbs">{m.items.map((i,n)=><FoodImage key={n} foodId={i.food_id}/>)}</div><details><summary>Ingredients & portions</summary><ul>{m.items.map((i,n)=><li className="nutrition-food-row" key={n}><FoodImage foodId={i.food_id}/><span>{format(i.grams)} g {foods.find(f=>f.id===i.food_id)?.name}</span></li>)}</ul>{m.preparation&&<p>{m.preparation}</p>}</details><div className="nutrition-plan-actions"><button type="button" className="btn btn-primary" disabled={busy} onClick={()=>openPlanReview(m)}>Log meal</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>useQuick(m)}>Adjust</button></div></article>{index===1&&<div className="nutrition-shuffle-center"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>shuffle('all')}>↻ Shuffle all meals</button><small>New choices. Same daily calorie guide.</small></div>}</Fragment>)}</div></>}
       {!plan&&!goal&&<p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
     </section>}
+    {planReview&&<PlannedMealReview meal={planReview.meal} day={planReview.day} foods={foods} busy={busy} onClose={()=>{if(!busy)setPlanReview(null);}} onConfirm={confirmPlanMeal} onAdjust={meal=>{setPlanReview(null);useQuick(meal);}}/>}
     {photoProduct&&photoPreview&&<ProductScanSheet preview={photoPreview} product={photoProduct} defaultDay={day} maxDay={today} onClose={()=>{setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);}} onLog={logPhotoProduct} />}
     {(photoBusy||photoResult||photoError)&&photoPreview&&!photoProduct&&<MealScanSheet preview={photoPreview} busy={photoBusy} error={photoError} items={photoItems||[]} foods={foods} defaultDay={day} onClose={()=>{setPhotoResult(null);setPhotoPreview(null);setPhotoItems(null);setPhotoError('');}} onPatch={patchPhotoItem} onAdd={addPhotoItem} onRemove={removePhotoItem} onSave={savePhotoMeal} />}
     {show('builder')&&<section className="mf-card nutrition-builder-section" id="meal-builder">
