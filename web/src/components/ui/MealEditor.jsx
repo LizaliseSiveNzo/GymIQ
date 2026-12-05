@@ -17,13 +17,13 @@ export default function MealEditor({card,foods,meals,busy,online,day,estimate,on
  };
  const pickMeal=id=>{
   const meal=meals.find(item=>item.id===id);
-  if(meal)onPatch({name:meal.name,items:meal.items.map(item=>({...item})),manual:false,kcal:''});
+  if(meal)onPatch({name:meal.name,items:meal.items.map(item=>({...item})),manual:false,kcal:'',product_macros:null});
  };
  return <div className="meal-editor">
   <div className="meal-editor-heading"><div><h2>{card.eaten?'Edit meal':'Add food'}</h2><span>{day}</span></div><button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button></div>
   <form className="nutrition-form" onSubmit={event=>{event.preventDefault();if(card.eaten)onSave();else onLog();}}>
    <label className="meal-editor-slot">Meal<select value={card.slot} onChange={event=>onPatch({slot:event.target.value})}>{['breakfast','lunch','snack','dinner'].map(slot=><option value={slot} key={slot}>{slot[0].toUpperCase()+slot.slice(1)}</option>)}</select></label>
-   {card.manual?<div className="meal-editor-manual"><label>Food name<input required maxLength="100" value={card.name} onChange={event=>onPatch({name:event.target.value})}/></label><label>Calories<input type="number" inputMode="numeric" min="1" max="10000" step="1" required value={card.kcal} onChange={event=>onPatch({kcal:event.target.value})}/></label></div>:<>
+   {card.manual?<div className="meal-editor-manual"><label>Food name<input required maxLength="100" value={card.name} onChange={event=>onPatch({name:event.target.value})}/></label><label>Calories<input type="number" inputMode="numeric" min="1" max="10000" step="1" required value={card.kcal} onChange={event=>onPatch({kcal:event.target.value})}/></label>{card.product_macros!=null&&<><p className="subtle">For the amount eaten, adjust calories and nutrients separately. Leave unknown values blank.</p><div className="nutrition-fields">{['protein','carbs','fat'].map(key=><label key={key}>{key[0].toUpperCase()+key.slice(1)} · g<input type="number" inputMode="decimal" min="0" max="3000" step="any" value={card.product_macros[key]??''} onChange={event=>onPatch({product_macros:{...card.product_macros,[key]:event.target.value}})}/></label>)}</div></>}</div>:<>
     <div className="meal-editor-items">{items.map((item,index)=><div className="meal-editor-item" key={index}>
      <div className="meal-editor-food"><span>{items.length===1?'Food':`Ingredient ${index+1}`}</span><FoodPicker foods={foods} value={item.food_id} onChange={id=>selectFood(index,id)}/></div>
      <label>Grams<input type="number" inputMode="decimal" step="0.1" min="1" max="1500" required value={item.grams} onChange={event=>updateItem(index,{grams:event.target.value})}/></label>
@@ -35,9 +35,10 @@ export default function MealEditor({card,foods,meals,busy,online,day,estimate,on
    <button type="submit" className="btn btn-primary btn-block" disabled={busy}>{card.eaten?'Save meal':'Log food'}</button>
    <details className="meal-editor-more"><summary>More options</summary>
     {!card.manual&&<label>Meal name<input maxLength="100" value={card.name} onChange={event=>onPatch({name:event.target.value})}/></label>}
-    <label className="nutrition-check"><input type="checkbox" checked={card.manual} onChange={event=>onPatch(event.target.checked?{manual:true}:{manual:false,items:items.length?items:[{food_id:'',grams:''}]})}/><span>Enter calories from a label</span></label>
+    <label className="nutrition-check"><input type="checkbox" checked={card.manual} onChange={event=>onPatch(event.target.checked?{manual:true}:{manual:false,product_macros:null,items:items.length?items:[{food_id:'',grams:''}]})}/><span>Enter calories from a label</span></label>
     <MealPicker meals={meals} onPick={pickMeal}/>
-    <div className="meal-editor-secondary"><button type="button" className="btn btn-secondary" disabled={busy} onClick={onSave}>Keep in meal builder</button><button type="button" className="btn btn-ghost" disabled={busy||!online} onClick={onFavourite}>Save to favourites</button>{!card.manual&&<button type="button" className="btn btn-ghost" disabled={busy||!online} onClick={onTemplate}>Save as template</button>}</div>
+    <div className="meal-editor-secondary"><button type="button" className="btn btn-secondary" disabled={busy} onClick={onSave}>Keep in meal builder</button><button type="button" className="btn btn-ghost" disabled={busy||!online||card.product_macros!=null} onClick={onFavourite}>Save to favourites</button>{!card.manual&&<button type="button" className="btn btn-ghost" disabled={busy||!online||card.product_macros!=null} onClick={onTemplate}>Save as template</button>}</div>
+    {card.product_macros!=null&&<p className="subtle">Product nutrients can't yet be saved to favourites. Find this food under Recent instead.</p>}
    </details>
   </form>
  </div>;

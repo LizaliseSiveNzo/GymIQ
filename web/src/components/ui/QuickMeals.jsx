@@ -1,13 +1,13 @@
 import {useState} from 'react';
 import './quickLogging.css';
 
-export function foodAsMeal(entry){return {name:entry.label||entry.name||'Food',slot:entry.meal_slot||entry.slot||'snack',items:entry.meal_snapshot?.items||entry.items||null,kcal:Math.abs(Number(entry.kcal)||0)};}
-export function mealPayload(meal,day){return {day,slot:meal.slot,name:meal.name.trim(),items:meal.items||null,kcal:meal.items?null:Number(meal.kcal)};}
+export function foodAsMeal(entry){return {name:entry.label||entry.name||'Food',slot:entry.meal_slot||entry.slot||'snack',items:entry.meal_snapshot?.items||entry.items||null,kcal:Math.abs(Number(entry.kcal)||0),...(entry.meal_snapshot?.product_macros||entry.product_macros?{product_macros:entry.meal_snapshot?.product_macros||entry.product_macros}:{})};}
+export function mealPayload(meal,day){return {day,slot:meal.slot,name:meal.name.trim(),items:meal.items||null,kcal:meal.items?null:Number(meal.kcal),...(!meal.items&&meal.product_macros?{product_macros:meal.product_macros}:{})};}
 
 export default function QuickMeals({recent=[],favourites=[],saved=[],day,busy,onUse,onLog,onRemove}){
  const [tab,setTab]=useState('recent');
  const distinct=[];const seen=new Set();
- for(const entry of recent){const meal=foodAsMeal(entry),key=JSON.stringify([meal.name,meal.slot,meal.items,meal.items?null:meal.kcal]);if(!seen.has(key)){distinct.push({...meal,id:entry.id});seen.add(key);}}
+ for(const entry of recent){const meal=foodAsMeal(entry),key=JSON.stringify([meal.name,meal.slot,meal.items,meal.items?null:meal.kcal,meal.product_macros||null]);if(!seen.has(key)){distinct.push({...meal,id:entry.id});seen.add(key);}}
  const library=[],savedSeen=new Set();
  for(const {entry,source} of [...favourites.map(entry=>({entry,source:'favourite'})),...saved.map(entry=>({entry,source:'template'}))]){
   const meal=foodAsMeal(entry),key=JSON.stringify([meal.name,meal.slot,meal.items,meal.items?null:meal.kcal]);

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FoodPicker from './FoodPicker.jsx';
+import { localDay } from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import './mealScanSheet.css';
 
 const SLOTS = ['breakfast', 'lunch', 'snack', 'dinner'];
@@ -35,9 +36,10 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [day, setDay] = useState(defaultDay || new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(defaultDay || localDay());
   const [slot, setSlot] = useState(() => likelySlot(new Date().getHours()));
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
 
   const totals = useMemo(() => {
     const t = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
@@ -68,12 +70,14 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
     .join(', ') || 'Your meal';
 
   const needsMatch = items.some((f) => !f.food_id);
-  const hasItems = items.length > 0 && items.every((f) => f.food_id && f.grams > 0);
+  const needsPortion = items.some((f) => !Number.isFinite(Number(f.grams)) || Number(f.grams) < 1 || Number(f.grams) > 1500);
+  const hasItems = items.length > 0 && items.every((f) => foods.some((food) => food.id === f.food_id) && Number.isFinite(Number(f.grams)) && Number(f.grams) >= 1 && Number(f.grams) <= 1500);
 
   async function handleSave() {
-    if (saving) return;
+    if (saveLock.current || !hasItems || !day) return;
+    saveLock.current = true;
     setSaving(true);
-    try { await onSave(day, slot); } finally { setSaving(false); }
+    try { await onSave(day, slot); } finally { saveLock.current = false; setSaving(false); }
   }
 
   return (
@@ -114,6 +118,7 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
             </div>
             <p className="meal-scan-estimate">Estimates from the photo — check and adjust.</p>
             {needsMatch && <p className="meal-scan-estimate">Choose a matching food or remove each unmatched item before logging.</p>}
+            {needsPortion && <p className="meal-scan-estimate">Enter a portion between 1 and 1,500 g for each item.</p>}
 
             <div className="meal-scan-items">
               {withKcal.map((f, i) => (
@@ -121,7 +126,7 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
                   {editing ? (
                     <div className="ms-edit">
                       <FoodPicker foods={foods} value={f.food_id} onChange={(id) => { const food = foods.find((x) => x.id === id); onPatch(i, { food_id: id, name: food?.name || f.name, estimated: false }); }} />
-                      <label className="ms-grams"><input type="number" inputMode="decimal" min="1" max="2000" step="1" value={f.grams} onChange={(e) => onPatch(i, { grams: Math.max(0, Number(e.target.value) || 0) })} />g</label>
+                      <label className="ms-grams"><input type="number" inputMode="decimal" min="1" max="1500" step="1" value={f.grams} onChange={(e) => onPatch(i, { grams: Math.max(0, Number(e.target.value) || 0) })} />g</label>
                       <button type="button" className="ms-remove" aria-label={`Remove ${f.name}`} onClick={() => onRemove(i)}>×</button>
                     </div>
                   ) : (
@@ -138,21 +143,21 @@ export default function MealScanSheet({ preview, busy, items = [], foods = [], e
           </div>
 
           <div className="meal-scan-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : 'Edit results'}</button>
-            <button type="button" className="btn btn-primary" disabled={!hasItems} onClick={() => setPicker((p) => !p)}>Add to meal plan</button>
+            <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : 'Edit results'}</button>
+            <button type="button" className="btn btn-primary" disabled={!hasItems || saving} onClick={() => setPicker((p) => !p)}>Log meal</button>
           </div>
 
           {picker && (
             <div className="meal-scan-picker">
-              <label>Day<input type="date" value={day} max={new Date().toISOString().slice(0, 10)} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
-              <label>Meal<select value={slot} onChange={(e) => setSlot(e.target.value)}>{SLOTS.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-              <button type="button" className="btn btn-primary" disabled={saving || !hasItems} onClick={handleSave}>{saving ? 'Saving…' : 'Confirm'}</button>
+              <label>Day<input type="date" disabled={saving} value={day} max={localDay()} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
+              <label>Meal<select disabled={saving} value={slot} onChange={(e) => setSlot(e.target.value)}>{SLOTS.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+              <button type="button" className="btn btn-primary" disabled={saving || !hasItems || !day || day > localDay()} onClick={handleSave}>{saving ? 'Logging…' : 'Confirm & log to food diary'}</button>
             </div>
           )}
         </div>
       )}
 
-      <button type="button" className="meal-scan-close" onClick={onClose} aria-label="Close and retake">✕</button>
+      <button type="button" className="meal-scan-close" disabled={saving} onClick={onClose} aria-label="Close and retake">✕</button>
     </div>
   );
 }

@@ -21,4 +21,13 @@ describe('meal editor',()=>{
   expect(html).toContain('value="250"');
   expect(html).not.toContain('Add another ingredient');
  });
+ it('shows per-portion nutrients for a product without replacing an unknown value with zero',()=>{
+  const html=renderToStaticMarkup(React.createElement(MealEditor,{...props,card:{...props.card,manual:true,items:null,kcal:'250',product_macros:{protein:0,carbs:20,fat:null}}}));
+  expect(html).toContain('Protein · g');
+  expect(html).toContain('adjust calories and nutrients separately');
+  expect(html).toContain('value="0"');
+  expect(html).toContain('value="20"');
+  expect(html).toContain("Product nutrients can&#x27;t yet be saved to favourites");
+  expect(html).toMatch(/disabled=""[^>]*>Save to favourites/);
+ });
 });

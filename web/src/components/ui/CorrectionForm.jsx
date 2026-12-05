@@ -2,6 +2,17 @@ import {useState} from 'react';
 import FoodPicker from './FoodPicker.jsx';
 import {mealTotals, SLOTS} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 
+export function parseCorrectedProductMacros(values) {
+  if (values == null) return null;
+  return Object.fromEntries(['protein','carbs','fat'].map(key=>{
+    const raw=values[key];
+    if(raw==null||String(raw).trim()==='')return [key,null];
+    const amount=Number(raw);
+    if(!Number.isFinite(amount)||amount<0||amount>3000)throw Error('Nutrients must be between 0 and 3,000 g.');
+    return [key,amount];
+  }));
+}
+
 // Edit a copy of the entry; saving keeps its original id and date in the parent.
 export default function CorrectionForm({correcting, setCorrecting, foods, busy, onSave, onCancel}) {
   const [error,setError]=useState('');
@@ -14,6 +25,7 @@ export default function CorrectionForm({correcting, setCorrecting, foods, busy, 
       if(!correcting.name.trim())throw Error('Give the food a name.');
       if(correcting.manual){const kcal=Number(correcting.kcal);if(!Number.isInteger(kcal)||kcal<1||kcal>10000)throw Error('Enter 1–10,000 whole calories.');}
       else {const t=mealTotals(correcting.items,foods);if(t.kcal<1||t.kcal>10000)throw Error('The total must be between 1 and 10,000 calories.');}
+      if(correcting.manual&&correcting.product_macros!=null)parseCorrectedProductMacros(correcting.product_macros);
       setError('');onSave(event);
     }catch(e){setError(e.message||'Check your food and portions.');}
   }
@@ -26,7 +38,7 @@ export default function CorrectionForm({correcting, setCorrecting, foods, busy, 
           <label>Meal time<select value={correcting.slot} onChange={e=>setCorrecting(c=>({...c,slot:e.target.value}))}>{SLOTS.map(s=><option value={s} key={s}>{s}</option>)}</select></label>
         </div>
         {correcting.manual
-          ? <label>Calories eaten · kcal<input type="number" min="1" max="10000" required step="1" value={correcting.kcal} onChange={e=>setCorrecting(c=>({...c,kcal:e.target.value}))}/></label>
+          ? <><label>Calories eaten · kcal<input type="number" min="1" max="10000" required step="1" value={correcting.kcal} onChange={e=>setCorrecting(c=>({...c,kcal:e.target.value}))}/></label>{correcting.product_macros!=null&&<><p className="subtle">For the amount eaten: calories and nutrients can be corrected separately. Leave unknown values blank.</p><div className="nutrition-fields">{['protein','carbs','fat'].map(key=><label key={key}>{key[0].toUpperCase()+key.slice(1)} · g<input type="number" inputMode="decimal" min="0" max="3000" step="any" value={correcting.product_macros[key]??''} onChange={e=>setCorrecting(c=>({...c,product_macros:{...c.product_macros,[key]:e.target.value}}))}/></label>)}</div></>}</>
           : <>
               <div className="nutrition-ingredients">{correcting.items.map((item,index)=><div className="nutrition-ingredient" key={index}>
                 <span aria-hidden="true">{index+1}</span>

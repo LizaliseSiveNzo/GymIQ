@@ -5,12 +5,13 @@ import foods from '../../../supabase/functions/_shared/nutrition/foods.json';
 import { RECIPES, SLOTS, WEEKLY_PLANS, calorieGuide, mealTotals, localDay, periodSummary, eligibleRecipes, planMatchesDiet } from '../../../supabase/functions/_shared/nutrition/planner.js';
 import './nutrition.css';
 import {useLogSync} from '../context/LogSyncContext.jsx';
+import {dailyNutrients} from '../lib/dailyNutrients.js';
 import {subscribeSynced} from '../lib/logQueue.js';
 import QuickMeals,{mealPayload} from './ui/QuickMeals.jsx';
 import FoodImage from './ui/FoodImage.jsx';
 import NutritionOverview from './ui/NutritionOverview.jsx';
 import MealEditor from './ui/MealEditor.jsx';
-import CorrectionForm from './ui/CorrectionForm.jsx';
+import CorrectionForm,{parseCorrectedProductMacros} from './ui/CorrectionForm.jsx';
 import MealScanSheet from './ui/MealScanSheet.jsx';
 import ProductScanSheet from './ui/ProductScanSheet.jsx';
 import {analyzeMealPhoto} from '../lib/mealVision.js';
@@ -143,7 +144,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   function choose(m){setCards(cs=>cs.map(c=>c.slot===m.slot?{...c,name:m.name,items:m.items.map(i=>({...i})),manual:false,kcal:'',eaten:false}:c));}
   function useQuick(value){
     if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}
-    const card={...newCard(value.slot||'snack'),name:value.name,items:value.items?value.items.map(i=>({...i})):null,manual:!value.items,kcal:value.items?'':String(value.kcal),eaten:false};
+    const card={...newCard(value.slot||'snack'),name:value.name,items:value.items?value.items.map(i=>({...i})):null,manual:!value.items,kcal:value.items?'':String(value.kcal),product_macros:value.product_macros?{...value.product_macros}:null,eaten:false};
     setCards(cs=>[...cs,card]);editorNewCardId.current=card.id;setCorrecting(null);setEditingId(card.id);onSectionChange('builder');
   }
   function openAddFood(){
@@ -156,7 +157,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   async function logQuick(value){if(foodWriteLock.current)return;foodWriteLock.current=true;try{await action(async()=>{await enqueueFood(value,crypto.randomUUID());setNotice(`${value.name} saved for ${day} - ${value.slot}. It will appear in your diary after sync.`);});}finally{foodWriteLock.current=false;}}
   async function removeFavourite(entry){await action(async()=>{const {error}=await supabase.from('food_favourites').delete().eq('user_id',userId).eq('id',entry.id);if(error)throw Error('Could not remove favourite.');setFavourites(v=>v.filter(f=>f.id!==entry.id));});}
 
-  function edit(entry){if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}setCorrecting({id:entry.id,name:entry.label||'Food',slot:entry.meal_slot||'snack',items:entry.meal_snapshot?.items?.map(item=>({...item}))||null,manual:!entry.meal_snapshot?.items,kcal:Math.abs(entry.kcal)});onSectionChange('builder');}
+  function edit(entry){if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}setCorrecting({id:entry.id,name:entry.label||'Food',slot:entry.meal_slot||'snack',items:entry.meal_snapshot?.items?.map(item=>({...item}))||null,manual:!entry.meal_snapshot?.items,kcal:Math.abs(entry.kcal),product_macros:entry.meal_snapshot?.product_macros?{...entry.meal_snapshot.product_macros}:null});onSectionChange('builder');}
   function addCard(){setCards(cs=>[...cs,newCard('snack')]);}
   function removeCard(id){setCards(cs=>cs.filter(c=>c.id!==id));}
   async function enqueueFood(value,id){
@@ -179,9 +180,9 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     finally{setPhotoBusy(false);}
   }
   async function logPhotoProduct(value){
-    await enqueueFood({name:value.name,slot:'snack',items:null,kcal:value.kcal},crypto.randomUUID());
+    await sync.enqueue('food',mealPayload({name:value.name,slot:value.slot,items:null,kcal:value.kcal,product_macros:value.product_macros},value.day),value.requestId);
     setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);
-    setNotice('Product logged to your diary.');
+    setNotice(`Product saved for ${value.slot} · ${value.day}. It enters your diary after sync.`);
   }
   function patchPhotoItem(i,patch){setPhotoItems(prev=>prev.map((f,n)=>n===i?{...f,...patch}:f));}
   function addPhotoItem(foodId){const food=foods.find(f=>f.id===foodId);if(food)setPhotoItems(prev=>[...(prev||[]),{name:food.name,food_id:food.id,grams:food.portion_grams||100,estimated:false}]);}
@@ -209,7 +210,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
         if(!card.name.trim())throw Error('Name this meal before ticking it.');
         if(card.items)mealTotals(card.items,foods);
         else if(!Number.isInteger(Number(card.kcal))||Number(card.kcal)<1||Number(card.kcal)>10000)throw Error('Enter valid calories.');
-        await sync.enqueue('food',mealPayload({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal)},day),card.id);
+        await sync.enqueue('food',mealPayload({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},day),card.id);
         patchCard(card.id,{eaten:true});
         setNotice('Meal ticked. It enters your diary and totals after sync.');
       }
@@ -219,7 +220,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     const card=cardById(editingId);if(!card||card.eaten)return;
     if(foodWriteLock.current)return;foodWriteLock.current=true;
     try{await action(async()=>{
-        await enqueueFood({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal)},card.id);
+        await enqueueFood({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},card.id);
         patchCard(card.id,{eaten:true});editorNewCardId.current=null;setEditingId(null);onSectionChange('diary');
         setNotice('Food saved on this device. It enters your diary and totals after sync.');
       });}finally{foodWriteLock.current=false;}
@@ -227,7 +228,10 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   function saveCard(){const card=cardById(editingId);if(!card)return;if(!card.name.trim()){setError('Give the meal a name first.');return;}if(card.items)try{mealTotals(card.items,foods);}catch(e){setError(e.message);return;}else if(!Number.isInteger(Number(card.kcal))||Number(card.kcal)<1||Number(card.kcal)>10000){setError('Enter valid calories.');return;}editorNewCardId.current=null;setEditingId(null);setNotice('Meal saved. Tick it when eaten.');}
   async function saveCorrection(e){e.preventDefault();await action(async()=>{
     if(!sync.online)throw Error('Connect before correcting a saved entry.');
-    const {error}=await supabase.rpc('log_nutrition_food',{p_id:correcting.id,p_day:day,p_slot:correcting.slot,p_name:correcting.name,p_items:correcting.manual?null:correcting.items,p_kcal:correcting.manual?Number(correcting.kcal):null});
+    const productMacros=correcting.manual?parseCorrectedProductMacros(correcting.product_macros):null;
+    const {error}=productMacros
+      ?await supabase.rpc('log_nutrition_product',{p_id:correcting.id,p_day:day,p_slot:correcting.slot,p_name:correcting.name,p_kcal:Number(correcting.kcal),p_macros:productMacros})
+      :await supabase.rpc('log_nutrition_food',{p_id:correcting.id,p_day:day,p_slot:correcting.slot,p_name:correcting.name,p_items:correcting.manual?null:correcting.items,p_kcal:correcting.manual?Number(correcting.kcal):null});
     if(error)throw Error(error.message);
     setCorrecting(null);await refresh();
     const {data:updatedRecent,error:recentError}=await supabase.from('calorie_transactions').select('id,label,kcal,meal_slot,meal_snapshot,log_day').eq('user_id',userId).eq('kind','food').order('occurred_at',{ascending:false}).limit(30);
@@ -235,6 +239,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     setNotice(recentError?'Food entry corrected. Reopen the page to refresh recent meals.':'Food entry corrected. Totals updated.');
   });}
   async function saveFavourite(){const card=cardById(editingId);if(!card)return;await action(async()=>{
+    if(card.product_macros)throw Error('Product nutrients are kept in Recent meals; favourites do not yet support them.');
     const value={name:card.name.trim(),slot:card.slot,items:card.manual?null:card.items,kcal:card.manual?Number(card.kcal):null};
     if(!value.name)throw Error('Give your favourite a name first.');
     if(value.items)mealTotals(value.items,foods);else if(!Number.isInteger(value.kcal)||value.kcal<1||value.kcal>10000)throw Error('Enter valid label calories.');
@@ -263,7 +268,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const dayData=days.find(d=>d.day===day);
   const periodStart=period==='day'?day:period==='week'?startOfWeek(day):day.slice(0,7)+'-01';
   const summary=periodSummary(days,periodStart,day);
-  const dayMacros=entries.reduce((m,e)=>{if(e.meal_snapshot?.items){try{const t=mealTotals(e.meal_snapshot.items,foods);m.protein+=t.protein;m.carbs+=t.carbs;m.fat+=t.fat;}catch{}}return m;},{protein:0,carbs:0,fat:0});
+  const dayMacros=dailyNutrients(entries,foods);
   const guideKcal=Number(dayData?.target)||0;
   const macroTargets={protein:guideKcal?Math.round(guideKcal*0.25/4):0,carbs:guideKcal?Math.round(guideKcal*0.45/4):0,fat:guideKcal?Math.round(guideKcal*0.30/9):0};
   const guideKnown=summary.guideDays===summary.days&&summary.guideDays>0;
@@ -309,8 +314,8 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
       {plan&&planCompatible&&<>{goal?.result?.target!=null&&plan.target!==goal.result.target&&<p className="subtle">Your guide has changed; rebuild the plan.</p>}<div className="nutrition-plan-grid">{plan.plan.map((m,index)=><Fragment key={m.slot}><article className="nutrition-meal"><div className="nutrition-meal-heading"><span className="nutrition-eyebrow">{m.slot}</span><button className="btn btn-ghost nutrition-shuffle-one" aria-label={`Shuffle ${m.slot}`} disabled={busy||day!==today} onClick={()=>shuffle(m.slot)}>↻ Shuffle</button></div><h3>{m.name}</h3><strong>{format(m.kcal)} <small>kcal</small></strong><p className="subtle">{format(m.protein)} g protein · {format(m.carbs)} g carbs · {format(m.fat)} g fat</p><div className="nutrition-meal-thumbs">{m.items.map((i,n)=><FoodImage key={n} foodId={i.food_id}/>)}</div><details><summary>Ingredients & portions</summary><ul>{m.items.map((i,n)=><li className="nutrition-food-row" key={n}><FoodImage foodId={i.food_id}/><span>{format(i.grams)} g {foods.find(f=>f.id===i.food_id)?.name}</span></li>)}</ul>{m.preparation&&<p>{m.preparation}</p>}</details><button className="btn btn-secondary" disabled={busy} onClick={()=>choose(m)}>Use in meal builder</button></article>{index===1&&<div className="nutrition-shuffle-center"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>shuffle('all')}>↻ Shuffle all meals</button><small>New choices. Same daily calorie guide.</small></div>}</Fragment>)}</div></>}
       {!plan&&!goal&&<p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
     </section>}
-    {photoProduct&&photoPreview&&<ProductScanSheet preview={photoPreview} product={photoProduct} onClose={()=>{setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);}} onLog={logPhotoProduct} />}
-    {(photoBusy||photoResult||photoError)&&photoPreview&&!photoProduct&&<MealScanSheet preview={photoPreview} busy={photoBusy} error={photoError} items={photoItems||[]} foods={foods} defaultDay={today} onClose={()=>{setPhotoResult(null);setPhotoPreview(null);setPhotoItems(null);setPhotoError('');}} onPatch={patchPhotoItem} onAdd={addPhotoItem} onRemove={removePhotoItem} onSave={savePhotoMeal} />}
+    {photoProduct&&photoPreview&&<ProductScanSheet preview={photoPreview} product={photoProduct} defaultDay={day} maxDay={today} onClose={()=>{setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);}} onLog={logPhotoProduct} />}
+    {(photoBusy||photoResult||photoError)&&photoPreview&&!photoProduct&&<MealScanSheet preview={photoPreview} busy={photoBusy} error={photoError} items={photoItems||[]} foods={foods} defaultDay={day} onClose={()=>{setPhotoResult(null);setPhotoPreview(null);setPhotoItems(null);setPhotoError('');}} onPatch={patchPhotoItem} onAdd={addPhotoItem} onRemove={removePhotoItem} onSave={savePhotoMeal} />}
     {show('builder')&&<section className="mf-card nutrition-builder-section" id="meal-builder">
       {correcting?<CorrectionForm correcting={correcting} setCorrecting={setCorrecting} foods={foods} busy={busy} onSave={saveCorrection} onCancel={()=>setCorrecting(null)}/>
       :editingId&&cardById(editingId)?<MealEditor card={cardById(editingId)} foods={buildFoods} meals={[...presets,...saved]} busy={busy} online={sync.online} day={day} estimate={cardKcal(cardById(editingId))} onPatch={patch=>patchCard(editingId,patch)} onLog={logFromEditor} onSave={saveCard} onFavourite={saveFavourite} onTemplate={saveMeal} onCancel={cancelCardEdit}/>
