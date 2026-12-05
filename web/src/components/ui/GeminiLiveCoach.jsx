@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
+import {registerLiveCoachView} from '../../lib/liveCoachPresence.js';
 import {toolsForLiveContext,isBlockedProgrammeEdit} from '../../lib/liveWorkoutTools.js';
 import {acquireLiveCamera, stopCameraStream, liveCameraStatus} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
@@ -63,6 +64,7 @@ function proposalSummary(p) {
 }
 
 export default function GeminiLiveCoach({ open, onClose, appContext }) {
+  useEffect(()=>{if(open)return registerLiveCoachView();},[open]);
   const [status, setStatus] = useState('idle'); // idle | connecting | live | ended
   const [caption, setCaption] = useState('');
   const [transcript, setTranscript] = useState([]);

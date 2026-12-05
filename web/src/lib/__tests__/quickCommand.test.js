@@ -1,5 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {prepareQuickCommand,executeQuickCommand} from '../quickCommand.js';
+import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 
 describe('quick food commands',()=>{
  it('asks whether rice was weighed cooked',()=>expect(prepareQuickCommand('add 200 grams of rice').status).toBe('clarify'));
@@ -23,10 +24,25 @@ describe('quick food commands',()=>{
   expect(prepareQuickCommand('add banana').status).toBe('clarify');
   expect(prepareQuickCommand('add 200 grams unknownfood').options).toEqual([]);
  });
+ it('uses the selected diary date, while defaulting to today for existing callers',()=>{
+  const previous=new Date();previous.setDate(previous.getDate()-1);const selected=localDay(previous);
+  expect(prepareQuickCommand('200 grams banana',{day:selected}).day).toBe(selected);
+  expect(prepareQuickCommand('200 grams banana').day).toBe(localDay());
+  expect(prepareQuickCommand('200 grams banana today',{day:selected}).status).toBe('clarify');
+ });
+ it('rejects invalid or future selected dates instead of silently logging elsewhere',async()=>{
+  const future=new Date();future.setDate(future.getDate()+1);
+  expect(prepareQuickCommand('200 grams banana',{day:localDay(future)}).status).toBe('clarify');
+  expect(prepareQuickCommand('200 grams banana',{day:'2026-02-30'}).status).toBe('clarify');
+  const client={rpc:vi.fn()};
+  await expect(executeQuickCommand({client,foodId:'169704',grams:200,slot:'lunch',requestId:'id',day:localDay(future)})).rejects.toThrow('date');
+  expect(client.rpc).not.toHaveBeenCalled();
+ });
  it('only saves when explicitly executed with a stable request id',async()=>{
   const rpc=vi.fn().mockResolvedValue({data:'id',error:null});
-  const result=await executeQuickCommand({client:{rpc},foodId:'169704',grams:200,slot:'lunch',requestId:'id',day:'2026-12-04'});
-  expect(rpc).toHaveBeenCalledWith('log_nutrition_food',expect.objectContaining({p_id:'id',p_day:'2026-12-04',p_slot:'lunch',p_items:[{food_id:'169704',grams:200}]}));
+  const day=localDay();
+  const result=await executeQuickCommand({client:{rpc},foodId:'169704',grams:200,slot:'lunch',requestId:'id',day});
+  expect(rpc).toHaveBeenCalledWith('log_nutrition_food',expect.objectContaining({p_id:'id',p_day:day,p_slot:'lunch',p_items:[{food_id:'169704',grams:200}]}));
   expect(result.name).toBe('Brown rice · cooked');
  });
 });

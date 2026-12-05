@@ -5,9 +5,9 @@ import './foodPicker.css';
 
 // Searchable food picker: a search box over category-grouped foods with
 // thumbnails, used instead of a long <select> list.
-export default function FoodPicker({ foods, value, onChange }) {
+export default function FoodPicker({ foods, value, onChange, initialOpen = false }) {
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const selected = foods.find((f) => f.id === value);
   const searching = query.trim().length > 0;
   const results = useMemo(() => (searching ? searchFoods(foods, query) : null), [foods, query, searching]);

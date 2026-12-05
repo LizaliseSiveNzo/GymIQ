@@ -1,11 +1,13 @@
 ﻿import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {speechRecognitionClass,startCoachDictation} from '../../lib/coachVoice.js';
+import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import './quickCommand.css';
 
 // Quick commands are parsed locally; nothing is recorded until the user confirms.
-export default function QuickCommand({onClose}) {
+export default function QuickCommand({onClose,defaultDay}) {
  const dialog=useRef(null),voice=useRef(null),request=useRef(null),mounted=useRef(true),textRef=useRef(''),startedByPointer=useRef(false),pointerStarted=useRef(0);
+ const [commandDay]=useState(()=>defaultDay||localDay());
  const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
  textRef.current=text;
  const stop=useCallback(()=>{voice.current?.abort();voice.current=null;setListening(false);},[]);
@@ -25,7 +27,7 @@ export default function QuickCommand({onClose}) {
  async function review(e){
   e.preventDefault();if(busy||!text.trim())return;
   stop();setError('');setResult(null);setSaved(null);setBusy('review');request.current=null;setAttempted(false);
-  try{const {prepareQuickCommand}=await import('../../lib/quickCommand.js');const value=await prepareQuickCommand(text.trim());if(!mounted.current)return;setResult(value);setSelected(value.status==='ready'&&value.options?.length===1?value.options[0].id:'');setSlot(value.slot||'snack');}
+  try{const {prepareQuickCommand}=await import('../../lib/quickCommand.js');const value=await prepareQuickCommand(text.trim(),{day:commandDay});if(!mounted.current)return;setResult(value);setSelected(value.status==='ready'&&value.options?.length===1?value.options[0].id:'');setSlot(value.slot||'snack');}
   catch(e){if(mounted.current)setError(e.message||'Could not prepare that command. Please try again.');}
   finally{if(mounted.current)setBusy('');}
  }
@@ -38,7 +40,7 @@ export default function QuickCommand({onClose}) {
  }
  const options=result?.options||[],chosen=options.find(food=>food.id===selected);
  return <dialog ref={dialog} className="quick-command" aria-labelledby="quick-command-title" onCancel={e=>{e.preventDefault();close();}}>
-  <div className="quick-command-head"><h2 id="quick-command-title">Quick command</h2><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
+  <div className="quick-command-head"><div><h2 id="quick-command-title">Quick command</h2><small>Food diary · {commandDay}</small></div><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
   {saved?<div className="quick-command-success" role="status"><strong>Added to your food diary</strong><p>{saved.grams} g {saved.name} · {saved.slot} · {saved.day}</p><button type="button" className="quick-command-primary" onClick={close}>Done</button></div>:<>
    <form onSubmit={review}>
     <div className="quick-command-actions"><button type="button" className={`quick-command-mic${listening?' is-listening':''}`} disabled={!!busy||attempted} aria-label={listening?'Stop listening':'Start listening'} aria-pressed={listening} onPointerDown={e=>{if(e.button!==0)return;pointerStarted.current=Date.now();if(!listening){startedByPointer.current=true;listen();}}} onPointerCancel={()=>{startedByPointer.current=false;pointerStarted.current=0;}} onClick={e=>{const held=e.detail>0&&pointerStarted.current&&Date.now()-pointerStarted.current>500;pointerStarted.current=0;if(startedByPointer.current){startedByPointer.current=false;return;}if(held&&listening)return;if(listening)voice.current?.stop();else listen();}}>✦</button><span role="status">{listening?'Listening · tap to stop':'Tap or hold to speak'}</span></div>

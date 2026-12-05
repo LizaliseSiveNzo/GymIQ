@@ -8,6 +8,8 @@ import {useLogSync} from '../context/LogSyncContext.jsx';
 import {dailyNutrients} from '../lib/dailyNutrients.js';
 import {subscribeSynced} from '../lib/logQueue.js';
 import QuickMeals,{mealPayload} from './ui/QuickMeals.jsx';
+import AddFoodSheet from './ui/AddFoodSheet.jsx';
+import {isLiveCoachOpen} from '../lib/liveCoachPresence.js';
 import FoodImage from './ui/FoodImage.jsx';
 import NutritionOverview from './ui/NutritionOverview.jsx';
 import MealEditor from './ui/MealEditor.jsx';
@@ -19,6 +21,7 @@ import {analyzeMealPhoto} from '../lib/mealVision.js';
 import {getAiConsent} from '../lib/aiConsent.js';
 import {useCoachPageContext} from '../shell/coachContext.js';
 const AiReviewCard=lazy(()=>import('./ui/AiReviewCard.jsx'));
+const QuickCommand=lazy(()=>import('./ui/QuickCommand.jsx'));
 
 const initial={sex:'female',age:'',height_cm:'',weight_kg:'',goal_weight_kg:'',monthly_loss_kg:1,activity_level:'sedentary',gym_days:3,gym_minutes:45,gym_basis:'planned',diet:'regular',excludes:[],general_plan:false};
 const buildFoods=foods.filter(f=>f.category!=='junk');
@@ -43,6 +46,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [weights,setWeights]=useState([]),[weighIn,setWeighIn]=useState('');
   const [planReview,setPlanReview]=useState(null);
+  const [addFoodOpen,setAddFoodOpen]=useState(false),[quickVoiceOpen,setQuickVoiceOpen]=useState(false),[addFeedback,setAddFeedback]=useState(null);
   const [photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState(''),[photoPreview,setPhotoPreview]=useState(null),[photoItems,setPhotoItems]=useState(null),[photoProduct,setPhotoProduct]=useState(null);
   const photoInput=useRef(null),galleryInput=useRef(null),foodWriteLock=useRef(false),editorNewCardId=useRef(null);
   const today=localDay();
@@ -101,12 +105,13 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     if(!navigator.onLine)return;
     try{
       await refresh();
-      const [nextPlan,nextMeals]=await Promise.all([
+      const [nextPlan,nextMeals,nextRecent]=await Promise.all([
         supabase.from('nutrition_meal_plans').select('*').eq('user_id',userId).eq('day',day).maybeSingle(),
         supabase.from('saved_meals').select('*').eq('user_id',userId).order('created_at',{ascending:false}),
+        supabase.from('calorie_transactions').select('id,label,kcal,meal_slot,meal_snapshot,log_day').eq('user_id',userId).eq('kind','food').order('occurred_at',{ascending:false}).limit(30),
       ]);
-      if(nextPlan.error||nextMeals.error)throw Error('Could not refresh your meals.');
-      if(active){setPlan(nextPlan.data);setSaved(nextMeals.data||[]);}
+      if(nextPlan.error||nextMeals.error||nextRecent.error)throw Error('Could not refresh your meals.');
+      if(active){setPlan(nextPlan.data);setSaved(nextMeals.data||[]);setRecent(nextRecent.data||[]);}
     }catch{if(active)setError('Could not refresh your food records. Reload when connected.');}
   }
   window.addEventListener('gymiq-coach-updated',refreshAfterCoach);
@@ -166,9 +171,13 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     setCards(cs=>[...cs,card]);editorNewCardId.current=card.id;
     setCorrecting(null);setEditingId(card.id);onSectionChange('builder');
   }
+  function selectFoodPhoto(input){
+    if(!getAiConsent()){setAddFeedback({error:true,text:'Turn on “Share with AI assistants” in Coach settings to analyse photos.'});return;}
+    setAddFeedback(null);setError('');input.current?.click();setAddFoodOpen(false);
+  }
   function cancelCardEdit(){if(editorNewCardId.current===editingId)setCards(cs=>cs.filter(c=>c.id!==editingId));editorNewCardId.current=null;setEditingId(null);}
-  async function logQuick(value){if(foodWriteLock.current)return;foodWriteLock.current=true;try{await action(async()=>{await enqueueFood(value,crypto.randomUUID());setNotice(`${value.name} saved for ${day} - ${value.slot}. It will appear in your diary after sync.`);});}finally{foodWriteLock.current=false;}}
-  async function removeFavourite(entry){await action(async()=>{const {error}=await supabase.from('food_favourites').delete().eq('user_id',userId).eq('id',entry.id);if(error)throw Error('Could not remove favourite.');setFavourites(v=>v.filter(f=>f.id!==entry.id));});}
+  async function logQuick(value){if(foodWriteLock.current||busy)return;foodWriteLock.current=true;setBusy(true);setAddFeedback(null);try{await enqueueFood(value,crypto.randomUUID());setAddFeedback({text:`${value.name} saved for ${day} · ${value.slot}. It will appear after sync.`});}catch(e){setAddFeedback({error:true,text:e.message||'Could not save. Please try again.'});}finally{setBusy(false);foodWriteLock.current=false;}}
+  async function removeFavourite(entry){if(busy)return;setBusy(true);setAddFeedback(null);try{const {error}=await supabase.from('food_favourites').delete().eq('user_id',userId).eq('id',entry.id);if(error)throw Error('Could not remove favourite.');setFavourites(v=>v.filter(f=>f.id!==entry.id));setAddFeedback({text:'Removed from favourites.'});}catch(e){setAddFeedback({error:true,text:e.message||'Could not remove favourite.'});}finally{setBusy(false);}}
 
   function edit(entry){if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}setCorrecting({id:entry.id,name:entry.label||'Food',slot:entry.meal_slot||'snack',items:entry.meal_snapshot?.items?.map(item=>({...item}))||null,manual:!entry.meal_snapshot?.items,kcal:Math.abs(entry.kcal),product_macros:entry.meal_snapshot?.product_macros?{...entry.meal_snapshot.product_macros}:null});onSectionChange('builder');}
   function addCard(){setCards(cs=>[...cs,newCard('snack')]);}
@@ -182,7 +191,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   async function onPhotoFile(e){
     const files=Array.from(e.target.files||[]).slice(0,3);e.target.value='';
     if(!files.length)return;
-    if(!getAiConsent()){setPhotoError('AI photo analysis is turned off. Enable "Share with AI assistants" in Coach settings.');return;}
+    if(!getAiConsent()){setError('AI photo analysis is turned off. Enable "Share with AI assistants" in Coach settings.');return;}
     setPhotoBusy(true);setPhotoError('');setPhotoResult(null);setPhotoProduct(null);setPhotoPreview(URL.createObjectURL(files[0]));
     try{
       const result=await analyzeMealPhoto(files);setPhotoResult(result);
@@ -300,11 +309,9 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     {notice&&<p className="nutrition-notice" role="status">{notice}</p>}
     {section!=='home'&&!['sources','insights'].includes(section)&&<div className="nutrition-view-date">{datePicker}</div>}
     {section==='home'&&<NutritionOverview day={day} today={today} datePicker={datePicker} weekStartDay={weekStartDay} currentWeekStart={currentWeekStart} weekEnd={addDays(weekStartDay,6)} dateLabel={dateLabel} shiftWeek={shiftWeek} busy={busy} period={period} setPeriod={setPeriod} summary={summary} guideKnown={guideKnown} dayMacros={dayMacros} macroTargets={macroTargets} onGoals={()=>onSectionChange('goals')}/>}
-    {show('diary')&&<section className="mf-card nutrition-diary-section"><div className="nutrition-diary-heading"><h2>Food diary <span aria-hidden="true" style={{color:cards.some(c=>c.eaten)?'#10b981':cards.some(c=>c.name.trim())?'#f59e0b':'#ef4444'}}>●</span></h2><button type="button" className="btn btn-primary nutrition-add-food" onClick={openAddFood}>+ Add food</button></div>{sync.pending.filter(e=>e.kind==='food'&&e.payload.day===day).map(e=><div className="nutrition-log pending-food" key={e.id}><strong>{e.payload.name}</strong><span>Saved on device · {e.status==='conflict'?'review conflict':'not yet in totals'}</span></div>)}{entries.length===0?<p className="subtle">Nothing logged for this day.</p>:entries.map(e=><div className="diary-entry" key={e.id}><div className="diary-entry-media">{e.meal_snapshot?.items?.[0]?.food_id?<FoodImage foodId={e.meal_snapshot.items[0].food_id}/>:<span className="diary-entry-placeholder" aria-hidden="true">🍽</span>}</div><div className="diary-entry-body"><strong>{e.label||'Food'}</strong><span className="subtle">{e.meal_slot||'Food'} · {format(Math.abs(e.kcal))} kcal</span></div><div className="diary-entry-actions"><button className="btn btn-ghost" disabled={busy} onClick={()=>edit(e)}>Edit</button><button className="btn btn-ghost" disabled={busy} onClick={()=>removeFood(e)}>Remove</button></div></div>)}
+    {show('diary')&&<section className="mf-card nutrition-diary-section"><div className="nutrition-diary-heading"><h2>Food diary <span aria-hidden="true" style={{color:cards.some(c=>c.eaten)?'#10b981':cards.some(c=>c.name.trim())?'#f59e0b':'#ef4444'}}>●</span></h2><button type="button" className="btn btn-primary nutrition-add-food" disabled={busy} onClick={()=>{setAddFeedback(null);setAddFoodOpen(true);}}>+ Add food</button></div>{sync.pending.filter(e=>e.kind==='food'&&e.payload.day===day).map(e=><div className="nutrition-log pending-food" key={e.id}><strong>{e.payload.name}</strong><span>Saved on device · {e.status==='conflict'?'review conflict':'not yet in totals'}</span></div>)}{entries.length===0?<p className="subtle">Nothing logged for this day.</p>:entries.map(e=><div className="diary-entry" key={e.id}><div className="diary-entry-media">{e.meal_snapshot?.items?.[0]?.food_id?<FoodImage foodId={e.meal_snapshot.items[0].food_id}/>:<span className="diary-entry-placeholder" aria-hidden="true">🍽</span>}</div><div className="diary-entry-body"><strong>{e.label||'Food'}</strong><span className="subtle">{e.meal_slot||'Food'} · {format(Math.abs(e.kcal))} kcal</span></div><div className="diary-entry-actions"><button className="btn btn-ghost" disabled={busy} onClick={()=>edit(e)}>Edit</button><button className="btn btn-ghost" disabled={busy} onClick={()=>removeFood(e)}>Remove</button></div></div>)}
       <button type="button" className={`btn btn-block nutrition-save-day${dayData?.complete?' is-complete':''}`} disabled={busy||entries.length===0||sync.pending.some(e=>e.kind==='food'&&e.payload.day===day)} onClick={()=>{const complete=!dayData?.complete;const previous=dayData?.complete||false;setDays(v=>v.map(d=>d.day===day?{...d,complete}:d));action(async()=>{const {error}=await supabase.from('nutrition_day_status').upsert({user_id:userId,day,complete},{onConflict:'user_id,day'});if(error){setDays(v=>v.map(d=>d.day===day?{...d,complete:previous}:d));throw Error('Could not update day status.');}await refresh();});}}>{dayData?.complete?'Mark day incomplete':'Mark day complete'}</button>
-      <QuickMeals recent={recent} favourites={favourites} saved={saved} day={day} busy={busy} onUse={useQuick} onLog={logQuick} onRemove={removeFavourite}/>
     </section>}
-    {section==='home'&&<section className="nutrition-capture" aria-label="Add food from a photo"><div><span className="nutrition-capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span><div><h2>Snap your meal or product</h2><p>For packaged foods, include a clear photo of the nutrition label.</p></div></div><div className="nutrition-capture-actions"><button type="button" className="btn btn-primary" disabled={photoBusy} onClick={()=>photoInput.current?.click()}>Open camera</button><button type="button" className="btn btn-ghost" disabled={photoBusy} onClick={()=>galleryInput.current?.click()}>Choose photos</button></div></section>}
     {section==='goals'&&<section className="mf-card"><h2>Your monthly goal</h2><p className="subtle">For general adult planning. Use 0 kg for maintenance. This tool does not provide a weight-gain plan. Limits may reduce the requested pace.</p><form onSubmit={saveGoal} className="nutrition-form">
       <div className="nutrition-fields"><label>Sex used for energy estimate<select value={settings.sex} onChange={e=>update('sex',e.target.value)}><option value="female">Female</option><option value="male">Male</option></select></label>
       {[['age','Age · years',18,85,1],['height_cm','Height · cm',130,230,.1],['weight_kg','Current weight · kg',35,300,.1],['goal_weight_kg','Goal weight · kg',35,300,.1],['monthly_loss_kg','Wanted loss · kg / 30 days',0,4,.1]].map(([key,label,min,max,step])=><label key={key}>{label}<input required type="number" inputMode="decimal" min={min} max={max} step={step} value={settings[key]} onChange={e=>update(key,e.target.value)}/></label>)}
@@ -327,6 +334,8 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
       {plan&&planCompatible&&<>{goal?.result?.target!=null&&plan.target!==goal.result.target&&<p className="subtle">Your guide has changed; rebuild the plan.</p>}<div className="nutrition-plan-grid">{plan.plan.map((m,index)=><Fragment key={m.slot}><article className="nutrition-meal"><div className="nutrition-meal-heading"><span className="nutrition-eyebrow">{m.slot}</span><button className="btn btn-ghost nutrition-shuffle-one" aria-label={`Shuffle ${m.slot}`} disabled={busy||day!==today} onClick={()=>shuffle(m.slot)}>↻ Shuffle</button></div><h3>{m.name}</h3><strong>{format(m.kcal)} <small>kcal</small></strong><p className="subtle">{format(m.protein)} g protein · {format(m.carbs)} g carbs · {format(m.fat)} g fat</p><div className="nutrition-meal-thumbs">{m.items.map((i,n)=><FoodImage key={n} foodId={i.food_id}/>)}</div><details><summary>Ingredients & portions</summary><ul>{m.items.map((i,n)=><li className="nutrition-food-row" key={n}><FoodImage foodId={i.food_id}/><span>{format(i.grams)} g {foods.find(f=>f.id===i.food_id)?.name}</span></li>)}</ul>{m.preparation&&<p>{m.preparation}</p>}</details><div className="nutrition-plan-actions"><button type="button" className="btn btn-primary" disabled={busy} onClick={()=>openPlanReview(m)}>Log meal</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>useQuick(m)}>Adjust</button></div></article>{index===1&&<div className="nutrition-shuffle-center"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>shuffle('all')}>↻ Shuffle all meals</button><small>New choices. Same daily calorie guide.</small></div>}</Fragment>)}</div></>}
       {!plan&&!goal&&<p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
     </section>}
+    {addFoodOpen&&<AddFoodSheet day={day} feedback={addFeedback} onClose={()=>{if(!busy)setAddFoodOpen(false);}} onSearch={()=>{setAddFoodOpen(false);openAddFood();}} onCamera={()=>selectFoodPhoto(photoInput)} onGallery={()=>selectFoodPhoto(galleryInput)} onVoice={()=>{setAddFoodOpen(false);if(isLiveCoachOpen()){setError('End your Live coach session before using voice commands.');return;}setQuickVoiceOpen(true);}} recentContent={<><QuickMeals recent={recent} favourites={favourites} saved={saved} day={day} busy={busy} onUse={meal=>{setAddFoodOpen(false);useQuick(meal);}} onLog={logQuick} onRemove={removeFavourite}/></>}/>}
+    {quickVoiceOpen&&<Suspense fallback={<p role="status">Opening voice?</p>}><QuickCommand defaultDay={day} onClose={()=>setQuickVoiceOpen(false)}/></Suspense>}
     {planReview&&<PlannedMealReview meal={planReview.meal} day={planReview.day} foods={foods} busy={busy} onClose={()=>{if(!busy)setPlanReview(null);}} onConfirm={confirmPlanMeal} onAdjust={meal=>{setPlanReview(null);useQuick(meal);}}/>}
     {photoProduct&&photoPreview&&<ProductScanSheet preview={photoPreview} product={photoProduct} defaultDay={day} maxDay={today} onClose={()=>{setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);}} onLog={logPhotoProduct} />}
     {(photoBusy||photoResult||photoError)&&photoPreview&&!photoProduct&&<MealScanSheet preview={photoPreview} busy={photoBusy} error={photoError} items={photoItems||[]} foods={foods} defaultDay={day} onClose={()=>{setPhotoResult(null);setPhotoPreview(null);setPhotoItems(null);setPhotoError('');}} onPatch={patchPhotoItem} onAdd={addPhotoItem} onRemove={removePhotoItem} onSave={savePhotoMeal} />}

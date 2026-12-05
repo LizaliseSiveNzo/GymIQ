@@ -5,12 +5,22 @@ import {localDay} from '../../../supabase/functions/_shared/nutrition/planner.js
 const slots=['breakfast','lunch','snack','dinner'];
 const unit=/\b(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b/gi;
 
+export function validQuickCommandDay(day,now=new Date()) {
+ if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+ const parsed=new Date(`${day}T12:00:00`);
+ if(!Number.isFinite(parsed.getTime())||localDay(parsed)!==day)return false;
+ const earliest=new Date(now);earliest.setDate(earliest.getDate()-365);
+ return day>=localDay(earliest)&&day<=localDay(now);
+}
+
 // Deliberately small grammar: never infer a food, portion or date from a vague request.
-export function prepareQuickCommand(text) {
+export function prepareQuickCommand(text,{day=localDay()}={}) {
  const original=String(text||'').trim();
+ if(!validQuickCommandDay(day))return {status:'clarify',message:'Choose a valid past or current day in the food diary.',options:[]};
  if(!original)return {status:'clarify',message:'Say or type a food and its weight in grams.',options:[]};
  if(/\b(remove|delete|subtract|cancel|replace|change|undo|erase|don'?t|do not|never)\b/i.test(original))return {status:'unsupported',message:'This quick command only adds food. Please use your food diary to change or remove entries.',options:[]};
- if(/\b(yesterday|tomorrow|last night|last week|previous|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(original))return {status:'unsupported',message:'Quick commands currently log food for today only.',options:[]};
+ if(/\b(yesterday|tomorrow|last night|last week|previous|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(original))return {status:'unsupported',message:'Choose the day in your food diary instead of speaking a date.',options:[]};
+ if(day!==localDay()&&/\btoday\b/i.test(original))return {status:'clarify',message:'This diary is showing a different day. Choose today in the diary to log for today.',options:[]};
  if(/\b(and|plus|with)\b/i.test(original)||/[&+]/.test(original))return {status:'unsupported',message:'Please log one food at a time.',options:[]};
  const quantities=[...original.matchAll(unit)];
  if(quantities.length!==1)return {status:'clarify',message:'Include the weight of one food in grams, for example “200 grams of cooked brown rice”.',options:[]};
@@ -25,12 +35,12 @@ export function prepareQuickCommand(text) {
  const candidates=searchFoods(foods,query,12);
  const options=candidates.map(food=>({id:food.id,name:food.name,kcal:Math.round(food.kcal*grams/100),protein:Math.round(food.protein*grams/100),carbs:Math.round(food.carbs*grams/100),fat:Math.round(food.fat*grams/100)}));
  if(!options.length)return {status:'clarify',message:'No matching food found. Try a more specific food name or use the food diary.',grams,slot,query,options:[]};
- return {status:options.length===1?'ready':'choose',message:'Check the food and weight before saving.',day:localDay(),grams,slot,query,options};
+ return {status:options.length===1?'ready':'choose',message:'Check the food and weight before saving.',day,grams,slot,query,options};
 }
 
 export async function executeQuickCommand({client,foodId,grams,slot='snack',requestId,day}) {
  const food=foods.find(item=>item.id===foodId);
- if(!food||!Number.isFinite(grams)||grams<1||grams>1500||!slots.includes(slot)||!requestId||!/^\d{4}-\d{2}-\d{2}$/.test(day||''))throw Error('Check the food, date and weight before saving.');
+ if(!food||!Number.isFinite(grams)||grams<1||grams>1500||!slots.includes(slot)||!requestId||!validQuickCommandDay(day))throw Error('Check the food, date and weight before saving.');
  const {error}=await client.rpc('log_nutrition_food',{p_id:requestId,p_day:day,p_slot:slot,p_name:food.name,p_items:[{food_id:food.id,grams}],p_kcal:null});
  if(error)throw Error(error.message||'Could not save this food. Please try again.');
  if(typeof window!=='undefined')window.dispatchEvent(new Event('gymiq-coach-updated'));

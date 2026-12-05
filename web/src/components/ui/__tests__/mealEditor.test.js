@@ -6,6 +6,11 @@ import MealEditor from '../MealEditor.jsx';
 const props={card:{name:'Rice',slot:'lunch',items:[{food_id:'rice',grams:200}],manual:false,kcal:'',eaten:false},foods:[{id:'rice',name:'Rice',category:'grain'}],meals:[],day:'2026-12-05',estimate:'246 kcal',busy:false,online:true,onPatch:vi.fn(),onLog:vi.fn(),onSave:vi.fn(),onFavourite:vi.fn(),onTemplate:vi.fn(),onCancel:vi.fn()};
 
 describe('meal editor',()=>{
+ it('opens food search immediately for a new empty ingredient',()=>{
+  const html=renderToStaticMarkup(React.createElement(MealEditor,{...props,card:{...props.card,name:'',items:[{food_id:'',grams:''}]}}));
+  expect(html).toContain('placeholder="Search foods…"');
+  expect(html).toContain('aria-expanded="true"');
+ });
  it('shows the selected day, meal, portion and estimate before logging',()=>{
   const html=renderToStaticMarkup(React.createElement(MealEditor,props));
   expect(html).toContain('2026-12-05');
