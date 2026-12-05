@@ -39,6 +39,21 @@ describe('searchFoods', () => {
   it('returns empty for no match', () => {
     expect(searchFoods(foods, 'zzzz')).toEqual([]);
   });
+  it('puts plain potato, carrot and apple before processed alternatives and recognises plurals', () => {
+    const variants=[{id:'chips',name:'Potato chips · salted'},{id:'sweet',name:'Sweet potato · boiled'},{id:'potato',name:'Potato · boiled'},{id:'cake',name:'Carrot cake'},{id:'carrot',name:'Carrot · raw'},{id:'juice',name:'Apple juice'},{id:'apple',name:'Apple · with skin'}];
+    expect(searchFoods(variants,'potatoes')[0].id).toBe('potato');
+    expect(searchFoods(variants,'carrots')[0].id).toBe('carrot');
+    expect(searchFoods(variants,'apples')[0].id).toBe('apple');
+  });
+  it('keeps processed foods searchable when specifically requested', () => {
+    const variants=[{id:'chips',name:'Potato chips · salted'},{id:'potato',name:'Potato · boiled'}];
+    expect(searchFoods(variants,'potato chips')[0].id).toBe('chips');
+  });
+  it('places beef mince first without hiding other kinds or preparations', () => {
+    const variants=[{id:'turkey',name:'Turkey mince · raw'},{id:'beef',name:'Beef mince · 10% fat, pan-cooked'}];
+    expect(searchFoods(variants,'mince').map(f=>f.id)).toEqual(['beef','turkey']);
+    expect(searchFoods(variants,'turkey mince').map(f=>f.id)).toEqual(['turkey']);
+  });
 });
 
 describe('groupFoods', () => {

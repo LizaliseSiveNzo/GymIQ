@@ -5,6 +5,28 @@ import {localDay} from '../../../supabase/functions/_shared/nutrition/planner.js
 const slots=['breakfast','lunch','snack','dinner'];
 const unit=/\b(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b/gi;
 
+// Everyday foods should not be buried beneath processed products. These are
+// catalogue IDs, not guessed nutrient values; each option keeps its real name
+// and preparation method visible for the user's confirmation.
+function basicFoodMatches(catalogue, query) {
+ const words=query.toLowerCase().trim().replace(/\bpotatoes\b/g,'potato').replace(/\bcarrots\b/g,'carrot').replace(/\bapples\b/g,'apple').replace(/\bminced\b/g,'mince');
+ const modifiers='(?:plain|regular|fresh|white|whole|raw|uncooked|cooked|boiled|microwave|microwaved)';
+ const simple=new RegExp(`^(?:(?:${modifiers})\\s+)*(potato|carrot|apple)(?:\\s+(?:${modifiers}))*$`);
+ const found=words.match(simple);
+ let choices;
+ if(found){
+  const kind=found[1],raw=/\b(?:raw|uncooked)\b/.test(words),cooked=/\b(?:cooked|boiled|microwave|microwaved)\b/.test(words);
+  if(raw&&cooked)return [];
+  if(kind==='apple'){if(cooked)return null;choices=['171688'];}
+  else if(kind==='potato')choices=raw?['170026']:/\b(?:microwave|microwaved)\b/.test(words)?['170441']:cooked?['170438']:['170438','170026'];
+  else choices=raw?['170393']:cooked?['170394']:['170393','170394'];
+ } else if(/^(?:beef\s+)?(?:mince|ground beef|beef mince)(?:\s+meat)?$/.test(words)||/^(?:cooked|raw|uncooked)\s+(?:beef\s+)?(?:mince|ground beef)$/.test(words)||/^(?:beef\s+)?(?:mince|ground beef)\s+(?:cooked|raw|uncooked)$/.test(words)) {
+  const raw=/\b(?:raw|uncooked)\b/.test(words),cooked=/\bcooked\b/.test(words);
+  choices=raw?['174030']:cooked?['171794']:['171794','174030'];
+ } else return null;
+ return choices.map(id=>catalogue.find(food=>food.id===id)).filter(Boolean);
+}
+
 export function validQuickCommandDay(day,now=new Date()) {
  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
  const parsed=new Date(`${day}T12:00:00`);
@@ -32,7 +54,7 @@ export function prepareQuickCommand(text,{day=localDay()}={}) {
  if(!query)return {status:'clarify',message:'Please say which food you ate.',grams,slot,options:[]};
  if(/\b(rice|pasta|noodles?)\b/i.test(query)&&!/\b(cooked|uncooked|raw|dry)\b/i.test(query))return {status:'clarify',message:'Was it weighed cooked or uncooked? Please include that in your command.',grams,slot,query,options:[]};
  query=query.replace(/\buncooked\b/gi,'dry');
- const candidates=searchFoods(foods,query,12);
+ const candidates=basicFoodMatches(foods,query)??searchFoods(foods,query,12);
  const options=candidates.map(food=>({id:food.id,name:food.name,kcal:Math.round(food.kcal*grams/100),protein:Math.round(food.protein*grams/100),carbs:Math.round(food.carbs*grams/100),fat:Math.round(food.fat*grams/100)}));
  if(!options.length)return {status:'clarify',message:'No matching food found. Try a more specific food name or use the food diary.',grams,slot,query,options:[]};
  return {status:options.length===1?'ready':'choose',message:'Check the food and weight before saving.',day,grams,slot,query,options};

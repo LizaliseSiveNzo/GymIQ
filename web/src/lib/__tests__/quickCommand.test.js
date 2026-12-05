@@ -9,11 +9,24 @@ describe('quick food commands',()=>{
   expect(['ready','choose']).toContain(p.status);expect(p.grams).toBe(200);expect(p.slot).toBe('lunch');
   expect(p.options.find(x=>x.name==='Brown rice · cooked')).toMatchObject({kcal:246});
  });
- it('offers matching mince varieties for minced meat rather than guessing the type',()=>{
+ it('offers ordinary beef mince with the preparation clearly identified',()=>{
   const p=prepareQuickCommand('200 grams minced meat');
   expect(p.status).toBe('choose');
-  expect(p.options.some(x=>/beef mince/i.test(x.name))).toBe(true);
-  expect(p.options.some(x=>/turkey mince/i.test(x.name))).toBe(true);
+  expect(p.options.map(x=>x.id)).toEqual(['171794','174030']);
+  expect(p.options.every(x=>/beef mince/i.test(x.name))).toBe(true);
+  expect(prepareQuickCommand('200 grams turkey mince').options.some(x=>/turkey mince/i.test(x.name))).toBe(true);
+ });
+ it('offers plain potato and carrot preparations instead of processed snacks',()=>{
+  const potato=prepareQuickCommand('355 grams potato');
+  expect(potato.options.map(x=>x.id)).toEqual(['170438','170026']);
+  expect(potato.options.every(x=>!/chips/i.test(x.name))).toBe(true);
+  expect(prepareQuickCommand('200 grams boiled potatoes').options.map(x=>x.id)).toEqual(['170438']);
+  expect(prepareQuickCommand('200 grams microwaved potatoes').options.map(x=>x.id)).toEqual(['170441']);
+  expect(prepareQuickCommand('200 grams raw potatoes').options.map(x=>x.id)).toEqual(['170026']);
+  expect(prepareQuickCommand('200 grams carrots').options.map(x=>x.id)).toEqual(['170393','170394']);
+  expect(prepareQuickCommand('200 grams cooked carrot').options.map(x=>x.id)).toEqual(['170394']);
+  expect(prepareQuickCommand('200 grams apples').options.map(x=>x.id)).toEqual(['171688']);
+  expect(prepareQuickCommand('200 grams potato chips').options.some(x=>/chips/i.test(x.name))).toBe(true);
  });
  it('does not mistake multiple foods or another date for a single entry',()=>{
   expect(prepareQuickCommand('add 200 grams rice and 100 grams chicken').status).toBe('unsupported');

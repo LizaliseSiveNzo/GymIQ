@@ -5032,5 +5032,61 @@
     "category": "junk",
     "source_description": "Generic treat / fast food · typical nutrition (estimated)",
     "portion_grams": 100
+  },
+  {
+    "id": "170438",
+    "name": "Potato \u00b7 boiled",
+    "kcal": 87.0,
+    "protein": 1.87,
+    "fat": 0.1,
+    "carbs": 20.13,
+    "allergens": [],
+    "vegetarian": true,
+    "vegan": true,
+    "source_description": "Potatoes, boiled, cooked in skin, flesh, without salt",
+    "source_url": "https://fdc.nal.usda.gov/food-details/170438/nutrients",
+    "portion_grams": 150
+  },
+  {
+    "id": "170026",
+    "name": "Potato \u00b7 raw",
+    "kcal": 77.0,
+    "protein": 2.05,
+    "fat": 0.09,
+    "carbs": 17.49,
+    "allergens": [],
+    "vegetarian": true,
+    "vegan": true,
+    "source_description": "Potatoes, flesh and skin, raw",
+    "source_url": "https://fdc.nal.usda.gov/food-details/170026/nutrients",
+    "portion_grams": 150
+  },
+  {
+    "id": "170441",
+    "name": "Potato \u00b7 microwaved",
+    "kcal": 100.0,
+    "protein": 2.1,
+    "fat": 0.1,
+    "carbs": 23.28,
+    "allergens": [],
+    "vegetarian": true,
+    "vegan": true,
+    "source_description": "Potatoes, microwaved, cooked in skin, flesh, without salt",
+    "source_url": "https://fdc.nal.usda.gov/food-details/170441/nutrients",
+    "portion_grams": 150
+  },
+  {
+    "id": "170394",
+    "name": "Carrot \u00b7 cooked",
+    "kcal": 35.0,
+    "protein": 0.76,
+    "fat": 0.18,
+    "carbs": 8.22,
+    "allergens": [],
+    "vegetarian": true,
+    "vegan": true,
+    "source_description": "Carrots, cooked, boiled, drained, without salt",
+    "source_url": "https://fdc.nal.usda.gov/food-details/170394/nutrients",
+    "portion_grams": 100
   }
 ]
