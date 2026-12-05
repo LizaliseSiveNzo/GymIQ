@@ -1,10 +1,29 @@
 import {useState} from 'react';
+import './quickLogging.css';
+
 export function foodAsMeal(entry){return {name:entry.label||entry.name||'Food',slot:entry.meal_slot||entry.slot||'snack',items:entry.meal_snapshot?.items||entry.items||null,kcal:Math.abs(Number(entry.kcal)||0)};}
 export function mealPayload(meal,day){return {day,slot:meal.slot,name:meal.name.trim(),items:meal.items||null,kcal:meal.items?null:Number(meal.kcal)};}
-export default function QuickMeals({recent=[],favourites=[],day,busy,onUse,onLog,onRemove}){
- const [tab,setTab]=useState('favourites');
+
+export default function QuickMeals({recent=[],favourites=[],saved=[],day,busy,onUse,onLog,onRemove}){
+ const [tab,setTab]=useState('recent');
  const distinct=[];const seen=new Set();
  for(const entry of recent){const meal=foodAsMeal(entry),key=JSON.stringify([meal.name,meal.slot,meal.items,meal.items?null:meal.kcal]);if(!seen.has(key)){distinct.push({...meal,id:entry.id});seen.add(key);}}
- const list=tab==='favourites'?favourites:distinct.slice(0,8);
- return <section className="mf-card"><span className="nutrition-eyebrow">LESS TYPING. MORE CONSISTENCY.</span><h2>Your quick meals</h2><p className="subtle">Log the same portions on {day}, or open them in the builder to adjust. Each “Log again” adds a new food entry.</p><div className="quick-log-tabs" aria-label="Quick meal list"><button className={`btn ${tab==='favourites'?'btn-primary':'btn-ghost'}`} aria-pressed={tab==='favourites'} onClick={()=>setTab('favourites')}>★ Favourites</button><button className={`btn ${tab==='recent'?'btn-primary':'btn-ghost'}`} aria-pressed={tab==='recent'} onClick={()=>setTab('recent')}>Recent meals</button></div><div className="quick-meal-list">{list.map(entry=>{const meal=tab==='recent'?entry:foodAsMeal(entry);return <article className="quick-meal-row" key={entry.id}><div><strong>{meal.name}</strong><small>{meal.slot}{meal.items?' · Saved ingredient portions':` · ${Math.round(meal.kcal)} kcal`}</small></div><div className="launch-actions"><button className="btn btn-primary" disabled={busy} onClick={()=>onLog(meal)}>Log again</button><button className="btn btn-ghost" disabled={busy} onClick={()=>onUse(meal)}>Adjust portions</button>{tab==='favourites'&&<button className="btn btn-ghost" disabled={busy} aria-label={`Unfavourite ${meal.name}`} onClick={()=>onRemove(entry)}>★ Remove</button>}</div></article>;})}</div>{!list.length&&<p className="subtle">{tab==='favourites'?'Choose a meal in the builder and tap Save favourite to pin it here.':'Your recent logged meals will appear here after they sync.'}</p>}</section>;
+ const library=[],savedSeen=new Set();
+ for(const {entry,source} of [...favourites.map(entry=>({entry,source:'favourite'})),...saved.map(entry=>({entry,source:'template'}))]){
+  const meal=foodAsMeal(entry),key=JSON.stringify([meal.name,meal.slot,meal.items,meal.items?null:meal.kcal]);
+  if(!savedSeen.has(key)){library.push({entry,source});savedSeen.add(key);}
+ }
+ const list=tab==='recent'?distinct.slice(0,8).map(entry=>({entry,source:'recent'})):library;
+ return <div className="diary-quick-meals">
+  <div className="diary-quick-heading"><h3>Quick meals</h3><span>For {day}</span></div>
+  <div className="diary-quick-tabs" role="group" aria-label="Quick meals">
+   <button type="button" className={tab==='recent'?'is-active':''} aria-pressed={tab==='recent'} onClick={()=>setTab('recent')}>Recent</button>
+   <button type="button" className={tab==='saved'?'is-active':''} aria-pressed={tab==='saved'} onClick={()=>setTab('saved')}>Saved</button>
+  </div>
+  <div className="diary-quick-list">{list.map(({entry,source})=>{const meal=source==='recent'?entry:foodAsMeal(entry);return <article className="diary-quick-row" key={`${source}-${entry.id}`}>
+   <div><strong>{meal.name}</strong><small>{meal.slot} {meal.items?'· saved portions':`· ${Math.round(meal.kcal)} kcal`}{source==='favourite'?' · favourite':source==='template'?' · saved meal':''}</small></div>
+   <div className="diary-quick-actions"><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>onLog(meal)}>Log again</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>onUse(meal)}>Adjust</button>{source==='favourite'&&<button type="button" className="btn btn-ghost" disabled={busy} aria-label={`Remove ${meal.name} from favourites`} onClick={()=>onRemove(entry)}>Remove</button>}</div>
+  </article>;})}</div>
+  {!list.length&&<p className="subtle diary-quick-empty">{tab==='recent'?'Recently logged food will appear here.':'Save a favourite or meal template to find it here.'}</p>}
+ </div>;
 }

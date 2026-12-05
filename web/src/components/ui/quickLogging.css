@@ -5,3 +5,21 @@
 .log-sync-banner p, .log-sync-entry small, .quick-meal-row small { color: var(--text-muted); }
 .log-sync-entry, .log-sync-confirm, .quick-meal-row, .barcode-result { border-color: var(--border); }
 .pending-food { border-color: var(--green-600); }
+
+.nutrition-diary-heading,.diary-quick-heading {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nutrition-diary-heading h2,.diary-quick-heading h3 {margin:0}
+.nutrition-add-food {white-space:nowrap}
+.diary-quick-meals {border-top:1px solid var(--border);margin-top:24px;padding-top:22px}
+.diary-quick-heading h3 {font-size:1rem}
+.diary-quick-heading span,.diary-quick-row small {color:var(--text-muted);font-size:.8rem}
+.diary-quick-tabs {display:flex;gap:20px;border-bottom:1px solid var(--border);margin-top:12px}
+.diary-quick-tabs button {background:none;border:0;border-bottom:2px solid transparent;color:var(--text-muted);padding:10px 2px;font:inherit;font-weight:600;cursor:pointer}
+.diary-quick-tabs button.is-active {color:var(--ink);border-bottom-color:var(--green-600)}
+.diary-quick-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.diary-quick-row>div:first-child {min-width:0}
+.diary-quick-row strong,.diary-quick-row small {display:block;overflow-wrap:anywhere}
+.diary-quick-row small {margin-top:4px}
+.diary-quick-actions {display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.diary-quick-actions .btn {min-height:38px;padding:8px 12px}
+.diary-quick-empty {margin:16px 0 0}
+@media(max-width:480px){.diary-quick-row {align-items:flex-start;flex-direction:column}.diary-quick-actions {justify-content:flex-start}.nutrition-add-food {padding-left:12px;padding-right:12px}}
