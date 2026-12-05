@@ -2,6 +2,23 @@ export const MAX_EXTRAS_PER_SESSION=4, MAX_EXTRAS_PER_WEEK=8;
 export function dayKey(date=new Date()) {return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 export function addDays(day,n){const d=new Date(`${day}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 export function weekStart(day=dayKey()){const dow=new Date(`${day}T12:00:00Z`).getUTCDay();return addDays(day,-((dow+6)%7));}
+// A day with no completed log is only an observation, not proof that a user
+// rested or skipped a workout. Never persist these inferred labels as records.
+export function calendarWeekDays({week,today=dayKey(),trainingDates=[],restDates=[],pendingDates=[],programmeStart=null,verified=true}){
+  const completed=new Set(trainingDates),rest=new Set(restDates),pending=new Set(pendingDates);
+  return Array.from({length:7},(_,i)=>{
+    const date=addDays(week,i);
+    let status;
+    if(completed.has(date))status='workout';
+    else if(pending.has(date))status='in_progress';
+    else if(rest.has(date))status='planned_rest';
+    else if(programmeStart&&date<programmeStart)status='not_started';
+    else if(date>today)status='upcoming';
+    else if(date===today)status='today';
+    else status=verified?'rest_or_missed':'unknown';
+    return {date,status};
+  });
+}
 export const exerciseIdentity=e=>e.exercise_id||`name:${String(e.name||e.exercise_name||'').trim().toLowerCase()}`;
 export function performedExercises(sessions){return new Set(sessions.flatMap(s=>(s.sets||[]).map(exerciseIdentity)));}
 export function performedSlots(sessions){return new Set(sessions.flatMap(s=>(s.sets||[]).map(e=>e.programme_exercise_id).filter(Boolean)));}

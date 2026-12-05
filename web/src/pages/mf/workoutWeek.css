@@ -70,6 +70,13 @@
 .training-page .workout-rest-row strong { font-size: .88rem; }
 .training-page .workout-rest-row small { margin-top: 3px; font-size: .75rem; }
 .training-page .workout-rest-card > .btn { margin-top: 16px; }
+.workout-rest-options { margin-top: 20px; }
+.workout-rest-options summary { display: inline-block; color: var(--green-600); font-size: .85rem; font-weight: 700; cursor: pointer; }
+.workout-rest-options > .btn { margin-top: 12px; }
+.workout-rest-options summary:focus-visible { outline: 2px solid var(--green-600); outline-offset: 4px; }
+.workout-rest-planner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.workout-rest-planner label { font-size: .82rem; color: var(--text-muted); }
+.workout-rest-planner select { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
 .training-page > .morning-drills .morning-drill { padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
 .training-page > .morning-drills .morning-drill:last-child { border-bottom: 0; }
 .training-page > .morning-drills h2 { font-size: 1.25rem; letter-spacing: -.035em; }

@@ -4,11 +4,13 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import SetEditDialog from '../../components/ui/SetEditDialog.jsx';
+import PastWorkoutDialog from '../../components/ui/PastWorkoutDialog.jsx';
+import {manualWorkoutName,MANUAL_WORKOUT_PREFIX} from '../../lib/manualWorkout.js';
 
 const fmtFull = (d) => new Date(d).toLocaleString([], {
   weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
@@ -18,16 +20,18 @@ const clock = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0
 // Saved sessions: corrections update the actual set and derived totals.
 export function HistoryDetail() {
   const { logId } = useParams();
+  const navigate=useNavigate();
   const { profile } = useAuth();
   const [log, setLog] = useState(undefined);
   const [error, setError] = useState('');
   const [editing,setEditing]=useState(null);
+  const [editingManual,setEditingManual]=useState(false),[removing,setRemoving]=useState(false);
 
   useEffect(() => {
     if (!profile?.id || !logId) return;
     (async () => {
       const l = await supabase.from('workout_logs')
-        .select('id,created_at,completed_at,cancelled_at,excluded_exercises,duration_sec,note,programme_days(label,name)')
+        .select('id,log_date,created_at,completed_at,cancelled_at,excluded_exercises,duration_sec,note,programme_days(label,name)')
         .eq('id', logId).eq('client_id', profile.id).single();
       const s = await supabase.from('logged_sets')
         .select('*').eq('log_id', logId).order('created_at');
@@ -45,18 +49,17 @@ export function HistoryDetail() {
     if (g) g.rows.push(s); else groups.push({ name: s.exercise_name, rows: [s] });
   }
   const hard = log.sets.filter((s) => s.completed !== false && s.set_type !== 'warmup');
+  const manualName=manualWorkoutName(log.note);
   const volume = hard.reduce((a, s) =>
     a + ((Number(s.weight) || 0) * (Number(s.reps) || 0)) +
         ((Number(s.weight_left) || 0) * (Number(s.reps_left) || 0)), 0);
 
   return (
-    <TabShell active="workout" title={log.programme_days?.name || (log.note === 'freeform' ? 'Freestyle workout' : 'Session')}>
+    <TabShell active="workout" title={manualName||log.programme_days?.name || (log.note === 'freeform' ? 'Freestyle workout' : 'Session')}>
       {log.cancelled_at && <p className="inline-error" role="status">This workout was cancelled. Its retained sets do not count toward your stats or defaults.</p>}
       <div className="mf-card" style={{ marginBottom: 12 }}>
-        <h4>{fmtFull(log.completed_at || log.created_at)}</h4>
-        <div className="prev-row"><b>{hard.length}</b><span>hard sets</span></div>
-        <div className="prev-row"><b>{Math.round(volume).toLocaleString()} kg</b><span>total volume</span></div>
-        <div className="prev-row"><b>{clock(log.duration_sec)}</b><span>duration</span></div>
+        <h4>{manualName?new Date(`${log.log_date}T12:00:00`).toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):fmtFull(log.completed_at || log.created_at)}</h4>
+        {manualName?<><p className="subtle">Added afterwards. Sets, weights and duration were not recorded.</p><div className="launch-actions"><button type="button" className="btn btn-secondary" onClick={()=>setEditingManual(true)}>Edit workout</button><button type="button" className="btn btn-ghost" disabled={removing} onClick={async()=>{if(!window.confirm('Remove this past workout from your history?'))return;setRemoving(true);setError('');try{const {error}=await supabase.rpc('delete_manual_past_workout',{p_id:logId});if(error)throw error;navigate('/workout/history');}catch(e){setError(e.message||'Could not remove this workout.');}finally{setRemoving(false);}}}>Remove</button></div>{error&&<p className="inline-error" role="alert">{error}</p>}</>:<><div className="prev-row"><b>{hard.length}</b><span>hard sets</span></div><div className="prev-row"><b>{Math.round(volume).toLocaleString()} kg</b><span>total volume</span></div><div className="prev-row"><b>{clock(log.duration_sec)}</b><span>duration</span></div></>}
       </div>
 
       {groups.map((g) => (
@@ -77,6 +80,7 @@ export function HistoryDetail() {
       ))}
 
       <SetEditDialog row={editing} onClose={()=>setEditing(null)} onSaved={row=>setLog(log=>({...log,sets:log.sets.map(s=>s.id===row.id?row:s)}))}/>
+      {editingManual&&<PastWorkoutDialog day={log.log_date} initialTitle={manualName} recordId={log.id} onClose={()=>setEditingManual(false)} onSaved={(_id,title)=>{setLog(value=>({...value,note:MANUAL_WORKOUT_PREFIX+title}));setEditingManual(false);}}/>}
       <Link className="btn btn-secondary btn-block" to="/workout/history" style={{ marginTop: 4 }}>All sessions</Link>
     </TabShell>
   );

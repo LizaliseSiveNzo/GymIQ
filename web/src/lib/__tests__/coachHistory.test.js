@@ -47,6 +47,11 @@ describe('Account-scoped personal coach history',()=>{
   const secret='private-fixture-only';const h=build({goal:{settings:{email:secret,age:secret,sex:secret,height_cm:secret}},records:records({sessions:[session('new',undefined,{note:secret,user_id:secret})],weights:[{metric_date:day,weight_kg:80,note:secret,body_fat_pct:secret}],food:[{log_day:day,kcal:-50,meal_snapshot:{note:secret}}]}),progress:[row('one','new',{client_id:secret,note:secret})]});
   expect(JSON.stringify(h)).not.toContain(secret);
  });
+ it('does not invent readiness or working sets for a manually recorded activity',()=>{
+  const h=build({records:records({sessions:[session('manual',undefined,{note:'GYMIQ_MANUAL_ACTIVITY:Workout',duration_sec:null})]}),progress:[]});
+  expect(h.training.sessions[0]).toMatchObject({readiness:null,duration_minutes:null,working_sets:0,manually_recorded:true});
+  expect(h.training.finished_sessions_loaded_history).toBe(1);
+ });
  it('includes the three-month baseline while separating recent muscle volume',()=>{
   const h=build({records:records({sessions:[session('new'),session('aug','2026-08-06T10:00:00Z')],muscles:[{id:'quads',name:'Quads'},{id:'glutes',name:'Glutes'}]}),progress:[row('new'),row('aug','aug',{completed_at:'2026-08-06T10:00:00Z',weight:30})],catalogue:[{id:'squat',primary_muscle_id:'quads',secondary_muscle_fraction:{glutes:.5}}]});
   expect(h.training.finished_sessions_loaded_history).toBe(2);expect(h.training.finished_sessions_loaded_28d).toBe(1);

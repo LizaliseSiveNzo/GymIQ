@@ -1,6 +1,6 @@
 import {supabase,storedSession} from './supabaseClient.js';
 import {readView,saveView,offlineWeek} from './deviceCache.js';
-export {weekStart,dayKey,addDays,exerciseIdentity,dayProgress,findWorkoutExerciseSet} from '../../../supabase/functions/_shared/workoutWeek.js';
+export {weekStart,dayKey,addDays,calendarWeekDays,exerciseIdentity,dayProgress,findWorkoutExerciseSet} from '../../../supabase/functions/_shared/workoutWeek.js';
 export function workoutDayTitle(day){
  const name=String(day?.name||'').trim(),label=String(day?.label||'').trim();
  if(!label)return name;

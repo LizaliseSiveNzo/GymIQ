@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import {manualWorkoutName} from '../../lib/manualWorkout.js';
 
 const fmt = (d) => new Date(d).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 const clock = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '—');
@@ -76,9 +77,9 @@ export function HistoryList() {
                 flex: '0 0 auto',
               }}>🏋️</span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <b style={{ fontSize: 14 }}>{l.programme_days?.name || (l.note === 'freeform' ? 'Freestyle workout' : 'Session')}</b>
+                <b style={{ fontSize: 14 }}>{manualWorkoutName(l.note)||l.programme_days?.name || (l.note === 'freeform' ? 'Freestyle workout' : 'Session')}</b>
                 <div className="subtle" style={{ fontSize: 12.5 }}>
-                  {fmt(l.created_at)} · {hard.length} sets · {Math.round(vol).toLocaleString()} kg · {clock(l.duration_sec)}
+                  {manualWorkoutName(l.note)?`${fmt(l.created_at)} · Added afterwards`:<>{fmt(l.created_at)} · {hard.length} sets · {Math.round(vol).toLocaleString()} kg · {clock(l.duration_sec)}</>}
                 </div>
               </span>
               <span style={{ color: 'var(--text-subtle)', fontSize: 18 }}>›</span>

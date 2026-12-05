@@ -20,7 +20,7 @@ export async function loadCoachHistory(db,{userId,day,offset}){
  const from=addDays(day,-92),foodFrom=addDays(day,-6),since=`${addDays(from,-1)}T00:00:00Z`;
  const periodEnds=[day,...[0,1,2].map(n=>{const d=new Date(`${day.slice(0,7)}-01T12:00:00Z`);d.setUTCMonth(d.getUTCMonth()-n);d.setUTCDate(0);return d.toISOString().slice(0,10);})];
  const queries={
-  sessions:()=>db.from('workout_logs').select('id,completed_at,duration_sec,coach_readiness,cancelled_at,excluded_exercises').eq('client_id',userId).not('completed_at','is',null).is('cancelled_at',null).gte('completed_at',since).lte('completed_at',new Date().toISOString()).order('completed_at',{ascending:false}).limit(201),
+  sessions:()=>db.from('workout_logs').select('id,completed_at,duration_sec,coach_readiness,cancelled_at,excluded_exercises,note').eq('client_id',userId).not('completed_at','is',null).is('cancelled_at',null).gte('completed_at',since).lte('completed_at',new Date().toISOString()).order('completed_at',{ascending:false}).limit(201),
   food:()=>db.from('calorie_transactions').select('log_day,occurred_at,meal_slot,label,kcal,meal_snapshot').eq('user_id',userId).eq('kind','food').gte('occurred_at',`${addDays(foodFrom,-1)}T00:00:00Z`).lte('occurred_at',`${addDays(day,2)}T00:00:00Z`).order('occurred_at',{ascending:false}).limit(41),
   weights:()=>db.from('body_metrics').select('metric_date,weight_kg').eq('client_id',userId).gte('metric_date',from).lte('metric_date',day).order('metric_date',{ascending:false}).limit(60),
   targets:()=>db.from('exercise_targets').select('exercise_id,exercise_name,weight,reps').eq('user_id',userId).order('updated_at',{ascending:false}).limit(40),
@@ -51,7 +51,9 @@ export function buildCoachHistory({day,offset,records={},progress=[],goal=null,p
   if(!session||!inRange(localDay(s.completed_at))||s.completed!==true||s.set_type==='warmup'||s.cancelled_at||s.excluded||list(session.excluded_exercises).includes(key)||seen.has(s.id))return false;
   seen.add(s.id);return number(s.reps)>0||number(s.reps_left)>0;
  });
- const exercisedSessions=sessions.filter(s=>rows.some(r=>r.log_id===s.id));
+ // A user-confirmed retrospective activity counts as a workout, but contains
+ // no invented exercise records, readiness or working sets.
+ const exercisedSessions=sessions.filter(s=>String(s.note||'').startsWith('GYMIQ_MANUAL_ACTIVITY:')||rows.some(r=>r.log_id===s.id));
  const trainingWeeks=new Map();for(const session of exercisedSessions){const week=weekStart(localDay(session.completed_at));trainingWeeks.set(week,(trainingWeeks.get(week)||0)+1);}
  const groups=new Map(),muscles={},historicalMuscles={},supporting={};
  for(const row of rows){
@@ -81,7 +83,7 @@ export function buildCoachHistory({day,offset,records={},progress=[],goal=null,p
   coverage:{from,through:day,unavailable_sections:unavailable,training_sample_may_be_truncated:list(progress).length>=2000||list(records.sessions).length>200,food_entry_details_may_be_truncated:list(records.food).length>40,food_day_totals_separate_from_detail_sample:true,only_synced_records:true,detailed_set_examples_are_selected_summaries:true,session_detail_limit:15,exercise_summaries_may_be_truncated:groups.size>40},
   training:{finished_sessions_loaded_history:records.sessions===null?null:exercisedSessions.length,finished_sessions_loaded_28d:records.sessions===null?null:exercisedSessions.filter(s=>localDay(s.completed_at)>=recentFrom).length,finished_sessions_loaded_last7:records.sessions===null?null:exercisedSessions.filter(s=>localDay(s.completed_at)>=last7).length,finished_sessions_loaded_previous7:records.sessions===null?null:exercisedSessions.filter(s=>localDay(s.completed_at)>=prior7&&localDay(s.completed_at)<last7).length,working_sets_loaded_history:records.sessions===null?null:rows.length,working_sets_loaded_28d:records.sessions===null?null:rows.filter(s=>localDay(s.completed_at)>=recentFrom).length,primary_muscle_working_sets:muscles,primary_muscle_sets_window_from:recentFrom,primary_muscle_working_sets_history:historicalMuscles,weighted_supporting_sets_28d:supporting,exercises,
    weekly_sessions:[...trainingWeeks].sort(([a],[b])=>a.localeCompare(b)).map(([week,count])=>({week,finished_sessions:count,week_completed:addDays(week,6)<day})),
-   sessions:sessions.slice(0,15).map(s=>({day:localDay(s.completed_at),duration_minutes:number(s.duration_sec)>0&&number(s.duration_sec)<=10800?round(s.duration_sec/60):null,readiness:['ready','tired','sore'].includes(s.coach_readiness)?s.coach_readiness:null,working_sets:rows.filter(r=>r.log_id===s.id).length})),
+   sessions:sessions.slice(0,15).map(s=>({day:localDay(s.completed_at),duration_minutes:number(s.duration_sec)>0&&number(s.duration_sec)<=10800?round(s.duration_sec/60):null,readiness:!String(s.note||'').startsWith('GYMIQ_MANUAL_ACTIVITY:')&&['ready','tired','sore'].includes(s.coach_readiness)?s.coach_readiness:null,working_sets:rows.filter(r=>r.log_id===s.id).length,manually_recorded:String(s.note||'').startsWith('GYMIQ_MANUAL_ACTIVITY:')})),
    rest_days:list(records.rest).map(r=>r.rest_date).filter(inRange),
    saved_targets_are_not_performed:list(records.targets).slice(0,40).map(r=>({exercise:text(r.exercise_name),kg:number(r.weight),reps:number(r.reps)})),
    recent_effort:list(records.feedback).filter(f=>validSessions.has(f.log_id)&&['easy','right','hard'].includes(f.effort)&&rows.some(r=>r.log_id===f.log_id&&(f.exercise_id?r.exercise_id===f.exercise_id:text(r.exercise_name).toLowerCase()===text(f.exercise_name).toLowerCase()))).slice(0,30).map(f=>({exercise:text(f.exercise_name),effort:f.effort,day:localDay(validSessions.get(f.log_id).completed_at)}))},

@@ -1,9 +1,20 @@
 import {describe,it,expect} from 'vitest';
-import {weekStart,addDays,makeUpExercises,dayProgress,daysForWeek,exercisesForWeek,findWorkoutExerciseSet,MAX_EXTRAS_PER_SESSION,MAX_EXTRAS_PER_WEEK} from '../../../../supabase/functions/_shared/workoutWeek.js';
+import {weekStart,addDays,calendarWeekDays,makeUpExercises,dayProgress,daysForWeek,exercisesForWeek,findWorkoutExerciseSet,MAX_EXTRAS_PER_SESSION,MAX_EXTRAS_PER_WEEK} from '../../../../supabase/functions/_shared/workoutWeek.js';
 const days=Array.from({length:5},(_,i)=>({id:`day${i}`,name:`Day ${i}`}));
 const exercises=days.flatMap(d=>Array.from({length:6},(_,i)=>({id:`${d.id}-pe${i}`,day_id:d.id,exercise_id:`${d.id}-ex${i}`,name:`${d.id} Exercise ${i}`,target_sets:4,target_rir:1})));
 const session=(day,items)=>({day_id:day,sets:items.map(e=>({exercise_id:e.exercise_id,name:e.name}))});
 describe('calendar workout weeks and bounded make-ups',()=>{
+ it('infers only elapsed unlogged days without changing planned rest or completed workouts',()=>{
+  const rows=calendarWeekDays({week:'2026-12-07',today:'2026-12-11',programmeStart:'2026-12-08',trainingDates:new Set(['2026-12-09','2026-12-10']),restDates:['2026-12-10','2026-12-13']});
+  expect(rows.map(x=>x.status)).toEqual(['not_started','rest_or_missed','workout','workout','today','upcoming','planned_rest']);
+ });
+ it('does not call an unfinished session or a stale offline day rest',()=>{
+  const rows=calendarWeekDays({week:'2026-12-07',today:'2026-12-11',trainingDates:['2026-12-07'],pendingDates:['2026-12-08'],restDates:['2026-12-09'],verified:false});
+  expect(rows.map(x=>x.status)).toEqual(['workout','in_progress','planned_rest','unknown','today','upcoming','upcoming']);
+ });
+ it('marks every past day without a log as rest or missed even beyond the planned rest target',()=>{
+  expect(calendarWeekDays({week:'2026-12-07',today:'2026-12-14'}).filter(x=>x.status==='rest_or_missed')).toHaveLength(7);
+ });
  it('counts a performed substitution against its original programme slot without carrying the original forward',()=>{const original=exercises[0],sessions=[{day_id:original.day_id,sets:[{exercise_id:'replacement',name:'Replacement',programme_exercise_id:original.id}]}];expect(dayProgress(days[0],[original],sessions,true).performed).toEqual([original.id]);expect(makeUpExercises(days,exercises,sessions,[],[],'2026-10-19').some(e=>e.source_exercise_id===original.id)).toBe(false);});
  it('starts Monday and handles year boundaries without local time drift',()=>{expect(weekStart('2026-11-01')).toBe('2026-10-26');expect(weekStart('2026-11-02')).toBe('2026-11-02');expect(weekStart('2027-01-01')).toBe('2026-12-28');expect(addDays('2026-12-28',7)).toBe('2027-01-04');});
  it('uses distinct weekly records so completed workouts reset naturally',()=>{const list=exercises.filter(e=>e.day_id===days[0].id);expect(dayProgress(days[0],list,[session(days[0].id,list)]).status).toBe('complete');expect(dayProgress(days[0],list,[]).status).toBe('planned');expect(dayProgress(days[0],list,[],true).status).toBe('missed');});
