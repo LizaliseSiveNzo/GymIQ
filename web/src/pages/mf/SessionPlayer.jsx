@@ -400,14 +400,14 @@ export default function SessionPlayer() {
     if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(row._queued){setErrText('Sync this set before editing it.');return;}
     if(pendingSets.current.size){setErrText('Wait for your set to finish saving first.');return;}
-    pauseSession();setEditingSet(row);
+    setEditingSet(row);
   }
 
   function requestDiscard(action) {
     if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(queuedSets.length){setErrText('Sync or review the queued sets before removing an exercise or cancelling this workout.');return;}
     if (pendingSets.current.size) { setErrText('Wait for your set to finish saving, then try again.'); return; }
-    pauseSession(); setDiscardError(''); setDiscard(action);
+    setDiscardError(''); setDiscard(action);
   }
   async function confirmDiscard() {
     if (!discard || discardBusy || pendingSets.current.size) return;
@@ -417,8 +417,8 @@ export default function SessionPlayer() {
         ? await supabase.rpc('cancel_workout',{p_log:logIdRef.current,p_restore:false})
         : await supabase.rpc('set_workout_exercise_excluded',{p_log:logIdRef.current,p_key:discard.key,p_excluded:true});
       if(error)throw error;
-      timer.changeRest(0); setRestComplete(false); bellRef.current.stop();
       if(discard.type==='workout') {
+        timer.changeRest(0); setRestComplete(false); bellRef.current.stop();
         timer.complete();forgetWorkout(profile.id,logIdRef.current);
         try {localStorage.removeItem(`gymiq_session_${profile.id}_${logIdRef.current}`);}catch{/* retained on server */}
         navigate('/workout',{replace:true});
@@ -628,7 +628,7 @@ export default function SessionPlayer() {
         return (
           <div className="mf-card" style={{ marginBottom: 96 }}>
             <div style={{ minWidth: 0, marginBottom: 10 }}>
-              <div className="session-exercise-heading"><b style={{ fontSize: 18 }}>{item.name}</b>{item.optional&&<span className="badge badge-neutral">Optional make-up · up to 2 sets</span>}<button type="button" className="btn btn-ghost" onClick={()=>{pauseSession();setTargetExercise({exerciseId:item.exerciseId,name:item.name,weight:previous?.weight,reps:previous?.reps});}}>Set target</button><button type="button" className="btn btn-ghost" disabled={discardBusy||swapBusy||committed.length>0} onClick={()=>{pauseSession();setSwapItem(item);}}>Swap exercise</button><button type="button" className="btn btn-ghost" disabled={discardBusy} onClick={()=>requestDiscard({type:'exercise',key:item.key,name:item.name})}>Remove exercise</button></div>
+              <div className="session-exercise-heading"><b style={{ fontSize: 18 }}>{item.name}</b>{item.optional&&<span className="badge badge-neutral">Optional make-up · up to 2 sets</span>}<button type="button" className="btn btn-ghost" onClick={()=>setTargetExercise({exerciseId:item.exerciseId,name:item.name,weight:previous?.weight,reps:previous?.reps})}>Set target</button><button type="button" className="btn btn-ghost" disabled={discardBusy||swapBusy||committed.length>0} onClick={()=>setSwapItem(item)}>Swap exercise</button><button type="button" className="btn btn-ghost" disabled={discardBusy} onClick={()=>requestDiscard({type:'exercise',key:item.key,name:item.name})}>Remove exercise</button></div>
               <div className="subtle" style={{ fontSize: 13, marginTop: 2 }}>
                 {workingDone(item)}/{totalRows} sets saved
               </div>
@@ -702,7 +702,7 @@ export default function SessionPlayer() {
       {/* sticky complete/finish */}
       {plan.length > 0 && (
         <div className="workout-sticky-action">
-          <button className="btn btn-primary btn-lg btn-block" disabled={summary.sets === 0 || discardBusy} onClick={() => { pauseSession(); setShowFinish(true); }}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={summary.sets === 0 || discardBusy} onClick={() => setShowFinish(true)}>
             {allMet ? 'Complete workout' : 'Finish workout'}
           </button>
         </div>
