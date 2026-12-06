@@ -8,6 +8,7 @@ import {speechRecognitionClass,startCoachDictation,coachVoices,chooseCoachVoice}
 import {createCoachAudio} from '../../lib/coachAudio.js';
 import {readView,saveView} from '../../lib/deviceCache.js';
 import {getAiConsent,setAiConsent} from '../../lib/aiConsent.js';
+import {coachAccessAfterFailure} from '../../lib/coachAccess.js';
 import {reportClientIssue} from '../../lib/clientIssues.js';
 import GeminiLiveCoach from '../../components/ui/GeminiLiveCoach.jsx';
 import CoachCheckIn from '../../components/ui/CoachCheckIn.jsx';
@@ -16,7 +17,7 @@ import './personalCoach.css';
 
 async function invoke(body){
  const {data,error}=await supabase.functions.invoke('gymiq-coach',{body});
- if(error){let message;try{message=(await error.context.json()).error;}catch{/* network error */}throw Error(message||'Could not reach your coach. Please try again.');}
+ if(error){let message;try{message=(await error.context.json()).error;}catch{/* network error */}const failure=Error(message||'Could not reach your coach. Please try again.');failure.status=error.context?.status;throw failure;}
  return data;
 }
 function MealPreview({meal,showName=true}){
@@ -38,6 +39,7 @@ export default function PersonalCoach(){
  const {profile}=useAuth();
  const location=useLocation();
  const [access,setAccess]=useState(null);
+ const [accessAttempt,setAccessAttempt]=useState(0);
  const [turns,setTurns]=useState([]),[proposals,setProposals]=useState([]),[message,setMessage]=useState('');
  const [listening,setListening]=useState(false),[readingId,setReadingId]=useState(null);
  const [aiSharing,setAiSharing]=useState(getAiConsent);
@@ -74,11 +76,15 @@ export default function PersonalCoach(){
   const cachedAccess=readView(profile.id,'coach-access'),cachedTurns=readView(profile.id,'coach-turns');
   if(cachedAccess?.data)setAccess(cachedAccess.data);
   if(cachedTurns?.data){setTurns(cachedTurns.data.turns||[]);setProposals(cachedTurns.data.proposals||[]);}
-  invoke({action:'status'}).then(async result=>{if(mounted){setAccess(result);saveView(profile.id,'coach-access',result);await refresh();}}).catch(e=>{if(mounted){setAccess({enabled:false});setError(e.message);}});
+  invoke({action:'status'}).then(result=>{
+   if(!mounted)return;
+   setAccess(result);saveView(profile.id,'coach-access',result);setError('');
+   void refresh().catch(()=>{if(mounted)setError('Could not load your coach history. You can still send a message; please retry when connected.');});
+  }).catch(e=>{if(mounted){setAccess(previous=>coachAccessAfterFailure(previous,e.status));setError(e.message);}});
   return()=>{mounted=false;};
  // The signed-in profile is the boundary for all coach data.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[profile.id]);
+ },[profile.id,accessAttempt]);
  useEffect(()=>{
   const stop=()=>{voice.current?.abort();voice.current=null;setListening(false);};
   const hidden=()=>{if(document.hidden){stop();stopReading();}};document.addEventListener('visibilitychange',hidden);
@@ -139,7 +145,7 @@ export default function PersonalCoach(){
  function fillPrompt(text){setMessage(text);request.current=null;document.getElementById('coach-message')?.focus();}
 
  return <TabShell title="AI coach" showKicker={false} showCoachFab={false} headerAction={<button type="button" className="coach-settings-btn" onClick={()=>setSettingsOpen(true)} aria-label="Coach settings">{gearIcon}</button>}><div className="coach-page">
-  {!access?<p role="status">Opening your coach…</p>:!access.enabled?<p className="mf-card">Your personal coach isn’t available for this account.</p>:<>
+  {!access?<p role="status">Opening your coach…</p>:!access.enabled?<div className="mf-card" role="alert"><p>{access.unavailable?'Could not check coach access. Please check your connection and try again.':'Your personal coach isn’t available for this account.'}</p><button type="button" className="btn btn-secondary" onClick={()=>{setAccess(null);setAccessAttempt(n=>n+1);}}>Try again</button></div>:<>
    {premium&&<CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'} onTalk={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext({kind:'checkin'});setVoiceOpen(true);}}/>}
    {readingId&&<button type="button" className="btn btn-secondary coach-stop" onClick={stopReading}>■ Stop reading</button>}
    <div className="coach-workspace">
