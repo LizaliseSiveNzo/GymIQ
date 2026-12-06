@@ -20,6 +20,22 @@ export async function callDeepSeek(key, payload, fetcher = fetch) {
   if (!response.ok) {
     // Status only: never log provider bodies, user prompts or credentials.
     console.error('deepseek-request: HTTP', response.status);
+    if (response.status===400) {
+      try {
+        const body=await response.json();
+        const detail=String(body?.error?.message||'').toLowerCase();
+        const category=/context.{0,20}(length|window)|too (many|long)|maximum context/.test(detail)?'context_length'
+          : /tool.{0,30}(call|schema|param|function)|function.{0,20}(schema|param)/.test(detail)?'tools'
+          : /message.{0,30}(role|content|sequence|format)|role.{0,20}message/.test(detail)?'messages'
+          : /model/.test(detail)?'model'
+          : /parameter|invalid.*(field|argument)/.test(detail)?'parameters':'other';
+        console.error('deepseek-request: invalid',category);
+        if(category==='tools') {
+          const flags=['draft_meal_plan','draft_meal','draft_workout','log_food','schema','parameters','required','properties','items','enum','depth','length','maximum','limit','name','description','type','strict','null','invalid'].filter(flag=>detail.includes(flag));
+          console.error('deepseek-request: tool diagnostic',flags.join(',')||'unclassified');
+        }
+      } catch { console.error('deepseek-request: invalid unknown'); }
+    }
     const message=response.status===401||response.status===403 ? 'DeepSeek authentication failed. Please contact support.'
       : response.status===402 ? 'DeepSeek balance is empty. Add credit in your DeepSeek account.'
       : response.status===429 ? 'DeepSeek is busy. Try again shortly.'
