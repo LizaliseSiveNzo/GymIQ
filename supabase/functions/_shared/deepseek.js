@@ -1,17 +1,32 @@
 export const DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 export function deepseekPayload(messages, options = {}) {
   const model = options.model || 'deepseek-flash';
-  if (!DEEPSEEK_MODELS.includes(model)) throw Error('Unsupported DeepSeek model.');
+  if (!DEEPSEEK_MODELS.includes(model)) throw Error('DeepSeek model configuration is invalid. Please contact support.');
   return {model, messages, thinking:{type:'disabled'}, stream:false,
     max_tokens:options.maxTokens || 768,
     ...(options.tools ? {tools:options.tools} : {response_format:{type:'json_object'}})};
 }
 export async function callDeepSeek(key, payload, fetcher = fetch) {
-  const response = await fetcher('https://api.deepseek.com/chat/completions', {
-    method:'POST', headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-    body:JSON.stringify(payload), signal:AbortSignal.timeout(45000),
-  });
-  if (!response.ok) throw Error(response.status === 402 ? 'DeepSeek balance is empty. Add credit in your DeepSeek account.' : response.status === 429 ? 'DeepSeek is busy. Try again shortly.' : 'DeepSeek is temporarily unavailable.');
+  let response;
+  try {
+    response = await fetcher('https://api.deepseek.com/chat/completions', {
+      method:'POST', headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
+      body:JSON.stringify(payload), signal:AbortSignal.timeout(45000),
+    });
+  } catch {
+    console.error('deepseek-request: network or timeout');
+    throw Error('DeepSeek could not be reached. Please try again.');
+  }
+  if (!response.ok) {
+    // Status only: never log provider bodies, user prompts or credentials.
+    console.error('deepseek-request: HTTP', response.status);
+    const message=response.status===401||response.status===403 ? 'DeepSeek authentication failed. Please contact support.'
+      : response.status===402 ? 'DeepSeek balance is empty. Add credit in your DeepSeek account.'
+      : response.status===429 ? 'DeepSeek is busy. Try again shortly.'
+      : response.status===400||response.status===404||response.status===422 ? 'DeepSeek rejected the request. Please contact support.'
+      : 'DeepSeek is temporarily unavailable.';
+    throw Error(message);
+  }
   const data = await response.json();
   const choice = data.choices?.[0];
   if (!choice || !['stop','tool_calls'].includes(choice.finish_reason)) throw Error('DeepSeek could not finish this response. Try a shorter request.');

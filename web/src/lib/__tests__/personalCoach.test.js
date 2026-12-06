@@ -74,6 +74,17 @@ describe('DeepSeek provider contract',()=>{
   await expect(callDeepSeek('test-key',deepseekPayload([]),fetcher)).rejects.toThrow(/balance/);
   expect(fetcher.mock.calls[0][0]).toBe('https://api.deepseek.com/chat/completions');
  });
+ it('distinguishes provider authentication, request and network failures without exposing details',async()=>{
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try {
+   for(const [status,expected] of [[401,/authentication/],[403,/authentication/],[400,/rejected/],[404,/rejected/],[429,/busy/],[503,/temporarily unavailable/]]){
+    await expect(callDeepSeek('secret',{},async()=>({ok:false,status}))).rejects.toThrow(expected);
+   }
+   await expect(callDeepSeek('secret',{},async()=>{throw Error('sensitive upstream details')})).rejects.toThrow(/could not be reached/);
+   expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+   expect(JSON.stringify(log.mock.calls)).not.toContain('sensitive upstream details');
+  } finally {log.mockRestore();}
+ });
  it('rejects truncated model output',async()=>{await expect(callDeepSeek('test',{},async()=>({ok:true,json:async()=>({choices:[{finish_reason:'length',message:{content:'partial'}}]})}))).rejects.toThrow(/finish/);});
 });
 describe('Voice input',()=>{
