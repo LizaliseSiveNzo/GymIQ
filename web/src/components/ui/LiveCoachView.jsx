@@ -22,7 +22,7 @@ function MovementTracking({cameraAvailable,cameraEnabled,exercise='',view={statu
 
 // Non-modal companion for active sessions. Only the bubble, preview and open
 // controls receive pointer events; the workout remains usable underneath.
-export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,onPoseExercise,initiallyOpen=false}){
+export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,onPoseExercise,initiallyOpen=false}){
  const [open,setOpen]=useState(initiallyOpen),[position,setPosition]=useState(null),[dismissed,setDismissed]=useState([]);
  const bubble=useRef(null),drag=useRef(null),suppressClick=useRef(false),panel=useRef(null);
  const visible=cards.filter(card=>!dismissed.includes(card.key));
@@ -58,7 +58,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
    <button type="button" className="floating-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||cameraSwitching} onClick={onSwitchCamera}><Icon name="flip"/></button>
   </div>
   {open&&<div ref={panel} id="floating-live-controls" className="floating-live-panel">
-   <div className="floating-live-heading"><div><strong>Coach Live</strong><small>{stateLabel}{status==='live'?` · ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left`:''}</small></div><button type="button" className="floating-live-collapse" aria-label="Minimise coach controls" onClick={()=>setOpen(false)}><Icon name="close"/></button></div>
+   <div className="floating-live-heading"><div><strong>Coach Live</strong><small>{stateLabel}{status==='live'?(unlimited?' · Unlimited Live time':` · ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left`):''}</small></div><button type="button" className="floating-live-collapse" aria-label="Minimise coach controls" onClick={()=>setOpen(false)}><Icon name="close"/></button></div>
    <p className="floating-live-drag-hint">Drag the coach to move it.</p>
    {error&&<p className="floating-live-error" role="alert">{error.message}</p>}
    <div className="floating-live-actions">
@@ -74,7 +74,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
  </section>;
 }
 
-export default function LiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,onPoseExercise}){
+export default function LiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,onPoseExercise}){
  const [captions,setCaptions]=useState(false),[transcriptOpen,setTranscriptOpen]=useState(false),[expanded,setExpanded]=useState(false),[corner,setCorner]=useState('top-left'),[cardIndex,setCardIndex]=useState(0),[dismissed,setDismissed]=useState([]);
  const drag=useRef(null),cardTouch=useRef(null),sheetTouch=useRef(null),camera=useRef(null),cardRef=useRef(null),lastCards=useRef(0),screen=useRef(null),sheet=useRef(null);
  const visible=cards.filter(card=>!dismissed.includes(card.key));
@@ -91,7 +91,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
  function swipeCardEnd(e){if(!cardTouch.current)return;const dx=e.changedTouches[0].clientX-cardTouch.current.x,dy=e.changedTouches[0].clientY-cardTouch.current.y,dismissible=cardTouch.current.dismissible;cardTouch.current=null;if(cardRef.current)cardRef.current.style.transform='';if(dismissible&&dy>65&&Math.abs(dy)>Math.abs(dx)){setDismissed(v=>[...v,active.key]);haptic();}else if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){setCardIndex(i=>Math.max(0,Math.min(visible.length-1,i+(dx<0?1:-1))));haptic();}}
  return <div ref={screen} className={`live-screen${closing?' is-closing':''}${expanded?' is-camera-expanded':''}${active?' has-card':''}`} role="dialog" aria-modal="true" aria-label="Live voice coach" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();if(transcriptOpen)setTranscriptOpen(false);else if(expanded)setExpanded(false);else onClose();}if(e.key==='Tab'){const container=transcriptOpen?sheet.current:screen.current;const targets=[...container.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!targets.length)return;const first=targets[0],last=targets[targets.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
   <div className="live-ambient" aria-hidden="true"/>
-  <div className="live-top"><div><span className="live-brand">GYMIQ <b>LIVE</b></span>{status==='live'&&<span className="live-time">{Math.floor(timeLeft/60)}:{String(timeLeft%60).padStart(2,'0')} left this month</span>}</div><button type="button" className="live-top-close" aria-label="End call" onClick={onClose}><Icon name="close"/></button></div>
+  <div className="live-top"><div><span className="live-brand">GYMIQ <b>LIVE</b></span>{status==='live'&&<span className="live-time">{unlimited?'Unlimited Live time':`${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left this month`}</span>}</div><button type="button" className="live-top-close" aria-label="End call" onClick={onClose}><Icon name="close"/></button></div>
   <div ref={camera} className={`live-self-view ${corner}${expanded?' is-expanded':''}${cameraAvailable&&cameraEnabled?' has-video':''}${cameraFacing==='user'?' is-front':''}`} onPointerDown={cameraDown} onPointerMove={cameraMove} onPointerUp={cameraUp} onPointerCancel={()=>{drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}}}>
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
    {(!cameraAvailable||!cameraEnabled)&&<div className="live-camera-placeholder"><Icon name="camera" off/><span>{cameraSwitching?'Switching camera…':!cameraEnabled?'Camera off':'Camera unavailable'}</span></div>}

@@ -80,6 +80,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const [activity, setActivity] = useState('listening');
   const [closing, setClosing] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [unlimited, setUnlimited] = useState(false);
   const [error, setError] = useState(null);
   const sessionRef = useRef(null);
   const playCtxRef = useRef(null);
@@ -212,7 +213,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     setStatus('live');
     if(data.lease){
       clearTimeout(limitTimer.current); clearInterval(tickRef.current);
-      const expiry=Date.parse(data.lease.expires_at), last=data.lease.remaining_seconds<=60;
+      const expiry=Date.parse(data.lease.expires_at), last=!data.lease.unlimited&&data.lease.remaining_seconds<=60;
+      setUnlimited(data.lease.unlimited===true);
       const totalEnds=Date.now()+data.lease.remaining_seconds*1000;
       const tick=()=>setTimeLeft(Math.max(0,Math.ceil((totalEnds-Date.now())/1000)));
       tick(); tickRef.current=setInterval(tick,1000);
@@ -518,7 +520,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
-  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} onPoseExercise={setPoseExercise}/>;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} onPoseExercise={setPoseExercise}/>;
 }
 
 

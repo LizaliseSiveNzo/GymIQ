@@ -6,6 +6,14 @@ import LiveCoachView, {FloatingLiveCoachView} from '../LiveCoachView.jsx';
 const props={status:'live',activity:'listening',cameraAvailable:false,cameraEnabled:false,micAvailable:true,muted:false,caption:'Private caption text',transcript:[{speaker:'user',text:'Private conversation'}],cards:[],error:null,timeLeft:70,videoRef:{current:null},presenceRef:{current:null},onMute:vi.fn(),onCamera:vi.fn(),onClose:vi.fn(),onApply:vi.fn()};
 
 describe('Live coach presentation',()=>{
+ it('shows the correct allowance for unlimited and standard accounts',()=>{
+  const owner=renderToStaticMarkup(createElement(LiveCoachView,{...props,unlimited:true}));
+  expect(owner).toContain('Unlimited Live time');expect(owner).not.toContain('left this month');
+  const member=renderToStaticMarkup(createElement(LiveCoachView,props));
+  expect(member).toContain('1:10 left this month');
+  const floating=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true,unlimited:true}));
+  expect(floating).toContain('Unlimited Live time');
+ });
  it('keeps captions and the transcript hidden until requested',()=>{
   const html=renderToStaticMarkup(createElement(LiveCoachView,props));
   expect(html).not.toContain('Private caption text');expect(html).not.toContain('Private conversation');
