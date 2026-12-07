@@ -52,6 +52,7 @@ function fromBase64(b64) {
 }
 
 function proposalLabel(p) {
+  if (p.kind === 'review_change'||p.kind==='session_change') return p.payload?.title || 'Change ready to review';
   if (p.kind === 'workout') return 'Workout ready to review';
   if (p.kind === 'meal_plan') return 'Daily meal plan ready';
   if (p.kind === 'log_food') return 'Meal ready to log';
@@ -59,6 +60,7 @@ function proposalLabel(p) {
 }
 function proposalSummary(p) {
   const d = p.payload || {};
+  if (p.kind === 'review_change'||p.kind==='session_change') return d.details || 'Review this change before confirming.';
   if (p.kind === 'workout') return [d.name || 'Programme',d.generated?.daysPerWeek!=null?`${d.generated.daysPerWeek} training days`:null,d.generated?.sessionMinutes!=null?`${d.generated.sessionMinutes} min/session`:null].filter(Boolean).join(' · ');
   if (p.kind === 'meal_plan') return [d.day||'Meal plan',d.target!=null?`~${Math.round(d.target)} kcal guide`:null,Array.isArray(d.meals)?`${d.meals.length} meals`:null].filter(Boolean).join(' · ');
   return [d.name||'Meal',d.kcal!=null?`${Math.round(d.kcal)} kcal`:null].filter(Boolean).join(' · ');
@@ -117,6 +119,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const pendingReplies = useRef(new Map());
   const liveCredentials = useRef(null);
   const localToolResults = useRef(new Map());
+  const sessionReviews = useRef(new Map());
+  const applying = useRef(new Set());
   const micLevel = useRef(0);
   const micLevelAt = useRef(0);
   const thinkingUntil = useRef(0);
@@ -130,7 +134,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   function endAll() {
     generation.current++;
     socketGeneration.current++;
-    reconnecting.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current.clear();localToolResults.current.clear();
+    reconnecting.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current.clear();localToolResults.current.clear();sessionReviews.current.clear();
     reconnectLoop.current?.stop();reconnectLoop.current=null;
     cameraGeneration.current++;
     cameraLastFrame.current=0;
@@ -185,7 +189,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   async function connectLive(current,handle) {
     let data=handle&&Date.parse(liveCredentials.current?.lease?.expires_at)>Date.now()+5000?liveCredentials.current:null,error=null;
-    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset(),workout_edit_version:1,privacy_consent:'live-audio-v1'} });data=result.data;error=result.error;}
+    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset(),workout_edit_version:1,privacy_consent:'live-audio-v1',review_version:1} });data=result.data;error=result.error;}
     if(current!==generation.current || !getAiConsent()) return false;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
@@ -195,7 +199,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     const workout=contextRef.current?.kind==='workout';
     const tools=toolsForLiveContext(data.tools||TOOLS,workout);
     const viewingDay=contextRef.current?.kind==='nutrition'&&/^\d{4}-\d{2}-\d{2}$/.test(contextRef.current?.day||'')?contextRef.current.day:null;
-    const appInstruction=workout?'\nThe user is in an active workout. These session-specific instructions take priority over general programme editing instructions. For questions or requested changes about this workout, first call get_current_workout. Use edit_session_workout to add, replace or change planned sets, reps or rest for one requested exercise in the current session only. Removing an exercise by voice is unavailable; direct the user to workout controls. Use exact session keys from get_current_workout and exact exercise IDs from the supplied library. Ask which exercise when ambiguous, and clarify whether reps refer to a target rather than a completed set. Never change completed set records, never change the rest of the programme, and never claim a change unless the tool reports updated. If the user wants a permanent programme change, explain that it can be done after finishing or cancelling this workout.':viewingDay?`\nThe user is viewing the Calorie Bank for ${viewingDay}. Food logging tools log today only. If the viewed day differs from today, clarify the intended day before logging and never claim you logged to another date.`:contextRef.current?.kind==='checkin'?'\nThe user opened you from their weekly check-in. Use the training and nutrition account tools to discuss recorded trends when asked.':'\nThe user may be viewing another area of GymIQ. Food logging tools log today unless the tool explicitly says otherwise.';
+    const appInstruction=workout?'\nThe user is in an active workout. These session-specific instructions take priority over general programme editing instructions. For questions or requested changes about this workout, first call get_current_workout. Use edit_session_workout to add, replace or change planned sets, reps or rest for one requested exercise in the current session only. Removing an exercise by voice is unavailable; direct the user to workout controls. Use exact session keys from get_current_workout and exact exercise IDs from the supplied library. Ask which exercise when ambiguous, and clarify whether reps refer to a target rather than a completed set. Propose the change for user review, never claim it is applied before they confirm it in the app. Never change completed set records or the rest of the programme. If the user wants a permanent programme change, explain that it can be done after finishing or cancelling this workout.':viewingDay?`\nThe user is viewing the Calorie Bank for ${viewingDay}. Food logging tools log today only. If the viewed day differs from today, clarify the intended day before logging and never claim you logged to another date.`:contextRef.current?.kind==='checkin'?'\nThe user opened you from their weekly check-in. Use the training and nutrition account tools to discuss recorded trends when asked.':'\nThe user may be viewing another area of GymIQ. Food logging tools log today unless the tool explicitly says otherwise.';
     const ai = new GoogleGenAI({ httpOptions: { apiVersion: 'v1beta' }, apiKey: data.token });
     const session = await ai.live.connect({
       model: data.model || 'gemini-3.8-live',
@@ -327,14 +331,19 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         if(fc.id&&localToolResults.current.has(fc.id)){reply(localToolResults.current.get(fc.id));return;}
         const context=contextRef.current;
         if(context?.kind!=='workout')throw Error('Open an active workout first.');
-        const result=fc.name==='get_current_workout'?await context.getCurrentWorkout():await context.editSessionWorkout(parseArgs(fc),isActive);
+        if(fc.name==='edit_session_workout'){
+          const review=await context.prepareSessionWorkout(parseArgs(fc),isActive);
+          if(!isActive())return;
+          const id=crypto.randomUUID(),order=++cardSequence.current;
+          sessionReviews.current.set(id,review.apply);
+          setProposals(p=>[...p,{id,kind:'session_change',status:'draft',payload:{title:'Review workout change',details:review.details},order}]);
+          const result={status:'draft_prepared_not_applied',message:'A workout change is ready for the user to review and confirm.',details:review.details};
+          if(fc.id)localToolResults.current.set(fc.id,result);reply(result);return;
+        }
+        const result=await context.getCurrentWorkout();
         if(!isActive())return;
         if(fc.id)localToolResults.current.set(fc.id,result);
         reply(result);
-        if(fc.name==='edit_session_workout'&&result?.status==='updated'){
-          const order=++cardSequence.current;
-          setNotes(n=>[...n,{id:fc.id,order,title:'Workout updated',text:result.message||'Changed for this workout only.'}]);
-        }
       }catch(e){if(isActive()){const message=/^(Open |Choose |Wait |Remove |Connect |That |Your |Could not |This |Finish |Use |The |Only |Please |No |An |Cannot )/.test(e?.message||'')?e.message:'Could not update your workout. Please try again.';setError(new Error(message));reply({status:'rejected',error:message});}}
       return;
     }
@@ -368,7 +377,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       }
       const {status}=data,applyError=result.applyError;
       const order=++cardSequence.current;
-      setProposals(p=>[...p.filter(item=>item.id!==data.id),{id:data.id,kind:data.kind,payload:data.payload,status,order}]);
+      setProposals(p=>[...p.filter(item=>item.id!==data.id),{id:data.id,kind:data.kind,payload:data.payload,status,token:data.token,order}]);
       if(applyError){setError(new Error(applyError));reply({status:'draft_not_applied',kind:data.kind,error:applyError});}
       else {setError(null);reply({status:status==='draft'?'draft_prepared_not_applied':status,kind:data.kind,details:data.payload});}
     }catch{
@@ -378,9 +387,27 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   }
 
   async function applyProposal(p, discard) {
-    const { error } = await supabase.rpc(p.kind==='workout'?'confirm_live_workout':'apply_coach_action', { p_id: p.id, p_discard: discard });
-    if (error) { setError(new Error(error.message)); return; }
-    setProposals((list) => list.map((x) => x.id === p.id ? { ...x, status: discard ? 'discarded' : 'applied' } : x));
+    if(applying.current.has(p.id))return;
+    applying.current.add(p.id);setError(null);
+    try{
+      if(p.kind==='session_change'){
+        const apply=sessionReviews.current.get(p.id);if(!discard){if(!apply)throw Error('This review is no longer available. Ask the coach again.');await apply();}
+        sessionReviews.current.delete(p.id);
+      } else if(p.kind==='review_change'){
+        if(!discard){
+          const {data,error}=await supabase.functions.invoke('gymiq-coach-tool',{body:{action:'confirm_reviewed_change',token:p.token}});
+          let message=data?.error;if(error){try{message=(await error.context?.json?.())?.error||message;}catch{/* fallback */}}
+          if(error||message||!['updated','removed'].includes(data?.status))throw Error(message||'This change was not applied. Please ask the coach to prepare it again.');
+          window.dispatchEvent(new Event('gymiq-coach-updated'));
+        }
+      } else {
+        const {data,error}=await supabase.rpc('confirm_live_action',{p_id:p.id,p_discard:discard});
+        if(error||data?.status!==(discard?'discarded':'applied'))throw Error(error?.message||'This change was not applied. Please try again.');
+        if(!discard)window.dispatchEvent(new Event('gymiq-coach-updated'));
+      }
+      setProposals(list=>list.map(x=>x.id===p.id?{...x,status:discard?'discarded':'applied',token:undefined}:x));
+    }catch(e){setError(new Error(e.message||'Could not apply this change.'));}
+    finally{applying.current.delete(p.id);}
   }
 
   function startMic(current) {

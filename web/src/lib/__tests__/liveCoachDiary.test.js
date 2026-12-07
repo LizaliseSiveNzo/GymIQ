@@ -25,6 +25,15 @@ describe('Live coach food diary boundary',()=>{
   expect((await run(f,'remove_logged_food',{day:'2026-12-03',entry_id:'all'})).status).toBe(400);
   expect(f.calls.filter(c=>c.table)).toHaveLength(0);
  });
+ it('prepares an exact food review without deleting it',async()=>{
+  const f=fixture();const result=await run(f,'prepare_remove_logged_food',{day:'2026-12-03',entry_id:id});
+  expect(result.body).toMatchObject({status:'ready',entry:{name:'Eggs',kcal:150}});expect(result.snapshot.id).toBe(id);
+  expect(f.calls.filter(c=>c.table)).toHaveLength(0);
+ });
+ it('does not remove a food that changed after review',async()=>{
+  const f=fixture();const result=await executeLiveDiary({db:f.db,userId:'owner',name:'remove_logged_food',args:{day:'2026-12-03',entry_id:id},offset:-120,today:'2026-12-03',expected:{id,label:'Earlier name',log_day:'2026-12-03',meal_slot:'breakfast',occurred_at:'2026-12-03T08:00:00Z',kcal:-150}});
+  expect(result.status).toBe(409);expect(f.calls.filter(c=>c.table)).toHaveLength(0);
+ });
  it('removes one unchanged owned entry and resets the day status',async()=>{
   const f=fixture();const result=await run(f,'remove_logged_food',{day:'2026-12-03',entry_id:id});
   expect(result.body.status).toBe('removed');expect(result.body.day_status_reset).toBe(true);

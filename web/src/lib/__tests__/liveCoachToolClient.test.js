@@ -10,16 +10,16 @@ describe('Live coach action delivery',()=>{
   const result=await executeLiveCoachTool({...request,client:c,name:'get_training_data'});
   expect(result.type).toBe('account');expect(c.rpc).not.toHaveBeenCalled();
  });
- it('only reports an applied change when the database confirms it',async()=>{
+ it('leaves a food log as a draft even when the server supports direct actions',async()=>{
   const c=client({data:{id:'draft-id',kind:'log_food',payload:{},status:'draft'},error:null});
   const result=await executeLiveCoachTool({...request,client:c});
-  expect(result.data.status).toBe('applied');expect(c.rpc).toHaveBeenCalledWith('apply_coach_action',{p_id:'draft-id',p_discard:false});
+  expect(result.data.status).toBe('draft');expect(c.rpc).not.toHaveBeenCalled();
   expect(c.functions.invoke.mock.calls[0][1].body.request_id).toBe(request.requestId);
  });
- it('keeps a failed change as a draft and provides the reason',async()=>{
+ it('does not apply a meal before confirmation',async()=>{
   const c=client({data:{id:'draft-id',kind:'meal',payload:{},status:'draft'},error:null},{data:null,error:{message:'Finish or cancel your current session before changing programmes.'}});
   const result=await executeLiveCoachTool({...request,client:c});
-  expect(result.data.status).toBe('draft');expect(result.applyError).toMatch(/Finish or cancel/);
+  expect(result.data.status).toBe('draft');expect(c.rpc).not.toHaveBeenCalled();
  });
  it('requires review before replacing an entire workout programme',async()=>{
   const c=client({data:{id:'draft-id',kind:'workout',payload:{},status:'draft'},error:null});

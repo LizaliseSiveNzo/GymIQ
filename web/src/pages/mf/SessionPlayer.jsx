@@ -490,6 +490,24 @@ export default function SessionPlayer() {
   liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId,excludedKeys};
   const coachContext={kind:'workout',
     getCurrentWorkout:()=>currentWorkoutForCoach(liveWorkoutRef.current),
+    prepareSessionWorkout:async(args,isActive=()=>true)=>{
+      const snapshot=liveWorkoutRef.current;
+      let exercise=null;
+      if(args?.action==='add'||args?.action==='replace'){
+        const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',args.exercise_id).maybeSingle();
+        if(result.error||!result.data)throw Error('That exercise is not available in your library.');
+        exercise=result.data;
+      }
+      if(!isActive()||liveWorkoutRef.current?.plan!==snapshot?.plan)throw Error('Your workout changed. Please ask again.');
+      const change=buildCoachSessionPlan(snapshot,args,exercise,pendingSets.current.size);
+      const scheme=change.next?.scheme;
+      const details=[args.action==='replace'?`${change.item.name} → ${change.next.name}`:change.next?.name,scheme?`${scheme.sets} sets · ${scheme.repMin}–${scheme.repMax} reps · ${scheme.restSeconds}s rest`:null,'This workout only'].filter(Boolean).join(' · ');
+      return {details,apply:async()=>{
+        const latest=liveWorkoutRef.current;
+        if(!isActive()||latest?.logId!==snapshot.logId||latest.plan!==snapshot.plan||latest.active?.key!==snapshot.active?.key)throw Error('Your workout changed. Ask the coach for a new review.');
+        return coachContext.editSessionWorkout(args,isActive);
+      }};
+    },
     replaceCurrentExercise:async (exerciseId,isActive=()=>true)=>{
       const snapshot=liveWorkoutRef.current,item=snapshot?.active;
       if(!item||typeof exerciseId!=='string')throw Error('Choose a replacement for the current exercise.');

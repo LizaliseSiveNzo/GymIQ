@@ -32,7 +32,15 @@ describe('Live coach presentation',()=>{
  it('shows only supplied coach cards and keeps their actions available',()=>{
   const card={key:'p1',kind:'proposal',title:'Meal ready to save',summary:'Chicken bowl',proposal:{id:'p1',status:'draft'}};
   const html=renderToStaticMarkup(createElement(LiveCoachView,{...props,cards:[card]}));
-  expect(html).toContain('Chicken bowl');expect(html).toContain('Apply');expect(html).toContain('Discard');
+  expect(html).toContain('Chicken bowl');expect(html).toContain('Confirm change');expect(html).toContain('Discard');
+ });
+ it('shows exact food and portions before confirmation in both views',()=>{
+  const proposal={id:'food',kind:'log_food',status:'draft',payload:{slot:'snack',name:'Apple',items:[{food_id:'171688',grams:200}]}};
+  const card={key:'food',kind:'proposal',title:'Meal ready to log',summary:'Apple',proposal};
+  for(const [View,extra] of [[LiveCoachView,{}],[FloatingLiveCoachView,{initiallyOpen:true}]]){
+   const html=renderToStaticMarkup(createElement(View,{...props,...extra,cards:[card]}));
+   expect(html).toContain('200 g');expect(html).toContain('Confirm &amp; log');expect(html).toContain('Discard');
+  }
  });
  it('shows the specific workouts before a whole-programme replacement',()=>{
   const proposal={id:'p2',kind:'workout',status:'draft',payload:{generated:{days:[{label:'A',name:'Upper body',exercises:[{exerciseId:'press',name:'Bench Press',sets:3,repMin:8,repMax:12}]}]}}};
