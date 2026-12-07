@@ -2,7 +2,6 @@ import {useEffect,useState} from 'react';
 import {Link,useSearchParams,useNavigate} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
-import TrainingMenu from '../../components/ui/TrainingMenu.jsx';
 import {loadWorkoutWeek,savedWorkoutWeek,weekStart,dayKey,addDays,calendarWeekDays,workoutDayTitle} from '../../lib/workoutWeek.js';
 import {offlineWeek,readView} from '../../lib/deviceCache.js';
 import './workoutWeek.css';
@@ -44,7 +43,7 @@ function ProgrammeWorkoutTab({premium=false}){
  const availableRestDates=calendarDays.filter(({date,status})=>date>=today&&!['workout','planned_rest','in_progress'].includes(status)).map(({date})=>date);
  const selectedRestDate=availableRestDates.includes(plannedRestDate)?plannedRestDate:availableRestDates[0];
  const isLoaded=data?.week_start===week;
- return <TabShell active="workout" title="Your training" headerAction={<TrainingMenu/>}>
+ return <TabShell active="workout" title="Your training">
   <div className="training-page">
   <header className="training-page-heading"><h1>Your training</h1><p>Your week, all in one place.</p></header>
   <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}>←</button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost" aria-label="Next week" disabled={busy||week>=current} onClick={()=>setWeek(addDays(week,7))}>→</button>{past&&<button className="btn btn-secondary" disabled={busy} onClick={()=>setWeek(current)}>This week</button>}</nav>

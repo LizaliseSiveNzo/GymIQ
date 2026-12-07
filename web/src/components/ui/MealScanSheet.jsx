@@ -1,29 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import FoodPicker from './FoodPicker.jsx';
-import { localDay } from '../../../../supabase/functions/_shared/nutrition/planner.js';
+import { localDay, SLOTS } from '../../../../supabase/functions/_shared/nutrition/planner.js';
+import useCountUp from '../../hooks/useCountUp.js';
 import './mealScanSheet.css';
-
-const SLOTS = ['breakfast', 'lunch', 'snack', 'dinner'];
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-function useCountUp(target, run, duration = 1100) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!run) return;
-    if (reduceMotion()) { setValue(target); return; }
-    let raf;
-    const start = performance.now();
-    const tick = (now) => {
-      const p = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setValue(Math.round(target * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, run, duration]);
-  return value;
-}
 
 function likelySlot(hour) {
   if (hour >= 5 && hour < 11) return 'breakfast';

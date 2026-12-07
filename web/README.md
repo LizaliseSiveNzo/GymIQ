@@ -15,4 +15,4 @@ npm run dev            # http://localhost:5173
 - `src/lib/` — `supabaseClient`, `api` fetch wrapper
 - `src/pages/` — Login, Admin/Coach/Parent dashboards, PlayerProfile, TrialRegister
 - `src/components/` — RankBadge, StatCard, Placeholder
-- `src/theme.js` / `src/styles/global.css` — design tokens
+- `src/styles/design-system.css` — design tokens

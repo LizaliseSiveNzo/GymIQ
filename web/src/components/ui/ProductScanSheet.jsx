@@ -1,33 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {labelCalories} from '../../../../supabase/functions/_shared/mealPhotoMatch.js';
 import {SLOTS,localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
+import useCountUp from '../../hooks/useCountUp.js';
 import './productScanSheet.css';
-
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function productMacroPerPortion(value, amount) {
   if (value == null || String(value).trim() === '') return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 && number <= 100 && Number.isFinite(amount) && amount > 0
     ? Math.round(number * amount) / 100 : null;
-}
-
-function useCountUp(target, duration = 1100) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (reduceMotion()) { setValue(target); return; }
-    let raf;
-    const start = performance.now();
-    const tick = (now) => {
-      const p = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setValue(Math.round(target * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
-  return value;
 }
 
 export default function ProductScanSheet({ preview, product, defaultDay, maxDay, onClose, onLog }) {

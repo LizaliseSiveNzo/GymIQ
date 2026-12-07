@@ -1,19 +1,13 @@
-import {useEffect,useId,useRef} from 'react';
+import {useId} from 'react';
+import useDismissibleMenu from '../../hooks/useDismissibleMenu.js';
 import {Link} from 'react-router-dom';
 import {useTimerAccess} from '../../shell/timerAccess.js';
 import '../../pages/mf/workoutWeek.css';
 
 export default function TrainingMenu(){
- const details=useRef(null),menuId=useId();
+ const {details,close,onBlur}=useDismissibleMenu(),menuId=useId();
  const {openTimer,timerRunning}=useTimerAccess();
- useEffect(()=>{
-  function outside(event){if(details.current&&!details.current.contains(event.target))details.current.open=false;}
-  function escape(event){if(event.key==='Escape'&&details.current?.open){event.preventDefault();details.current.open=false;details.current.querySelector('summary')?.focus();}}
-  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
-  return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
- },[]);
- const close=()=>{if(details.current)details.current.open=false;};
- return <details ref={details} className="training-tools" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false;}}>
+ return <details ref={details} className="training-tools" onBlur={onBlur}>
   <summary aria-label="Training menu" aria-controls={menuId}><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg><span>Menu</span></summary>
   <nav id={menuId} className="training-tools-panel" aria-label="Training shortcuts">
    <span className="training-tools-group">Start & explore</span>

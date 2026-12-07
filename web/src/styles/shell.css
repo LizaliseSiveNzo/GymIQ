@@ -143,19 +143,6 @@ a.mf-card { text-decoration: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .sheet-head strong { font-family: var(--font-display); letter-spacing: .02em; }
 
-.ring-actions { display: flex; gap: 18px; justify-content: space-between; padding: 4px 2px 14px; }
-.ring-action {
-  appearance: none; background: none; border: 0; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  color: var(--ink); font: inherit; font-size: 11px; font-weight: 600;
-}
-.ring-action .orb {
-  width: 54px; height: 54px; border-radius: 50%;
-  background: var(--surface-2); border: 1px solid var(--border-strong);
-  display: flex; align-items: center; justify-content: center; font-size: 22px;
-}
-.ring-action[disabled] { opacity: .5; cursor: default; }
-
 /* ---------- Dashboard scaffold bits ---------- */
 .rings-row { display: flex; gap: 14px; }
 .ring-ph {
