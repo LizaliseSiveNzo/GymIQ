@@ -66,6 +66,7 @@ Deno.serve(async (req) => {
       if (result.error) return json({error:'Could not save usage.'},503);
       return json({ok:true});
     }
+    if(body.privacy_consent!=='live-audio-v1')return json({error:'Update GymIQ and confirm AI sharing before starting Live Coach.',code:'privacy_consent_required'},403);
     const offset=body?.offset===undefined?0:body.offset;
     if(!Number.isInteger(offset)||Math.abs(offset)>840)return json({error:'Please check your device time zone.'},400);
     const day = new Date(Date.now()-offset*60000).toISOString().slice(0, 10);

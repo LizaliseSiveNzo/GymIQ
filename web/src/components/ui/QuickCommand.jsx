@@ -1,6 +1,7 @@
 ﻿import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {speechRecognitionClass,startCoachDictation} from '../../lib/coachVoice.js';
+import {requestAiConsent,getAiConsent} from '../../lib/aiConsent.js';
 import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import './quickCommand.css';
 
@@ -11,8 +12,9 @@ export default function QuickCommand({onClose,defaultDay}) {
  const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
  textRef.current=text;
  const stop=useCallback(()=>{voice.current?.abort();voice.current=null;setListening(false);},[]);
- const listen=useCallback(()=>{
+ const listen=useCallback(async()=>{
   if(!speechRecognitionClass()){setError('Voice input is unavailable here. Type your command below.');return;}
+  if(!await requestAiConsent('dictation')||!mounted.current)return;
   const prefix=textRef.current.trim();
   stop();setError('');setResult(null);
   setListening(true);
@@ -20,8 +22,8 @@ export default function QuickCommand({onClose,defaultDay}) {
  },[stop]);
  useEffect(()=>{
   mounted.current=true;if(dialog.current&&!dialog.current.open)dialog.current.showModal();listen();
-  const hidden=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',hidden);
-  return()=>{mounted.current=false;document.removeEventListener('visibilitychange',hidden);voice.current?.abort();voice.current=null;};
+  const hidden=()=>{if(document.hidden)stop();};const revoked=()=>{if(!getAiConsent())stop();};document.addEventListener('visibilitychange',hidden);window.addEventListener('gymiq-ai-consent-changed',revoked);window.addEventListener('storage',revoked);
+  return()=>{mounted.current=false;document.removeEventListener('visibilitychange',hidden);window.removeEventListener('gymiq-ai-consent-changed',revoked);window.removeEventListener('storage',revoked);voice.current?.abort();voice.current=null;};
  },[listen,stop]);
  function close(){if(busy)return;stop();onClose();}
  async function review(e){

@@ -48,7 +48,8 @@ Deno.serve(async (req) => {
       if ((count ?? 0) >= 3) return json({ error: 'You have used your 3 free photo scans today. Upgrade to premium for unlimited scans.' });
     }
 
-    const { image, images, review_version } = await req.json();
+    const { image, images, review_version, privacy_consent } = await req.json();
+    if (privacy_consent !== 'food-photo-v1') return json({error:'Update GymIQ and confirm photo sharing before analysis.',code:'privacy_consent_required'},403);
     const imgs: string[] = Array.isArray(images) && images.length ? images : image ? [image] : [];
     if (!imgs.length) return json({ error: 'Choose a photo first.' });
     if (imgs.length > 3) return json({ error: 'You can upload up to 3 photos.' });

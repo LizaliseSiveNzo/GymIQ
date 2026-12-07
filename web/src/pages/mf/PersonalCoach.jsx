@@ -7,7 +7,7 @@ import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import {speechRecognitionClass,startCoachDictation,coachVoices,chooseCoachVoice} from '../../lib/coachVoice.js';
 import {createCoachAudio} from '../../lib/coachAudio.js';
 import {readView,saveView} from '../../lib/deviceCache.js';
-import {getAiConsent,setAiConsent} from '../../lib/aiConsent.js';
+import {getAiConsent,setAiConsent,hasAiConsent,requestAiConsent} from '../../lib/aiConsent.js';
 import {coachAccessAfterFailure} from '../../lib/coachAccess.js';
 import {reportClientIssue} from '../../lib/clientIssues.js';
 import GeminiLiveCoach from '../../components/ui/GeminiLiveCoach.jsx';
@@ -60,7 +60,7 @@ export default function PersonalCoach(){
  },[profile.id]);
  useEffect(()=>{if(settingsOpen&&settingsDialog.current&&!settingsDialog.current.open)settingsDialog.current.showModal();else if(!settingsOpen&&settingsDialog.current?.open)settingsDialog.current.close();},[settingsOpen]);
  useEffect(()=>{if(voiceUri==='gemini')cloudAudio.current ||= createCoachAudio({load:loadSpeech});},[voiceUri,profile.id]);
- useEffect(()=>{if(voiceUri!=='gemini'||!aiSharing){setLoadingSpeech(null);return;}const last=turns.filter(t=>t.status==='done'&&t.reply).slice(-1)[0];if(!last){setLoadingSpeech(null);return;}setLoadingSpeech(last.id);cloudAudio.current?.prefetch?.(last.id,()=>setLoadingSpeech(cur=>cur===last.id?null:cur));},[turns,voiceUri,aiSharing]);
+ useEffect(()=>{const update=()=>{const enabled=getAiConsent();setAiSharing(enabled);if(!enabled){voice.current?.abort();voice.current=null;setListening(false);stopReading();}};window.addEventListener('gymiq-ai-consent-changed',update);window.addEventListener('storage',update);return()=>{window.removeEventListener('gymiq-ai-consent-changed',update);window.removeEventListener('storage',update);};},[]);
  async function refresh(){
   const results=await Promise.all([
    supabase.from('coach_turns').select('id,prompt,reply,status,created_at').eq('user_id',profile.id).order('created_at',{ascending:false}).limit(20),
@@ -92,11 +92,11 @@ export default function PersonalCoach(){
  },[]);
  async function run(key,fn){if(busy)return;setBusy(key);setError('');setNotice('');try{await fn();}catch(e){setError(e.message);}finally{setBusy('');}}
  async function send(event){event.preventDefault();if(busy||!message.trim()||!access?.configured)return;
-  if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}
+  if(!await requestAiConsent('chat'))return;
   await run('chat',async()=>{
    voice.current?.abort();voice.current=null;setListening(false);stopReading();
    request.current ||= crypto.randomUUID();
-   try{await invoke({action:'chat',message:message.trim(),consent:getAiConsent(),request_id:request.current,offset:new Date().getTimezoneOffset()});}catch(e){request.current=null;throw e;}
+   try{await invoke({action:'chat',message:message.trim(),consent:hasAiConsent('chat'),privacy_consent:'chat-v1',request_id:request.current,offset:new Date().getTimezoneOffset()});}catch(e){request.current=null;throw e;}
    setMessage('');request.current=null;await refresh();
   });
  }
@@ -105,16 +105,17 @@ export default function PersonalCoach(){
   if(error)throw Error(error.message);
   await refresh();setNotice(discard?'Proposal discarded.':action.kind==='meal'?'Meal saved to Meal builder.':action.kind==='log_food'?'Logged to your food diary.':action.kind==='workout'?'Your new programme is ready in Training.':'Daily plan saved to Calorie Bank.');
  });}
- function dictate(){
+ async function dictate(){
   if(listening){voice.current?.stop();return;}
+  if(!await requestAiConsent('dictation'))return;
   stopReading();
   const base=message;
   try{voice.current=startCoachDictation({onText:live=>{setMessage(((base?base+' ':'')+live).slice(0,2000));request.current=null;},onError:setError,onEnd:()=>{setListening(false);voice.current=null;}});setListening(true);}catch(e){setError(e.message);}
  }
  function stopReading(){readingVersion.current++;cloudAudio.current?.stop();speech.current=null;globalThis.speechSynthesis?.cancel();setReadingId(null);}
  async function loadSpeech(turnId,signal){
-  if(!getAiConsent())throw Error('AI sharing is turned off.');
-  const {data,error}=await supabase.functions.invoke('gymiq-speech',{body:{turn_id:turnId},signal});
+  if(!hasAiConsent('speech'))throw Error('AI speech has not been approved.');
+  const {data,error}=await supabase.functions.invoke('gymiq-speech',{body:{turn_id:turnId,privacy_consent:'speech-v1'},signal});
   if(error)throw Error('Gemini voice is unavailable.');if(data?.error)throw Error(data.detail?`${data.error} — ${data.detail}`:data.error);return data;
  }
  function speakDevice(text,version,id){
@@ -129,7 +130,8 @@ export default function PersonalCoach(){
  async function readReply(id,text){
   stopReading();const version=readingVersion.current;
   const fallback=(error)=>{if(readingVersion.current!==version)return;if(error)reportClientIssue(profile.id,'speech_failed');speakDevice(text,version,id);};
-  if(voiceUri==='gemini'&&navigator.onLine&&getAiConsent()){
+  if(voiceUri==='gemini'&&navigator.onLine){
+   if(!await requestAiConsent('speech')||readingVersion.current!==version)return;
    setReadingId(id);
    cloudAudio.current ||= createCoachAudio({load:loadSpeech});
    try{await cloudAudio.current.read(id,error=>{if(readingVersion.current===version){if(error)fallback(error);else setReadingId(null);}});return;}
@@ -146,7 +148,7 @@ export default function PersonalCoach(){
 
  return <TabShell title="AI coach" showKicker={false} showCoachFab={false} headerAction={<button type="button" className="coach-settings-btn" onClick={()=>setSettingsOpen(true)} aria-label="Coach settings">{gearIcon}</button>}><div className="coach-page">
   {!access?<p role="status">Opening your coach…</p>:!access.enabled?<div className="mf-card" role="alert"><p>{access.unavailable?'Could not check coach access. Please check your connection and try again.':'Your personal coach isn’t available for this account.'}</p><button type="button" className="btn btn-secondary" onClick={()=>{setAccess(null);setAccessAttempt(n=>n+1);}}>Try again</button></div>:<>
-   {premium&&<CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'} onTalk={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext({kind:'checkin'});setVoiceOpen(true);}}/>}
+   {premium&&<CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'} onTalk={()=>{stopReading();setLiveContext({kind:'checkin'});setVoiceOpen(true);}}/>}
    {readingId&&<button type="button" className="btn btn-secondary coach-stop" onClick={stopReading}>■ Stop reading</button>}
    <div className="coach-workspace">
     <section ref={conversation} className="coach-conversation" aria-label="Coach conversation" aria-busy={busy==='chat'}>
@@ -166,7 +168,7 @@ export default function PersonalCoach(){
     {!access.configured&&<p className="inline-error coach-feedback">Your coach is unavailable right now.</p>}
     {premium&&<p className="coach-live-allowance">Standard Live allowance: 20 min per calendar month, counted in started minutes. Camera starts off.</p>}
     <form className="coach-composer" onSubmit={send}>
-     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{if(!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings (⚙).');return;}stopReading();setLiveContext(null);setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
+     {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{stopReading();setLiveContext(null);setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
      <label className="coach-visually-hidden" htmlFor="coach-message">Message your coach</label>
      <textarea id="coach-message" maxLength={2000} rows={1} value={message} disabled={!!busy} placeholder="Message your coach" onChange={e=>{setMessage(e.target.value);request.current=null;}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
      {speechRecognitionClass()&&<button type="button" className={`coach-mic ${listening?'is-listening':''}`} disabled={!!busy} onClick={dictate} aria-label={listening?'Stop listening':'Speak your message'}>{micIcon}</button>}

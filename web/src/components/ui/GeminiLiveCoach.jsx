@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
-import { getAiConsent } from '../../lib/aiConsent.js';
+import { getAiConsent,hasAiConsent,requestAiConsent } from '../../lib/aiConsent.js';
 import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import {registerLiveCoachView} from '../../lib/liveCoachPresence.js';
@@ -166,9 +166,17 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     return () => { started.current = false; clearTimeout(closeTimer.current);endAll(); };
   }, [open]);
 
+  useEffect(()=>{
+    if(!open)return;
+    const revoke=()=>{if(!getAiConsent()&&started.current){endAll();setStatus('ended');setError(new Error('AI sharing was turned off.'));}};
+    window.addEventListener('gymiq-ai-consent-changed',revoke);window.addEventListener('storage',revoke);
+    return()=>{window.removeEventListener('gymiq-ai-consent-changed',revoke);window.removeEventListener('storage',revoke);};
+  },[open]);
+
   async function run() {
-    if (!getAiConsent()) throw new Error('AI sharing is turned off. Enable it in Coach settings.');
     const current = generation.current;
+    if(!await requestAiConsent('liveAudio')){if(current===generation.current){setStatus('ended');setError(new Error('Live Coach was not started.'));}return;}
+    if(current!==generation.current||!hasAiConsent('liveAudio'))return;
     setStatus('connecting');
     if(!await connectLive(current,null))return;
     if(current!==generation.current)return;
@@ -177,7 +185,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   async function connectLive(current,handle) {
     let data=handle&&Date.parse(liveCredentials.current?.lease?.expires_at)>Date.now()+5000?liveCredentials.current:null,error=null;
-    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset(),workout_edit_version:1} });data=result.data;error=result.error;}
+    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {offset:new Date().getTimezoneOffset(),workout_edit_version:1,privacy_consent:'live-audio-v1'} });data=result.data;error=result.error;}
     if(current!==generation.current || !getAiConsent()) return false;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
@@ -389,6 +397,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       const processor = ctx.createScriptProcessor(4096, 1, 1);
       const sink = ctx.createGain(); sink.gain.value = 0; // prevent echo
       processor.onaudioprocess = (e) => {
+        if(current!==generation.current||!hasAiConsent('liveAudio'))return;
         const input = e.inputBuffer.getChannelData(0);
         let energy=0;for(let i=0;i<input.length;i++)energy+=input[i]*input[i];
         micLevel.current=micMuted.current?0:Math.sqrt(energy/input.length);micLevelAt.current=performance.now();
@@ -433,7 +442,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       const canvas=document.createElement('canvas');
       let failedFrames=0;
       cameraTimer.current=setInterval(()=>{
-        if(!sessionRef.current||!cameraOn.current)return;
+        if(!sessionRef.current||!cameraOn.current||!hasAiConsent('liveCamera'))return;
         try {
           const track=stream.getVideoTracks()[0];
           if(!track||track.readyState!=='live'||!track.enabled)throw Error('Camera stopped');
@@ -484,8 +493,11 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   }
 
   function toggleMute() { const next=!micMuted.current;micMuted.current=next;setMuted(next);setMicrophoneMuted(micStream.current,next); }
-  function toggleCamera() {
-    const next=!cameraOn.current;cameraOn.current=next;setCameraEnabled(next);setError(null);
+  async function toggleCamera() {
+    const next=!cameraOn.current;
+    const current=generation.current;
+    if(next&&(!await requestAiConsent('liveCamera')||current!==generation.current||!hasAiConsent('liveAudio')))return;
+    cameraOn.current=next;setCameraEnabled(next);setError(null);
     cameraLastFrame.current=0;
     if(next){startCamera(generation.current);return;}
     cameraGeneration.current++;cameraRequest.current=null;

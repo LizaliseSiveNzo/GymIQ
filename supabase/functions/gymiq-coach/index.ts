@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
   if(membership.error||membership.data!==true)return json({error:'This feature is only for paid users.'},403);
   const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();
   if(body.action==='status')return json({enabled:true,configured:!!key,model:Deno.env.get('DEEPSEEK_MODEL')||'deepseek-flash'});
-  if(body.action!=='chat'||body.consent!==true)return json({error:'Enable sharing with DeepSeek before sending a message.'},400);
+  if(body.action!=='chat'||body.consent!==true||body.privacy_consent!=='chat-v1')return json({error:'Update GymIQ and confirm AI sharing before sending a message.',code:'privacy_consent_required'},403);
   if(!key)return json({error:'Add DEEPSEEK_API_KEY in Supabase Edge Function secrets.'},503);
   if(typeof body.message!=='string'||!body.message.trim()||body.message.length>2000||!Number.isInteger(body.offset)||Math.abs(body.offset)>840||!/^[-\da-f]{36}$/i.test(body.request_id||''))return json({error:'Invalid coach message.'},400);
   const reserved=await db.rpc('reserve_coach_turn',{p_user:user.id,p_id:body.request_id,p_prompt:body.message.trim()});

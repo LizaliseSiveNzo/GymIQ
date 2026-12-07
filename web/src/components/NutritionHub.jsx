@@ -20,7 +20,7 @@ import PlannedMealReview from './ui/PlannedMealReview.jsx';
 import DiaryNutrientsDialog from './ui/DiaryNutrientsDialog.jsx';
 import {diaryNutrients} from '../lib/diaryNutrients.js';
 import {analyzeMealPhoto} from '../lib/mealVision.js';
-import {getAiConsent} from '../lib/aiConsent.js';
+import {hasAiConsent,requestAiConsent} from '../lib/aiConsent.js';
 import {useCoachPageContext} from '../shell/coachContext.js';
 const AiReviewCard=lazy(()=>import('./ui/AiReviewCard.jsx'));
 const QuickCommand=lazy(()=>import('./ui/QuickCommand.jsx'));
@@ -127,8 +127,8 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     await refresh();setNotice('Goal saved from today. Earlier calorie guides stay unchanged. Rebuild today’s plan to use the new guide.');
   });}
   async function generate(withAi){await action(async()=>{
-    if(withAi&&!getAiConsent())throw Error('AI sharing is turned off. Enable it in Coach settings to build with AI.');
-    const data=await invoke({action:'plan',consent:withAi});
+    if(withAi&&!await requestAiConsent('plan'))return;
+    const data=await invoke({action:'plan',consent:withAi,...(withAi?{privacy_consent:'meal-plan-v1'}:{})});
     setPlan({...data,day:today});
     setNotice(data.source==='deepseek'?'AI meal choices ready. GymIQ applied your preferences and calculated portions.':withAi?'AI is unavailable or its allowance is used up. A basic plan is ready.':'Your basic meal plan is ready.');
   });}
@@ -174,8 +174,8 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     setCards(cs=>[...cs,card]);editorNewCardId.current=card.id;
     setCorrecting(null);setEditingId(card.id);onSectionChange('builder');
   }
-  function selectFoodPhoto(input){
-    if(!getAiConsent()){setAddFeedback({error:true,text:'Turn on “Share with AI assistants” in Coach settings to analyse photos.'});return;}
+  async function selectFoodPhoto(input){
+    if(!await requestAiConsent('photo'))return;
     setAddFeedback(null);setError('');input.current?.click();setAddFoodOpen(false);
   }
   function cancelCardEdit(){if(editorNewCardId.current===editingId)setCards(cs=>cs.filter(c=>c.id!==editingId));editorNewCardId.current=null;setEditingId(null);}
@@ -194,7 +194,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   async function onPhotoFile(e){
     const files=Array.from(e.target.files||[]).slice(0,3);e.target.value='';
     if(!files.length)return;
-    if(!getAiConsent()){setError('AI photo analysis is turned off. Enable "Share with AI assistants" in Coach settings.');return;}
+    if(!hasAiConsent('photo')){setError('Allow photo analysis before sending an image.');return;}
     setPhotoBusy(true);setPhotoError('');setPhotoResult(null);setPhotoProduct(null);setPhotoPreview(URL.createObjectURL(files[0]));
     try{
       const result=await analyzeMealPhoto(files);setPhotoResult(result);

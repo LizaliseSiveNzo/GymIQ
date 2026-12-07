@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getAiConsent } from '../../lib/aiConsent.js';
+import { requestAiConsent } from '../../lib/aiConsent.js';
 export default function AiReviewCard({ domain }) {
   const {profile}=useAuth();
   const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const training=domain==='training';
   async function review(withAi){
     if(busy)return;
-    if(withAi&&!getAiConsent()){setError('AI sharing is turned off. Enable it in Coach settings to review with AI.');return;}
+    if(withAi&&!await requestAiConsent('review'))return;
     setBusy(true);setError('');
     const date=new Date();
     const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     try {
-      const {data,error}=await supabase.functions.invoke('gymiq-review',{body:{domain,day,offset:date.getTimezoneOffset(),consent:withAi}});
+      const {data,error}=await supabase.functions.invoke('gymiq-review',{body:{domain,day,offset:date.getTimezoneOffset(),consent:withAi,...(withAi?{privacy_consent:'review-v1'}:{})}});
       if(error)throw error;
       if(!data?.review||!data?.snapshot)throw new Error('Invalid review');
       setResult(data);

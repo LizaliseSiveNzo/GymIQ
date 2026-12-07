@@ -4,6 +4,7 @@ import {captureReferral} from './lib/referrals.js';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import RouteLoadBoundary from './components/RouteLoadBoundary.jsx';
 import WorkoutRecoveryPrompt from './components/ui/WorkoutRecoveryPrompt.jsx';
+import AiConsentDialog from './components/ui/AiConsentDialog.jsx';
 // Finishing must not depend on downloading another route after the save.
 import {HistoryDetail as Detail} from './pages/mf/HistoryDetail.jsx';
 const Landing = lazy(() => import('./pages/Landing.jsx'));
@@ -56,5 +57,5 @@ export default function App() {
       <Route path="/customer/calorie-bank" element={<Navigate to="/bank" replace />} />
       <Route path="*" element={<Navigate to="/workout" replace />} />
     </Routes>
-  </Suspense><WorkoutRecoveryPrompt/></RouteLoadBoundary>;
+  </Suspense><WorkoutRecoveryPrompt/><AiConsentDialog/></RouteLoadBoundary>;
 }

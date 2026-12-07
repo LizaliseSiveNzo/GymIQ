@@ -4,11 +4,11 @@ import { requireAiSharing } from './aiConsent.js';
 // Retain enough detail to read packaging while bounding upload size.
 // then ask the meal-analyze edge function to identify foods and portions.
 export async function analyzeMealPhoto(files) {
-  requireAiSharing();
+  requireAiSharing('photo');
   const list = Array.isArray(files) ? files : [files];
   const images = await Promise.all(list.map(downscaleImage));
-  requireAiSharing();
-  const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images, review_version: 2 } });
+  requireAiSharing('photo');
+  const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images, review_version: 2, privacy_consent:'food-photo-v1' } });
   if (error) throw Error(error?.message || 'Could not analyse the photo.');
   if (data?.error) throw Error(data.detail ? `${data.error} — ${data.detail}` : data.error);
   return data;

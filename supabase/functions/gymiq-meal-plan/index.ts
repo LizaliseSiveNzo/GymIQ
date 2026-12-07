@@ -72,6 +72,7 @@ Deno.serve(async(req:Request)=>{
     let source='rules',reason='basic_selected',selection={};
     const model=Deno.env.get('DEEPSEEK_MODEL')?.trim()||'deepseek-flash';
     const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();
+    if(body.consent===true&&body.privacy_consent!=='meal-plan-v1')return json({error:'Update GymIQ and confirm AI sharing before creating an AI meal plan.',code:'privacy_consent_required'},403);
     if(body.consent===true&&key&&['deepseek-flash','deepseek-v4-pro'].includes(model)){
       // Public catalogue only: no target, measurements, preferences, logs or identifiers are sent.
       const facts={task:'public-meal-selection-v3-mixed-default',options:RECIPES.map(r=>({id:r.id,slot:r.slot,name:r.name}))};

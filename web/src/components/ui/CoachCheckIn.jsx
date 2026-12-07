@@ -1,6 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
-import {getAiConsent} from '../../lib/aiConsent.js';
 import {dayKey} from '../../lib/workoutWeek.js';
 import {weeklyCoachCheckIn} from '../../lib/weeklyCoachCheckIn.js';
 import './coachCheckIn.css';
@@ -16,7 +15,6 @@ export default function CoachCheckIn({onTalk,autoOpen=false}) {
   const [open,setOpen]=useState(autoOpen),inFlight=useRef(false);
   async function load(){
     if(inFlight.current)return;
-    if(!getAiConsent()){setError('AI sharing is turned off in Coach settings.');return;}
     inFlight.current=true;
     setBusy(true);setError('');
     try {const data=await loadPart('get_weekly_checkin');setResult(weeklyCoachCheckIn(data,data,dayKey()));}

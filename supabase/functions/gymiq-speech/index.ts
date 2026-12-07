@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
     const raw = await req.text();
     if (raw.length > 250) return json({ error: 'Invalid speech request' }, 400);
     const body = JSON.parse(raw); turnId = body.turn_id;
+    if(body.privacy_consent!=='speech-v1')return json({error:'Update GymIQ and confirm speech sharing first.',code:'privacy_consent_required'},403);
     if (typeof turnId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(turnId)) return json({ error: 'Choose a saved reply.' }, 400);
     const scoped = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization')! } }, auth: { persistSession: false } });
     const [access, membership, turn] = await Promise.all([

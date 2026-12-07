@@ -20,6 +20,7 @@ Deno.serve(async (req: Request) => {
     const fallback=basicReview(snapshot);
     const basic=(reason: string)=>json({source:'rules',review:fallback,snapshot,reason,created_at:new Date().toISOString(),cached:false});
     if(body.consent!==true)return basic('basic_selected');
+    if(body.privacy_consent!=='review-v1')return json({error:'Update GymIQ and confirm AI sharing before requesting an AI review.',code:'privacy_consent_required'},403);
     if(!canReview(snapshot))return basic('more_data_needed');
     const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();
     if(!key)return basic('not_configured');
