@@ -22,7 +22,8 @@ import SessionTiming from '../../components/ui/SessionTiming.jsx';
 import SessionReadinessDialog from '../../components/ui/SessionReadinessDialog.jsx';
 import { formatSessionTime } from '../../lib/sessionClock.js';
 import { createRestBell } from '../../lib/restBell.js';
-import { loadExerciseProgress } from '../../lib/loadExerciseProgress.js';
+import { loadExerciseProgress,loadRecentExerciseProgress } from '../../lib/loadExerciseProgress.js';
+import {startSessionBackground,sessionRestSeconds,optionalWithTimeout} from '../../lib/sessionLoading.js';
 import { previousFor } from '../../lib/exerciseProgress.js';
 import SessionDiscardDialog from '../../components/ui/SessionDiscardDialog.jsx';
 import SetEditDialog from '../../components/ui/SetEditDialog.jsx';
@@ -86,20 +87,25 @@ export default function SessionPlayer() {
   const [rowBusy,setRowBusy]=useState({}),[rowErrors,setRowErrors]=useState({});
   const [progress,setProgress] = useState([]);
   const [targets,setTargets]=useState([]);
-  const [coachFeedback,setCoachFeedback]=useState([]),[coachPreferences,setCoachPreferences]=useState([]),[coachUnavailable,setCoachUnavailable]=useState(false);
+  const [coachFeedback,setCoachFeedback]=useState([]),[coachPreferences,setCoachPreferences]=useState([]),[coachUnavailable,setCoachUnavailable]=useState(true);
   const [readinessChecked,setReadinessChecked]=useState(false);
   const [readiness,setReadiness]=useState('ready'),[readinessBusy,setReadinessBusy]=useState(false);
   const [knownBarIncrement,setKnownBarIncrement]=useState(null),[availableEquipment,setAvailableEquipment]=useState(null);
   const [swapItem,setSwapItem]=useState(null),[swapBusy,setSwapBusy]=useState(false);
   const [targetsUnavailable,setTargetsUnavailable]=useState(false);
+  const [weeklyUnavailable,setWeeklyUnavailable]=useState(false);
   const [editingSet,setEditingSet]=useState(null);
   const [targetExercise,setTargetExercise]=useState(null);
-  const [progressUnavailable,setProgressUnavailable] = useState(false);
+  const [historyStatus,setHistoryStatus] = useState('loading'),[recentStatus,setRecentStatus]=useState({key:null,status:'loading'});
+  const fullHistoryReady=useRef(false),targetRevision=useRef(0);
   const [excludedKeys,setExcludedKeys] = useState([]);
   const [discard,setDiscard] = useState(null);
   const [discardBusy,setDiscardBusy] = useState(false);
   const [discardError,setDiscardError] = useState('');
   const includedPlan = plan.filter(item=>!excludedKeys.includes(item.key));
+  const activeItem=includedPlan[Math.min(activeIdx,Math.max(0,includedPlan.length-1))]||null;
+  const activeProgressReady=historyStatus==='ready'||(activeItem&&recentStatus.key===targetKey(activeItem)&&recentStatus.status==='ready');
+  const progressUnavailable=historyStatus==='error'&&!activeProgressReady;
 
   const bellRef = useRef(null);
   if (!bellRef.current) bellRef.current = createRestBell();
@@ -140,19 +146,13 @@ export default function SessionPlayer() {
     if (!profile?.id || profile.demo) { setStatus('error'); setErrText('Sign in to track workouts.'); return; }
     timer.pause();
     setStatus('loading');
+    fullHistoryReady.current=false;setHistoryStatus('loading');setProgress([]);priorPrRef.current={};
+    setTargets([]);setTargetsUnavailable(false);setWeeklyUnavailable(false);setCoachUnavailable(true);setCoachFeedback([]);setCoachPreferences([]);setRecentStatus({key:null,status:'loading'});setAvailableEquipment(null);setKnownBarIncrement(null);setBarDenoms([1.25,2.5,5,10,20,25]);
     let cancelled = false;
     (async () => {
       try {
         let log=await loadResumedWorkout(supabase,{userId:profile.id,dayId,resumeId});
-        let canUsePremium=false;
-        let weekly=null,programmeId=null,workoutName=isFree?'Freestyle workout':'Your workout';
-        if(!isFree){
-          const dayLookup=await supabase.from('programme_days').select('programme_id,name').eq('id',dayId).single();
-          if(dayLookup.error)throw dayLookup.error;
-          programmeId=dayLookup.data.programme_id;workoutName=dayLookup.data.name||workoutName;
-          canUsePremium=hasPremium(await loadMembership(profile.id));
-          if(canUsePremium)weekly=await loadWorkoutWeek({programmeId});
-        }
+        let weekly=null,workoutName=isFree?'Freestyle workout':'Your workout';
         // Recover an unfinished log for this day, including an earlier paused workout.
         if(!log){
           const opened = await supabase.rpc('open_workout', { p_day: dayId });
@@ -161,19 +161,28 @@ export default function SessionPlayer() {
         }
         if (!log?.id) throw new Error('Could not open your workout. Please try again.');
         if (cancelled) return;
+        if(!isFree&&!Array.isArray(log.session_plan)){
+          try{
+            const optional=await optionalWithTimeout(async()=>{
+              const dayLookup=await supabase.from('programme_days').select('programme_id,name').eq('id',dayId).single();
+              if(dayLookup.error)throw dayLookup.error;
+              const premium=hasPremium(await loadMembership(profile.id));
+              const logWeek=weekStart(dayKey(new Date(log.created_at)));
+              const week=premium?await loadWorkoutWeek({programmeId:dayLookup.data.programme_id,week:logWeek}):null;
+              return {name:dayLookup.data.name,programmeId:dayLookup.data.programme_id,week};
+            });
+            workoutName=optional.name||workoutName;weekly=optional.week;
+          }catch{if(!cancelled)setWeeklyUnavailable(true);}
+        }
+        if(cancelled)return;
         savedPlanRef.current=log.session_plan??null;
         rememberWorkout(profile.id,log,workoutName);
         logIdRef.current = log.id;
         setLogId(log.id);setReadiness(log.coach_readiness||'ready');
         setExcludedKeys(log.excluded_exercises || []);
-        if(!isFree){
-          const logWeek=weekStart(dayKey(new Date(log.created_at)));
-          if(canUsePremium&&weekly?.week_start!==logWeek)weekly=await loadWorkoutWeek({programmeId,week:logWeek});
-        }
-
         // Plan
         let items = [];
-        if (!isFree) {
+        if (!isFree&&!Array.isArray(log.session_plan)) {
           const pes = await supabase.from('programme_exercises')
             .select('id,exercise_id,name,target_sets,target_reps,target_rir,rest_seconds,exercises(laterality,equipment_ids)')
             .eq('day_id', dayId).is('retired_on',null).order('sort_order');
@@ -187,7 +196,7 @@ export default function SessionPlayer() {
               scheme: {
                 sets: pe.target_sets || 3,
                 repMin: repMin || 8, repMax: repMax || 12,
-                rir: pe.target_rir ?? 2, restSeconds: pe.rest_seconds || 90,
+                rir: pe.target_rir ?? 2, restSeconds: pe.rest_seconds ?? 90,
               },
             };
           });
@@ -216,34 +225,6 @@ export default function SessionPlayer() {
         }
         setDone(doneMap);
 
-        // Planned defaults and performed records stay separate.
-        const [historyResult,targetResult,feedbackResult,preferencesResult]=await Promise.allSettled([loadExerciseProgress(()=>cancelled),loadExerciseTargets(),
-          supabase.from('exercise_coach_feedback').select('*').eq('user_id',profile.id).order('updated_at',{ascending:false}).limit(1000),
-          supabase.from('exercise_coach_preferences').select('*').eq('user_id',profile.id)]);
-        if(cancelled)return;
-        if(historyResult.status==='fulfilled') {
-          setProgress(historyResult.value);setProgressUnavailable(false);
-          priorPrRef.current=Object.fromEntries(historyResult.value.map(p=>[p.name,{e1rm:p.estimatedMax,volume:p.topVolume}]));
-        }else{setProgress([]);setProgressUnavailable(true);priorPrRef.current={};}
-        setTargets(targetResult.status==='fulfilled'?targetResult.value:[]);
-        setTargetsUnavailable(targetResult.status!=='fulfilled');
-        const coachFailed=feedbackResult.status!=='fulfilled'||preferencesResult.status!=='fulfilled'||feedbackResult.value?.error||preferencesResult.value?.error;
-        setCoachUnavailable(!!coachFailed);
-        setCoachFeedback(feedbackResult.status==='fulfilled'&&!feedbackResult.value.error?feedbackResult.value.data||[]:[]);
-        setCoachPreferences(preferencesResult.status==='fulfilled'&&!preferencesResult.value.error?preferencesResult.value.data||[]:[]);
-
-        // Bar denominations from default gym profile
-        const gp = await supabase.from('gym_profiles').select('id').eq('user_id', profile.id).eq('is_default', true).limit(1);
-        if (gp.data?.[0]) {
-          const kit=await supabase.from('gym_profile_equipment').select('equipment_id').eq('profile_id',gp.data[0].id).eq('selected',true);
-          if(!kit.error)setAvailableEquipment((kit.data||[]).map(e=>e.equipment_id));
-          const ge = await supabase.from('gym_profile_equipment')
-            .select('denominations_kg,equipment_id').eq('profile_id', gp.data[0].id)
-            .eq('equipment_id', 'barbell').limit(1);
-          const d = ge.data?.[0]?.denominations_kg;
-          if (Array.isArray(d) && d.length){setBarDenoms(d.map(Number));const smallest=Math.min(...d.map(Number).filter(n=>n>0));if(Number.isFinite(smallest))setKnownBarIncrement(smallest*2);}
-        }
-
         if (cancelled) return;
         const recovery = timer.initialize({
           key: `gymiq_timing_${profile.id}_${log.id}`,
@@ -257,6 +238,13 @@ export default function SessionPlayer() {
         setExtraRows(recovery?.extraRows && typeof recovery.extraRows === 'object' ? recovery.extraRows : {});
         setPlan(items);
         setStatus('ready');
+        const revision=targetRevision.current;
+        startSessionBackground([
+          {load:()=>loadExerciseProgress(()=>cancelled),success:value=>{fullHistoryReady.current=true;priorPrRef.current=Object.fromEntries(value.map(p=>[p.name,{e1rm:p.estimatedMax,volume:p.topVolume}]));setProgress(value);setHistoryStatus('ready');},failure:()=>setHistoryStatus('error')},
+          {load:()=>loadExerciseTargets(),success:value=>{if(targetRevision.current===revision)setTargets(value);},failure:()=>setTargetsUnavailable(true)},
+          {load:async()=>{const [feedback,preferences]=await Promise.all([supabase.from('exercise_coach_feedback').select('*').eq('user_id',profile.id).order('updated_at',{ascending:false}).limit(1000),supabase.from('exercise_coach_preferences').select('*').eq('user_id',profile.id)]);if(feedback.error||preferences.error)throw Error('Coach settings unavailable');return {feedback:feedback.data||[],preferences:preferences.data||[]};},success:value=>{setCoachFeedback(value.feedback);setCoachPreferences(value.preferences);setCoachUnavailable(false);},failure:()=>setCoachUnavailable(true)},
+          {load:async()=>{const gp=await supabase.from('gym_profiles').select('id').eq('user_id',profile.id).eq('is_default',true).limit(1);if(gp.error)throw gp.error;if(!gp.data?.[0])return null;const [kit,bar]=await Promise.all([supabase.from('gym_profile_equipment').select('equipment_id').eq('profile_id',gp.data[0].id).eq('selected',true),supabase.from('gym_profile_equipment').select('denominations_kg').eq('profile_id',gp.data[0].id).eq('equipment_id','barbell').limit(1)]);return {kit:kit.error?null:(kit.data||[]).map(e=>e.equipment_id),denoms:bar.error?null:bar.data?.[0]?.denominations_kg};},success:value=>{if(value?.kit)setAvailableEquipment(value.kit);const d=value?.denoms;if(Array.isArray(d)&&d.length){setBarDenoms(d.map(Number));const smallest=Math.min(...d.map(Number).filter(n=>n>0));if(Number.isFinite(smallest))setKnownBarIncrement(smallest*2);}},failure:()=>{}},
+        ],()=>cancelled);
       } catch (e) {
         if (cancelled) return;
         setStatus('error'); setErrText(e?.message || 'Could not open the session.');
@@ -264,6 +252,17 @@ export default function SessionPlayer() {
     })();
     return () => { cancelled = true; };
   }, [profile?.id, dayId,resumeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if(status!=='ready'||!activeItem||historyStatus==='ready')return;
+    let cancelled=false;const key=targetKey(activeItem);
+    setRecentStatus({key,status:'loading'});
+    loadRecentExerciseProgress(activeItem).then(value=>{
+      if(cancelled)return;
+      if(!fullHistoryReady.current)setProgress(old=>[...old.filter(p=>p.key!==key),...value]);
+      setRecentStatus({key,status:'ready'});
+    },()=>{if(!cancelled)setRecentStatus({key,status:'error'});});
+    return()=>{cancelled=true;};
+  },[status,logId,activeItem?.exerciseId,activeItem?.name,historyStatus]);
   useEffect(() => {
     if (isFree && logId && status === 'ready') {
       try { localStorage.setItem(`gymiq_session_${profile.id}_${logId}`, JSON.stringify(plan)); } catch { /* saved sets remain on server */ }
@@ -336,7 +335,7 @@ export default function SessionPlayer() {
       try{
         await sync.enqueue('set',row,id);
         if(!timer.isPaused())void bellRef.current.unlock();
-        beginRest(DEFAULT_SCHEME.restSeconds);
+        beginRest(sessionRestSeconds(item.scheme,DEFAULT_SCHEME.restSeconds));
       }catch(error){delete lastSetTap.current[tapKey];setRowErrors(e=>({...e,[key]:error.message||'Could not save on this device. Your inputs are kept; try again.'}));}
       finally{setRowBusy(rows=>({...rows,[key]:false}));}
     }});
@@ -388,6 +387,7 @@ export default function SessionPlayer() {
     setDone(done=>Object.fromEntries(Object.entries(done).map(([key,sets])=>[key,sets.map(s=>s.id===row.id?row:s)])));
   }
   function savedTarget(target,key) {
+    targetRevision.current++;
     setTargets(items=>[...items.filter(t=>t.exercise_key!==key),...(target?[target]:[])]);
     const item=plan.find(item=>targetKey(item)===key);
     if(item) {
@@ -450,9 +450,9 @@ export default function SessionPlayer() {
     const hard = sessionSets.filter((s) => s.setType !== 'warmup');
     const volume = hard.reduce((a, s) => a + (s.weight * s.reps) + (s.weightLeft * s.repsLeft), 0);
     const durationSec = Math.floor(timer.clock.elapsedMs / 1000);
-    const { prs } = progressUnavailable ? { prs: [] } : detectPRs(sessionSets.filter(s=>s.setType !== 'warmup'), priorPrRef.current);
+    const { prs } = historyStatus!=='ready' ? { prs: [] } : detectPRs(sessionSets.filter(s=>s.setType !== 'warmup'), priorPrRef.current);
     return { sets: hard.length, volume: Math.round(volume), durationSec, prs };
-  }, [sessionSets, timer.clock.elapsedMs, progressUnavailable]);
+  }, [sessionSets, timer.clock.elapsedMs, historyStatus]);
 
   async function finishWorkout() {
     if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
@@ -486,7 +486,7 @@ export default function SessionPlayer() {
   const workingDone = (item) => numberedSets(done[item.key]).size;
   const targetMet = (item) => workingDone(item) >= (item.scheme.sets || 0);
   const allMet = includedPlan.length > 0 && includedPlan.every(targetMet);
-  const active = includedPlan[Math.min(activeIdx, Math.max(0, includedPlan.length - 1))] || null;
+  const active = activeItem;
   liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId,excludedKeys};
   const coachContext={kind:'workout',
     getCurrentWorkout:()=>currentWorkoutForCoach(liveWorkoutRef.current),
@@ -653,7 +653,7 @@ export default function SessionPlayer() {
             </div>
 
             {item.originalName&&<p className="subtle">Session replacement for {item.originalName}. Loads below belong to {item.name}.</p>}
-            <ProgressionCoach key={`coach:${targetKey(item)}`} item={item} progress={progress} feedback={coachFeedback} preferences={coachPreferences} readiness={readiness} defaultIncrement={(item.equipmentIds||[]).includes('barbell')?knownBarIncrement:null} userId={profile.id} logId={logId} hasLogged={committed.length>0} locked={readinessBusy||swapBusy||discardBusy||committed.some(s=>s._queued)} unavailable={coachUnavailable||progressUnavailable} onApply={suggestion=>applyCoach(item,suggestion)} onFeedback={row=>setCoachFeedback(rows=>[row,...rows.filter(f=>!(f.log_id===row.log_id&&f.exercise_key===row.exercise_key))])} onPreference={row=>setCoachPreferences(rows=>[row,...rows.filter(p=>p.exercise_key!==row.exercise_key)])}/>
+            <ProgressionCoach key={`coach:${targetKey(item)}`} item={item} progress={progress} feedback={coachFeedback} preferences={coachPreferences} readiness={readiness} defaultIncrement={(item.equipmentIds||[]).includes('barbell')?knownBarIncrement:null} userId={profile.id} logId={logId} hasLogged={committed.length>0} locked={readinessBusy||swapBusy||discardBusy||committed.some(s=>s._queued)} unavailable={coachUnavailable||!activeProgressReady} onApply={suggestion=>applyCoach(item,suggestion)} onFeedback={row=>setCoachFeedback(rows=>[row,...rows.filter(f=>!(f.log_id===row.log_id&&f.exercise_key===row.exercise_key))])} onPreference={row=>setCoachPreferences(rows=>[row,...rows.filter(p=>p.exercise_key!==row.exercise_key)])}/>
             <Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/workout/stats">View exercise records ↗</Link>
 
             {timer.clock.paused&&<p className="session-entry-status" role="status">Timer paused · entering and logging sets still works.</p>}
@@ -711,7 +711,10 @@ export default function SessionPlayer() {
       })()}
 
       {plan.some(item=>excludedKeys.includes(item.key)) && <div className="mf-card"><h3>Removed from this session</h3><p className="subtle">These exercises and their sets won’t count when you finish.</p>{plan.filter(item=>excludedKeys.includes(item.key)).map(item=><div className="prev-row" key={item.key}><span>{item.name}</span><button className="btn btn-ghost" disabled={discardBusy} onClick={()=>restoreExercise(item)}>Restore</button></div>)}</div>}
+      {historyStatus!=='ready'&&!activeProgressReady&&!progressUnavailable&&<p className="subtle" role="status">Loading previous sets. You can enter your weights and reps now.</p>}
       {progressUnavailable && <p className="subtle" role="status">Previous exercise records are unavailable. Enter your weights and reps manually for this session.</p>}
+      {historyStatus==='error'&&activeProgressReady&&<p className="subtle" role="status">Recent sets are available, but full records could not load. Personal-record badges may be unavailable.</p>}
+      {weeklyUnavailable&&<p className="subtle" role="status">Optional make-up exercises could not load. Your planned workout is available.</p>}
       <button className="btn btn-ghost session-cancel-button" disabled={discardBusy || finishing} onClick={()=>requestDiscard({type:'workout'})}>Cancel workout</button>
       {targetsUnavailable&&<p className="subtle" role="status">Saved targets are unavailable. Your previous working sets are shown instead.</p>}
       <SetEditDialog row={editingSet} onClose={()=>setEditingSet(null)} onSaved={correctSessionSet}/>

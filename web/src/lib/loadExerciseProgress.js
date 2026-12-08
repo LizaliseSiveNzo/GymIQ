@@ -10,3 +10,8 @@ export async function loadExerciseProgress(isCancelled = () => false) {
   }
   return buildExerciseProgress(rows);
 }
+export async function loadRecentExerciseProgress(item,client=supabase) {
+  const {data,error}=await client.rpc('recent_exercise_progress',{p_exercise_id:item.exerciseId||null,p_name:item.name||null});
+  if(error)throw error;
+  return buildExerciseProgress(data||[]);
+}
