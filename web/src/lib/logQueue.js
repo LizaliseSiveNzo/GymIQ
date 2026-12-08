@@ -1,5 +1,5 @@
 import {supabase} from './supabaseClient.js';
-import {makeQueuedLog,syncQueueBatch,validSyncAck,settleFoodBeforeRemoval} from './logQueueCore.js';
+import {makeQueuedLog,syncQueueBatch,validSyncAck,settleFoodBeforeRemoval,recoverQueuedWorkoutSet} from './logQueueCore.js';
 let database;const listeners=new Set(),syncListeners=new Set(),running=new Map();
 const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('gymiq-log-sync'):null;
 const changed=()=>{listeners.forEach(fn=>fn());channel?.postMessage({type:'changed'});};
@@ -36,6 +36,16 @@ export async function retryPending(userId){for(const entry of await queueStore.l
 export async function forgetPending(id,userId){await queueStore.remove(id,userId);changed();}
 export async function prepareFoodRemoval(id,userId){
  return settleFoodBeforeRemoval({id,userId,online:()=>navigator.onLine,sync:syncPending,list:queueStore.list});
+}
+export async function recoverPendingWorkoutSet(entry,userId,duration){
+ if(!navigator.onLine)throw Error('Connect to review and recover this set.');
+ const result=await recoverQueuedWorkoutSet({entry,userId,duration,store:queueStore,send:async(row,seconds)=>{
+  const {data:auth}=await supabase.auth.getSession();
+  if(auth.session?.user.id!==userId)throw Error('Sign in again before recovering this set.');
+  const {data,error}=await supabase.rpc('recover_finished_workout_set',{p_id:row.id,p_payload:row.payload,p_duration:seconds});
+  if(error)throw Error(error.message||'Could not recover this set.');return data;
+ },onSynced:row=>{syncListeners.forEach(fn=>fn(row));channel?.postMessage({type:'synced',entry:row});}});
+ changed();return result;
 }
 export function syncPending(userId){
  if(running.has(userId))return running.get(userId);

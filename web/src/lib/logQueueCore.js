@@ -16,6 +16,18 @@ export async function settleFoodBeforeRemoval({id,userId,online,sync,list}){
 export function validSyncAck(result,id){
  return result?.status==='removed'&&result.record==null||result?.status==='synced'&&result.record?.id===id;
 }
+// A recovery never clears a local copy unless the server confirms that exact set.
+export async function recoverQueuedWorkoutSet({entry,userId,duration,store,send,onSynced=()=>{}}){
+ if(!entry||entry.kind!=='set'||entry.userId!==userId)throw Error('This set is unavailable on this device.');
+ const current=(await store.list(userId)).find(row=>row.id===entry.id);
+ if(!current)throw Error('This set is no longer waiting on this device. Refresh your workout history.');
+ if(JSON.stringify(current.payload)!==JSON.stringify(entry.payload))throw Error('This set changed on this device. Review it again.');
+ const result=await send(entry,duration);
+ if(result?.status!=='synced'||result.record?.id!==entry.id)throw Error('The set was not confirmed. It remains saved on this device.');
+ await store.remove(entry.id,userId);
+ onSynced({...entry,result});
+ return result;
+}
 export function makeQueuedLog(userId,kind,payload,id,now=Date.now()){
  if(!userId||!['food','set'].includes(kind)||!id||!payload||JSON.stringify(payload).length>16000)throw Error('Check the entry before saving.');
  return {id,userId,kind,payload,createdAt:now,status:'queued',attempts:0,nextAttemptAt:0};

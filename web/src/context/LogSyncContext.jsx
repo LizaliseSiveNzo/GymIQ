@@ -1,7 +1,7 @@
 import {reportClientIssue} from '../lib/clientIssues.js';
 import {createContext,useContext,useEffect,useState,useRef} from 'react';
 import {useAuth} from './AuthContext.jsx';
-import {queueStore,queueLog,syncPending,retryPending,forgetPending,subscribeQueue,subscribeSynced} from '../lib/logQueue.js';
+import {queueStore,queueLog,syncPending,retryPending,forgetPending,subscribeQueue,subscribeSynced,recoverPendingWorkoutSet} from '../lib/logQueue.js';
 const Context=createContext(null);
 export const useLogSync=()=>useContext(Context);
 export function LogSyncProvider({children}){
@@ -34,5 +34,5 @@ export function LogSyncProvider({children}){
   void syncPending(userId).catch(e=>setError(e.message));return entry;
  }
  async function retry(){if(!userId||syncing)return;setSyncing(true);setError('');try{await retryPending(userId);}catch(e){setError(e.message);}finally{setSyncing(false);}}
- return <Context.Provider value={{pending:pending.filter(e=>e.userId===userId),online,error,syncing,enqueue,retry,forget:id=>forgetPending(id,userId)}}>{children}</Context.Provider>;
+ return <Context.Provider value={{pending:pending.filter(e=>e.userId===userId),online,error,syncing,enqueue,retry,forget:id=>forgetPending(id,userId),recover:(entry,duration)=>recoverPendingWorkoutSet(entry,userId,duration)}}>{children}</Context.Provider>;
 }
