@@ -49,7 +49,7 @@ export default function Landing() {
         <section id="features" className="landing-features">
           <Feature number="01 / WORKOUTS" eyebrow="PERSONAL WORKOUTS" title="Your programme. Your next personal best." copy="A programme shaped by your goal, available equipment and training schedule. Log weights, reps and effort, use rest timers, and revisit every session in your history." tags={['Personal programmes', 'Live set logging', 'Rest timers', 'Workout history']} badge="PREMIUM" media="/landing/live-session.jpg" />
           <Feature reverse number="02 / CALORIE BANK" eyebrow="CALORIE BANK" title="The bigger picture behind every meal." copy="Set a calorie target, log food and activity, and follow your running balance. Weight check-ins and your full food ledger stay free." tags={['Calorie targets', 'Food & activity', 'Weight check-ins', 'Balance ledger']} badge="FREE" media="/landing/calorie-bank.jpg" />
-          <Feature number="03 / SNAP YOUR MEAL" eyebrow="SNAP YOUR MEAL" title="Point. Shoot. Know your calories." copy="Photograph any meal or packaged product — an Oreo, a KFC Zinger, a home-cooked plate — and GymIQ returns calories and macros using a local South African food database." tags={['Photo analysis', 'SA food & fast food', 'Serving sizes', 'Packaged products']} badge="FREE 3/day · PREMIUM unlimited" media="/landing/snap-result.jpg" video="/landing/snap-flow.mp4" />
+          <Feature number="03 / SNAP YOUR MEAL" eyebrow="SNAP YOUR MEAL" title="Point. Shoot. Know your calories." copy="Photograph any meal or packaged product — an Oreo, a KFC Zinger, a home-cooked plate — and GymIQ returns calories and macros using a local South African food database." tags={['Photo analysis', 'SA food & fast food', 'Serving sizes', 'Packaged products']} badge="FREE 3/day · PREMIUM access" media="/landing/snap-result.jpg" video="/landing/snap-flow.mp4" />
           <Feature reverse number="04 / AI COACH" eyebrow="AI COACH" title="A coach in your pocket." copy="Talk to your personal coach about meals, training and your next step. Dictate a message and hear the reply read aloud." tags={['Personal coach', 'Voice dictation', 'Read-aloud replies', 'Meal & workout plans']} badge="PREMIUM" media="/landing/coach-conversation.jpg" video="/landing/coach-preview.mp4" />
           <Feature number="05 / PROGRESS" eyebrow="PROGRESS & INSIGHTS" title="See your progress. Stay motivated." copy="Training analytics, exercise stats and personal records — so you can see exactly how far you've come." tags={['Training analytics', 'Exercise stats', 'Personal records', 'Progress reports']} badge="PREMIUM" media="/landing/analytics.jpg" />
         </section>
@@ -74,7 +74,7 @@ export default function Landing() {
                 <li>Daily meal plans</li>
                 <li>AI coach with voice replies</li>
                 <li>Advanced training analytics</li>
-                <li>Unlimited photo scans</li>
+                <li>Photo scans, subject to service availability</li>
               </ul>
               <Link className="btn btn-primary" to="/login?mode=register">Start free trial ↗</Link>
             </div>

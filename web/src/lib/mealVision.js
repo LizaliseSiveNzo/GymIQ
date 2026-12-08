@@ -9,7 +9,11 @@ export async function analyzeMealPhoto(files) {
   const images = await Promise.all(list.map(downscaleImage));
   requireAiSharing('photo');
   const { data, error } = await supabase.functions.invoke('meal-analyze', { body: { images, review_version: 2, privacy_consent:'food-photo-v1' } });
-  if (error) throw Error(error?.message || 'Could not analyse the photo.');
+  if (error) {
+    let message;
+    try { message=(await error.context?.json())?.error; } catch { /* generic connection error */ }
+    throw Error(message || 'Could not analyse the photo. You can still log food manually.');
+  }
   if (data?.error) throw Error(data.detail ? `${data.error} — ${data.detail}` : data.error);
   return data;
 }

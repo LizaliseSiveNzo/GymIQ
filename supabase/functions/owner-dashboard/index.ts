@@ -31,7 +31,8 @@ Deno.serve(async(req:Request)=>{
   const {data,error}=await db.rpc('owner_dashboard_report',{p_actor:user.id,p_search:body.search||'',p_page:body.page||0,p_status:body.status||'all',p_include_test:body.include_test===true});
   if(error)throw error;
   const live=await db.rpc('owner_live_coach_cost_report',{p_actor:user.id});
-  return new Response(JSON.stringify({...data,live_cost:live.error?null:live.data}),{headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'}});
+  const photo=await db.rpc('owner_photo_scan_report',{p_actor:user.id});
+  return new Response(JSON.stringify({...data,live_cost:live.error?null:live.data,photo_usage:photo.error?null:photo.data}),{headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'}});
  }catch{return json({error:'Could not load the report. Please try again.'},500);}
 });
 
