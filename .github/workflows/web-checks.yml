@@ -28,3 +28,5 @@ jobs:
         run: npm run test --workspace web
       - name: Build app
         run: npm run build:web
+      - name: Intentional gate drill
+        run: exit 1
