@@ -1,5 +1,6 @@
 import {admin,authenticate,json} from '../_shared/launch.ts';
 import {newAccessCode,accessCodeHash} from '../_shared/accessCodes.ts';
+import {checkoutReview,webhookCoverage} from '../_shared/yoco-reconciliation.js';
 
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return json({});
@@ -14,6 +15,33 @@ Deno.serve(async(req:Request)=>{
   const raw=await req.text();if(raw.length>1500)return json({error:'Request too large.'},400);
   const body=JSON.parse(raw||'{}');
   if(body.action==='status')return json({enabled:true});
+  if(body.action==='payment_webhook_check'){
+   const key=Deno.env.get('YOCO_SECRET_KEY')?.trim(),url=Deno.env.get('SUPABASE_URL');
+   if(!key||!url)return json({error:'Yoco checking is not configured.'},503);
+   const response=await fetch('https://payments.yoco.com/api/webhooks',{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(15000)});
+   if(!response.ok)return json({error:'Could not check Yoco notifications. Please check Yoco directly.'},502);
+   const result=await response.json();
+   return json(webhookCoverage(result?.subscriptions,`${url.replace(/\/$/,'')}/functions/v1/yoco-webhook`));
+  }
+  if(['payment_review','payment_check','payment_note'].includes(body.action)){
+   const checkout=body.checkout;
+   if(checkout!=null&&(typeof checkout!=='string'||checkout.length<1||checkout.length>200||!/^[-_a-zA-Z0-9]+$/.test(checkout)))return json({error:'Check the checkout reference.'},400);
+   if(body.action==='payment_note'){
+    if(!checkout||typeof body.note!=='string'||body.note.trim().length<3||body.note.length>500)return json({error:'Enter a short review note.'},400);
+    const {error}=await db.rpc('owner_note_payment_review',{p_actor:user.id,p_checkout:checkout,p_note:body.note});
+    if(error)throw error;return json({saved:true});
+   }
+   const result=await db.rpc('owner_payment_review',{p_actor:user.id,p_checkout:checkout||null});
+   if(result.error)throw result.error;
+   if(body.action==='payment_review')return json(result.data);
+   if(!checkout||!result.data?.selected)return json({error:'This checkout is not in GymIQ. Compare the Yoco export and contact support.'},404);
+   const key=Deno.env.get('YOCO_SECRET_KEY')?.trim();
+   if(!key)return json({error:'Yoco checking is not configured.'},503);
+   const response=await fetch(`https://payments.yoco.com/api/checkouts/${encodeURIComponent(checkout)}`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(15000)});
+   if(!response.ok)return json({error:'Could not check Yoco. Try again or review it in Yoco.'},502);
+   const provider=await response.json();
+   return json({checkout:result.data.selected,provider:checkoutReview(provider,result.data.selected)});
+  }
   if(['codes','create_code','revoke_code'].includes(body.action)){
    const args:Record<string,unknown>={p_actor:user.id,p_action:body.action==='codes'?'list':body.action==='create_code'?'create':'revoke'};
    let code:string|undefined;

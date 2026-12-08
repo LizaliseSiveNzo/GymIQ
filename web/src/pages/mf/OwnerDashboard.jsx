@@ -1,4 +1,5 @@
 import OwnerAccessCodes from '../../components/ui/OwnerAccessCodes.jsx';
+import PaymentReview from '../../components/ui/PaymentReview.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {QRCodeSVG} from 'qrcode.react';
@@ -27,6 +28,7 @@ export function OwnerReport({data,loading,error,filters,onFilters,onRefresh}){
   {!data&&loading&&<p role="status">Loading your business report…</p>}
   {data&&<>
    <OwnerAccessCodes/>
+   <PaymentReview/>
    <p className="owner-updated subtle">Updated {new Intl.DateTimeFormat('en-ZA',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Johannesburg'}).format(new Date(data.as_of))} SAST · {count(data.excluded_accounts)} owner/test accounts excluded</p>
    <div className="owner-metrics">{stats.map(([label,value,detail])=><section className="mf-card" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></section>)}</div>
    <section className="mf-card"><h2>Live coach API costs</h2>{data.live_cost?<><p className="subtle">This calendar month · includes owner and test use · starts when tracking was enabled</p><dl className="owner-key-values"><div><dt>Estimated Google cost</dt><dd>${Number(data.live_cost.estimated_usd).toFixed(4)} USD</dd></div><div><dt>Live time reserved</dt><dd>{(Number(data.live_cost.reserved_seconds)/60).toFixed(1)} min</dd></div><div><dt>People using Live</dt><dd>{count(data.live_cost.users)}</dd></div><div><dt>Reported conversation turns</dt><dd>{count(data.live_cost.reported_turns)}</dd></div><div><dt>Blocks with no reported turns</dt><dd>{count(data.live_cost.leases-data.live_cost.leases_with_turns)}</dd></div><div><dt>Turns with incomplete usage details</dt><dd>{count(data.live_cost.incomplete_turns)}</dd></div></dl><p className="subtle">Estimate from token details reported by the app at Google’s published Gemini 3.8 Live rates. Interrupted calls, missing reports, tool usage and other API services may add costs. Confirm charges in Google billing; this is not total business profit and does not include fees, taxes or hosting.</p></>:<p className="subtle">Live cost tracking is temporarily unavailable.</p>}</section>
