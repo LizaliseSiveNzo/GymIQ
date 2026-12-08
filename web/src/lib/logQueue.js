@@ -1,5 +1,5 @@
 import {supabase} from './supabaseClient.js';
-import {makeQueuedLog,syncQueueBatch,validSyncAck} from './logQueueCore.js';
+import {makeQueuedLog,syncQueueBatch,validSyncAck,settleFoodBeforeRemoval} from './logQueueCore.js';
 let database;const listeners=new Set(),syncListeners=new Set(),running=new Map();
 const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('gymiq-log-sync'):null;
 const changed=()=>{listeners.forEach(fn=>fn());channel?.postMessage({type:'changed'});};
@@ -34,6 +34,9 @@ export async function queueLog(userId,kind,payload,id=crypto.randomUUID()){
 }
 export async function retryPending(userId){for(const entry of await queueStore.list(userId))if(entry.status!=='conflict')await queueStore.put({...entry,status:'queued',nextAttemptAt:0,attempts:0});changed();return syncPending(userId);}
 export async function forgetPending(id,userId){await queueStore.remove(id,userId);changed();}
+export async function prepareFoodRemoval(id,userId){
+ return settleFoodBeforeRemoval({id,userId,online:()=>navigator.onLine,sync:syncPending,list:queueStore.list});
+}
 export function syncPending(userId){
  if(running.has(userId))return running.get(userId);
  const run=syncQueueBatch({userId,store:queueStore,online:()=>true,send:async entry=>{

@@ -6,6 +6,13 @@ export function classifySyncError(error){
  return {status:'queued',message:'Connection unavailable. Your entry is still on this device.'};
 }
 export function retryDelay(attempt){return Math.min(300000,2000*2**Math.min(attempt,8));}
+// Never remove a food while its save may still be in flight: a late save could
+// otherwise put it back after the deletion. Keep the queued copy on failure.
+export async function settleFoodBeforeRemoval({id,userId,online,sync,list}){
+ if(!online())throw Error('Connect to the internet before removing this food.');
+ await sync(userId);
+ if((await list(userId)).some(entry=>entry.id===id))throw Error('This food has not finished syncing. Please retry sync before removing it.');
+}
 export function validSyncAck(result,id){
  return result?.status==='removed'&&result.record==null||result?.status==='synced'&&result.record?.id===id;
 }

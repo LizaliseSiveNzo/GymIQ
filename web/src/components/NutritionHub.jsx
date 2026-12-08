@@ -6,7 +6,7 @@ import { RECIPES, SLOTS, WEEKLY_PLANS, calorieGuide, mealTotals, localDay, perio
 import './nutrition.css';
 import {useLogSync} from '../context/LogSyncContext.jsx';
 import {dailyNutrients} from '../lib/dailyNutrients.js';
-import {subscribeSynced} from '../lib/logQueue.js';
+import {subscribeSynced,prepareFoodRemoval} from '../lib/logQueue.js';
 import QuickMeals,{mealPayload} from './ui/QuickMeals.jsx';
 import AddFoodSheet from './ui/AddFoodSheet.jsx';
 import {isLiveCoachOpen} from '../lib/liveCoachPresence.js';
@@ -21,6 +21,7 @@ import DiaryNutrientsDialog from './ui/DiaryNutrientsDialog.jsx';
 import {diaryNutrients} from '../lib/diaryNutrients.js';
 import {analyzeMealPhoto} from '../lib/mealVision.js';
 import {hasAiConsent,requestAiConsent} from '../lib/aiConsent.js';
+import {queueMealCard} from '../lib/mealCardLog.js';
 import {useCoachPageContext} from '../shell/coachContext.js';
 const AiReviewCard=lazy(()=>import('./ui/AiReviewCard.jsx'));
 const QuickCommand=lazy(()=>import('./ui/QuickCommand.jsx'));
@@ -224,29 +225,32 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     });
   }
   async function toggleEaten(card){
-    if(busy)return;
-    await action(async()=>{
+    if(busy||foodWriteLock.current)return;
+    foodWriteLock.current=true;
+    try{await action(async()=>{
       if(card.eaten){
-        await sync.forget(card.id);
-        if(sync.online){const {error}=await supabase.from('calorie_transactions').delete().eq('id',card.id).eq('user_id',userId).eq('kind','food');if(error)throw Error('Could not remove that entry.');}
-        patchCard(card.id,{eaten:false});
+        const logId=card.logId||card.id;
+        await prepareFoodRemoval(logId,userId);
+        const {error}=await supabase.from('calorie_transactions').delete().eq('id',logId).eq('user_id',userId).eq('kind','food');
+        if(error)throw Error('Could not remove that entry.');
+        patchCard(card.id,{eaten:false,logId:null});
         await refresh();
       }else{
         if(!card.name.trim())throw Error('Name this meal before ticking it.');
         if(card.items)mealTotals(card.items,foods);
         else if(!Number.isInteger(Number(card.kcal))||Number(card.kcal)<1||Number(card.kcal)>10000)throw Error('Enter valid calories.');
-        await sync.enqueue('food',mealPayload({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},day),card.id);
-        patchCard(card.id,{eaten:true});
+        const logId=await queueMealCard({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},enqueueFood);
+        patchCard(card.id,{eaten:true,logId});
         setNotice('Meal ticked. It enters your diary and totals after sync.');
       }
-    });
+    });}finally{foodWriteLock.current=false;}
   }
   async function logFromEditor(){
     const card=cardById(editingId);if(!card||card.eaten)return;
     if(foodWriteLock.current)return;foodWriteLock.current=true;
     try{await action(async()=>{
-        await enqueueFood({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},card.id);
-        patchCard(card.id,{eaten:true});editorNewCardId.current=null;setEditingId(null);onSectionChange('diary');
+        const logId=await queueMealCard({name:card.name,slot:card.slot,items:card.manual?null:card.items,kcal:Number(card.kcal),product_macros:card.manual?parseCorrectedProductMacros(card.product_macros):null},enqueueFood);
+        patchCard(card.id,{eaten:true,logId});editorNewCardId.current=null;setEditingId(null);onSectionChange('diary');
         setNotice('Food saved on this device. It enters your diary and totals after sync.');
       });}finally{foodWriteLock.current=false;}
   }
@@ -278,8 +282,10 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     if(error)throw Error('Could not save this meal.');setSaved(v=>[data,...v]);setNotice('Meal saved to your library.');
   });}
   async function removeFood(entry){await action(async()=>{
+    await prepareFoodRemoval(entry.id,userId);
     const {error}=await supabase.from('calorie_transactions').delete().eq('id',entry.id).eq('user_id',userId).eq('kind','food');
     if(error)throw Error('Could not remove that entry.');
+    setCards(cs=>cs.map(c=>(c.logId||c.id)===entry.id?{...c,eaten:false,logId:null}:c));
     const cleared=await supabase.from('nutrition_day_status').delete().eq('user_id',userId).eq('day',day);
     if(cleared.error)throw Error('Entry removed, but day status could not refresh.');
     await refresh();setNotice('Food entry removed. Totals updated.');
