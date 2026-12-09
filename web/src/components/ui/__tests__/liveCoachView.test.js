@@ -56,6 +56,15 @@ describe('floating Live coach during a workout',()=>{
   const on=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,initiallyOpen:true,cameraEnabled:true,cameraAvailable:true,poseExercise:'Squat',poseView:{status:'tracking',reps:3}}));
   expect(on).toContain('Movement tracking');expect(on).toContain('3 estimated reps');
  });
+ it('shows the current rep count on both camera views, including after ten reps and while waiting',()=>{
+  for(const View of [LiveCoachView,FloatingLiveCoachView]){
+   for(const [status,reps] of [['tracking',0],['tracking',10],['tracking',11],['waiting',4]]){
+    const html=renderToStaticMarkup(createElement(View,{...props,cameraEnabled:true,cameraAvailable:true,poseExercise:'Squat',poseView:{status,reps}}));
+    expect(html).toContain(`aria-label="${reps} estimated reps"`);
+    expect(html).toContain(`<strong aria-hidden="true">${reps}</strong>`);
+   }
+  }
+ });
  it('is non-modal and keeps the off camera element mounted',()=>{
   const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,props));
   expect(html).toContain('Live coach during workout');

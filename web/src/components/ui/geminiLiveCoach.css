@@ -67,3 +67,7 @@
 .live-rep-overlay{left:10px;bottom:10px;max-width:calc(100% - 65px);padding:7px 10px;background:#172b24ef;font-size:13px;line-height:1.25}
 .live-camera-size{position:absolute;z-index:3;top:8px;right:8px;padding:8px 11px;border:0;border-radius:20px;background:#172b24df;color:#fff;font-size:12px;font-weight:700}
 .live-test-sound{margin-left:8px;padding:5px 9px;border:1px solid #aebeb1;border-radius:8px;background:white;color:#173b30;font:inherit}
+
+.live-rep-counter{position:absolute;z-index:3;top:8px;left:8px;display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 11px;border-radius:12px;background:#172b24eF;color:#fff;pointer-events:none;box-shadow:0 2px 8px #0003}
+.live-rep-counter span{font-size:10px;font-weight:800;letter-spacing:.08em}
+.live-rep-counter strong{font-size:23px;line-height:1;font-variant-numeric:tabular-nums}
