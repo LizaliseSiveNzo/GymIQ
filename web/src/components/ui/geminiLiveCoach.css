@@ -57,3 +57,13 @@
 .live-rep-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #91a497; }
 .live-rep-dot.is-tracking { background: #188a55; box-shadow: 0 0 0 3px #188a5525; }
 .live-rep-overlay { position: absolute; left: 5px; bottom: 5px; z-index: 1; padding: 4px 6px; border-radius: 6px; background: #143b30e8; color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+
+/* Large, clear movement feedback is independent of the coach's speech. */
+.live-self-view.is-pose,.floating-live-camera.is-pose{border:5px solid #d64545;transition:border-color .15s ease, box-shadow .15s ease}
+.live-self-view.is-pose.is-tracking,.floating-live-camera.is-pose.is-tracking{border-color:#20ab64}
+.live-self-view.is-pose.is-rep,.floating-live-camera.is-pose.is-rep{border-color:#268cff;box-shadow:0 0 0 5px #268cff55,0 12px 30px #0003}
+.floating-live-camera.is-large,.floating-live.is-left .floating-live-camera.is-large{position:fixed;top:calc(12vh + env(safe-area-inset-top));left:50%;right:auto;width:min(76vw,330px);height:min(48dvh,440px);aspect-ratio:auto;transform:translateX(-50%);border-radius:20px;z-index:2}
+.live-self-view.is-pose video,.floating-live-camera.is-pose video{object-fit:contain;background:#14201b}
+.live-rep-overlay{left:10px;bottom:10px;max-width:calc(100% - 65px);padding:7px 10px;background:#172b24ef;font-size:13px;line-height:1.25}
+.live-camera-size{position:absolute;z-index:3;top:8px;right:8px;padding:8px 11px;border:0;border-radius:20px;background:#172b24df;color:#fff;font-size:12px;font-weight:700}
+.live-test-sound{margin-left:8px;padding:5px 9px;border:1px solid #aebeb1;border-radius:8px;background:white;color:#173b30;font:inherit}
