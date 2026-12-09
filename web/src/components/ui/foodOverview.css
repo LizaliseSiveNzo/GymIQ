@@ -1,0 +1,55 @@
+/* Food overview follows the approved Training design, with existing logging flows. */
+.mf-app:has(.nutrition-hub--home) .mf-kicker { text-align:center; margin-top:14px; letter-spacing:.12em; }
+.mf-app .nutrition-hub--home .nutrition-overview { padding-top:8px; }
+.mf-app .nutrition-overview .nutrition-week-nav { display:flex; align-items:center; gap:8px; padding:10px 0 20px; }
+.mf-app .nutrition-overview .nutrition-week-nav > div { flex:1 1 auto; min-width:0; text-align:center; }
+.mf-app .nutrition-overview .nutrition-week-nav strong { display:block; font-size:.8rem; }
+.mf-app .nutrition-overview .nutrition-week-nav span { display:block; margin-top:4px; color:#61776a; font-size:.72rem; white-space:nowrap; }
+.mf-app .nutrition-overview .nutrition-week-arrow { display:flex; align-items:center; justify-content:center; box-sizing:border-box; flex:0 0 42px; width:42px; height:42px; padding:0; border:1px solid #dfeadd; border-radius:14px; background:#fff; color:#193c31; box-shadow:0 2px 0 #e1e9df,0 4px 12px rgba(25,60,49,.05); cursor:pointer; }
+.mf-app .nutrition-overview .nutrition-week-arrow:disabled { opacity:.4; box-shadow:none; }
+.mf-app .nutrition-overview .nutrition-week-arrow svg { display:block; width:20px; height:20px; flex:none; }
+.mf-app .nutrition-hub--home .nutrition-balance { padding:22px; border:1px solid #d7e6d4; border-radius:24px; background:#fff; box-shadow:0 9px 28px rgba(25,60,49,.07),0 0 26px rgba(185,245,54,.16); }
+.mf-app .nutrition-overview .nutrition-balance h1 { margin:0; font-size:1.5rem; letter-spacing:-.04em; }
+.mf-app .nutrition-week-calendar { display:block; position:relative; margin:22px 0 24px; }
+.mf-app .nutrition-week-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.mf-app .nutrition-week-day { min-width:0; min-height:69px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:14px; color:#60766a; font-size:.72rem; }
+.mf-app .nutrition-week-day strong { color:#193c31; font-size:.95rem; }
+.mf-app .nutrition-week-day small { height:10px; color:#527c43; font-size:.8rem; line-height:10px; }
+.mf-app .nutrition-week-day.is-selected { color:#20472f; background:#edf9dc; box-shadow:inset 0 0 0 1px #bdda98,0 0 14px rgba(185,245,54,.14); }
+.mf-app .nutrition-week-calendar .nutrition-date { display:block; position:absolute; inset:0; width:100%; max-width:none; margin:0; cursor:pointer; }
+.mf-app .nutrition-week-calendar .nutrition-date > span { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.mf-app .nutrition-week-calendar .nutrition-date input { display:block; width:100%; height:100%; min-height:69px; padding:0; opacity:0; cursor:pointer; }
+.mf-app .nutrition-week-calendar:focus-within { outline:3px solid #47745b; outline-offset:3px; border-radius:14px; }
+.mf-app .nutrition-hub--home .nutrition-periods { margin-top:0; padding:4px; border-radius:13px; background:#f0f5eb; }
+.mf-app .nutrition-hub--home .nutrition-periods button { min-height:38px; border-radius:10px; }
+.mf-app .nutrition-hub--home .nutrition-periods button.is-active { color:#193c31; background:#fff; box-shadow:0 2px 7px rgba(25,60,49,.12); }
+.mf-app .nutrition-hub--home .nutrition-numbers { gap:12px; margin:23px 0 17px; }
+.mf-app .nutrition-hub--home .nutrition-numbers>div+div { padding-left:16px; border-left:1px solid #e8eee6; }
+.mf-app .nutrition-hub--home .nutrition-numbers strong { font-variant-numeric:tabular-nums; }
+.mf-app .nutrition-hub--home .nutrition-calorie-meter { height:8px; background:#e9f0e6; }
+.mf-app .nutrition-hub--home .nutrition-calorie-meter span { background:#a5db51; box-shadow:0 0 12px rgba(185,245,54,.48); }
+.mf-app .nutrition-guide-difference { display:flex; justify-content:space-between; gap:8px; margin-top:10px; color:#345843; font-size:.72rem; font-weight:700; }
+.mf-app .nutrition-hub--home .nutrition-macros { margin-top:20px; padding:18px 0 0; border:0; border-top:1px solid #e8eee6; border-radius:0; background:transparent; }
+.mf-app .nutrition-hub--home .nutrition-macros h2 { font-size:1.06rem; }
+.mf-app .nutrition-hub--home .nutrition-diary-section { padding:28px 0 0; border:0; background:transparent; }
+.mf-app .nutrition-hub--home .nutrition-diary-heading h2 { font-size:1.3rem; letter-spacing:-.04em; }
+.mf-app .nutrition-hub--home .nutrition-add-food,
+.mf-app .nutrition-hub--home .nutrition-save-day { background:#193c31; border:1px solid #102f23; color:#fff; border-radius:14px; box-shadow:0 3px 0 #102b20,0 8px 20px rgba(25,60,49,.18); }
+.mf-app .nutrition-hub--home .nutrition-add-food:hover,
+.mf-app .nutrition-hub--home .nutrition-save-day:hover { background:#102f23; }
+.mf-app .nutrition-hub--home .nutrition-save-day:disabled { opacity:.5; box-shadow:none; }
+.mf-app .nutrition-hub--home .diary-entry { display:flex; flex-wrap:wrap; margin:9px 0; overflow:hidden; border:1px solid #e0eadc; border-radius:18px; background:#fff; box-shadow:0 3px 12px rgba(25,60,49,.04); }
+.mf-app .nutrition-hub--home .diary-entry-details { align-items:center; gap:12px; padding:12px; }
+.mf-app .nutrition-hub--home .diary-entry-media { width:60px; height:60px; border-radius:13px; overflow:hidden; }
+.mf-app .nutrition-hub--home .diary-entry-media .food-image { width:60px; height:60px; min-height:0; object-fit:cover; }
+.mf-app .nutrition-hub--home .diary-entry-placeholder { min-height:60px; }
+.mf-app .nutrition-hub--home .diary-entry-body { padding:0; }
+.mf-app .nutrition-hub--home .diary-entry-body strong { font-size:.86rem; }
+.mf-app .nutrition-hub--home .diary-entry-body .subtle { color:#527c43; font-size:.68rem; text-transform:capitalize; }
+.mf-app .nutrition-hub--home .diary-entry-kcal { display:grid; justify-items:end; flex:none; }
+.mf-app .nutrition-hub--home .diary-entry-kcal strong { font-size:1rem; font-variant-numeric:tabular-nums; }
+.mf-app .nutrition-hub--home .diary-entry-kcal small { color:#60766a; font-size:.67rem; }
+.mf-app .nutrition-hub--home .diary-entry-actions { display:flex; flex-direction:row; justify-content:flex-end; width:100%; padding:0 10px 10px; }
+.mf-app .nutrition-hub--home .diary-entry-actions .btn { min-height:36px; padding:6px 12px; background:#f4f8f2; border-radius:10px; color:#345843; font-size:.72rem; }
+@media (max-width:380px) { .mf-app .nutrition-hub--home .nutrition-balance { padding:18px 15px; } .mf-app .nutrition-hub--home .nutrition-periods button { padding:8px 9px; } .mf-app .nutrition-hub--home .diary-entry-media,.mf-app .nutrition-hub--home .diary-entry-media .food-image { width:52px; height:52px; } }
+
