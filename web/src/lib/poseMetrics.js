@@ -13,10 +13,11 @@ export const L = { // BlazePose landmark indices we use
 };
 
 // Interior angle at point b (degrees) formed by a-b-c.
-export function angle(a, b, c) {
+export function angle(a, b, c, frame = {}) {
   if (!a || !b || !c) return null;
-  const abx = a.x - b.x, aby = a.y - b.y;
-  const cbx = c.x - b.x, cby = c.y - b.y;
+  const width = frame.width || 1, height = frame.height || 1;
+  const abx = (a.x - b.x) * width, aby = (a.y - b.y) * height;
+  const cbx = (c.x - b.x) * width, cby = (c.y - b.y) * height;
   const dot = abx * cbx + aby * cby;
   const mA = Math.hypot(abx, aby), mC = Math.hypot(cbx, cby);
   if (!mA || !mC) return null;
@@ -26,9 +27,9 @@ export function angle(a, b, c) {
 }
 
 // Angle of vector b->a from vertical (0 = straight up, 90 = horizontal).
-export function fromVertical(a, b) {
+export function fromVertical(a, b, frame = {}) {
   if (!a || !b) return null;
-  const dx = a.x - b.x, dy = a.y - b.y;
+  const dx = (a.x - b.x) * (frame.width || 1), dy = (a.y - b.y) * (frame.height || 1);
   return (Math.atan2(Math.abs(dx), Math.abs(dy)) * 180) / Math.PI;
 }
 
@@ -37,9 +38,9 @@ const vis = (lm, i) => {
   return p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x>=0 && p.x<=1 && p.y>=0 && p.y<=1 && (p.visibility ?? 0)>0.5 ? p : null;
 };
 // Pick whichever side (left/right) is more confidently visible.
-function sideAngle(lm, aI, bI, cI, aI2, bI2, cI2) {
-  const l = angle(vis(lm, aI), vis(lm, bI), vis(lm, cI));
-  const r = angle(vis(lm, aI2), vis(lm, bI2), vis(lm, cI2));
+function sideAngle(lm, aI, bI, cI, aI2, bI2, cI2, frame) {
+  const l = angle(vis(lm, aI), vis(lm, bI), vis(lm, cI), frame);
+  const r = angle(vis(lm, aI2), vis(lm, bI2), vis(lm, cI2), frame);
   if (l != null && r != null) return (l + r) / 2;
   return l != null ? l : r;
 }
@@ -49,19 +50,19 @@ function sideAngle(lm, aI, bI, cI, aI2, bI2, cI2) {
 export const EXERCISE_DEFS = {
   Squat: {
     label: 'Squat',
-    primary: (lm) => sideAngle(lm, L.lHip, L.lKnee, L.lAnkle, L.rHip, L.rKnee, L.rAnkle), // knee angle
-    torso: (lm) => {
+    primary: (lm, frame) => sideAngle(lm, L.lHip, L.lKnee, L.lAnkle, L.rHip, L.rKnee, L.rAnkle, frame), // knee angle
+    torso: (lm, frame) => {
       const sh = vis(lm, L.lShoulder) || vis(lm, L.rShoulder);
       const hp = vis(lm, L.lHip) || vis(lm, L.rHip);
-      return fromVertical(sh, hp);
+      return fromVertical(sh, hp, frame);
     },
     down: 100, up: 155, // knee angle: bottom < 100°, standing > 155°
   },
   'Push-Up': {
     label: 'Push-Up',
-    primary: (lm) => sideAngle(lm, L.lShoulder, L.lElbow, L.lWrist, L.rShoulder, L.rElbow, L.rWrist), // elbow angle
-    torso: (lm) => { // body line: shoulder-hip-knee straightness deviation from 180
-      const a = sideAngle(lm, L.lShoulder, L.lHip, L.lKnee, L.rShoulder, L.rHip, L.rKnee);
+    primary: (lm, frame) => sideAngle(lm, L.lShoulder, L.lElbow, L.lWrist, L.rShoulder, L.rElbow, L.rWrist, frame), // elbow angle
+    torso: (lm, frame) => { // body line: shoulder-hip-knee straightness deviation from 180
+      const a = sideAngle(lm, L.lShoulder, L.lHip, L.lKnee, L.rShoulder, L.rHip, L.rKnee, frame);
       return a == null ? null : Math.abs(180 - a);
     },
     down: 100, up: 155, // elbow angle: bottom < 100°, top > 155°
@@ -72,7 +73,7 @@ export const EXERCISE_DEFS = {
 // (min primary angle) and torso reading at the bottom of each rep.
 export function createAnalyzer(exercise) {
   const def = EXERCISE_DEFS[exercise] || EXERCISE_DEFS.Squat;
-  let state = 'up';           // up | down
+  let state = 'unarmed';      // unarmed | up | down
   let reps = 0;
   let repMin = 999;           // min primary angle in the current descent
   let repTorsoAtMin = null;
@@ -82,12 +83,13 @@ export function createAnalyzer(exercise) {
 
   return {
     def,
-    push(lm, tSec) {
+    push(lm, tSec, frame) {
       frames += 1;
-      const p = def.primary(lm);
+      const p = def.primary(lm, frame);
       if (p == null) return;
       tracked += 1;
-      const torso = def.torso(lm);
+      const torso = def.torso(lm, frame);
+      if (state === 'unarmed') { if (p > def.up) state = 'up'; return; }
       if (state === 'up') {
         if (p < def.down) { state = 'down'; repMin = p; repTorsoAtMin = torso; repStart = tSec; }
       } else { // descending / at bottom
@@ -100,7 +102,7 @@ export function createAnalyzer(exercise) {
       }
     },
     live() { return { reps, state }; },
-    invalidate() { state='up'; repMin=999; repTorsoAtMin=null; },
+    invalidate() { state='unarmed'; repMin=999; repTorsoAtMin=null; },
     finish() {
       return { reps, perRep, coverage: frames ? tracked / frames : 0 };
     },
@@ -154,3 +156,4 @@ export const CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
 ];
+

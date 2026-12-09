@@ -9,6 +9,7 @@ import {toolsForLiveContext,isBlockedProgrammeEdit} from '../../lib/liveWorkoutT
 import {acquireLiveCamera, stopCameraStream, liveCameraStatus} from '../../lib/liveCamera.js';
 import {createLiveReconnect,updateLiveResumeHandle} from '../../lib/liveReconnect.js';
 import {liveUsageCounts} from '../../lib/liveUsage.js';
+import {sendLiveChangeOutcome} from '../../lib/liveChangeOutcome.js';
 import LiveCoachView, {FloatingLiveCoachView} from './LiveCoachView.jsx';
 import useLivePose from '../../hooks/useLivePose.js';
 
@@ -117,6 +118,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const reconnecting = useRef(false);
   const reconnectLoop = useRef(null);
   const pendingReplies = useRef(new Map());
+  const pendingOutcomes = useRef([]);
   const liveCredentials = useRef(null);
   const localToolResults = useRef(new Map());
   const sessionReviews = useRef(new Map());
@@ -134,7 +136,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   function endAll() {
     generation.current++;
     socketGeneration.current++;
-    reconnecting.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current.clear();localToolResults.current.clear();sessionReviews.current.clear();
+    reconnecting.current=false;resumeHandle.current=null;liveCredentials.current=null;pendingReplies.current.clear();pendingOutcomes.current=[];localToolResults.current.clear();sessionReviews.current.clear();
     reconnectLoop.current?.stop();reconnectLoop.current=null;
     cameraGeneration.current++;
     cameraLastFrame.current=0;
@@ -244,6 +246,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     for(const [id,response] of pendingReplies.current){
       if(!cancelledTools.current.has(id)){try{session.sendToolResponse({functionResponses:[response]});pendingReplies.current.delete(id);}catch{/* Keep the reply for another reconnect. */}}
     }
+    pendingOutcomes.current=pendingOutcomes.current.filter(outcome=>!sendLiveChangeOutcome(session,outcome));
     return true;
   }
 
@@ -388,6 +391,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   async function applyProposal(p, discard) {
     if(applying.current.has(p.id))return;
+    const current=generation.current;
+    const report=outcome=>{if(current!==generation.current||!getAiConsent())return;if(!sendLiveChangeOutcome(sessionRef.current,outcome))pendingOutcomes.current.push(outcome);};
     applying.current.add(p.id);setError(null);
     try{
       if(p.kind==='session_change'){
@@ -406,7 +411,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         if(!discard)window.dispatchEvent(new Event('gymiq-coach-updated'));
       }
       setProposals(list=>list.map(x=>x.id===p.id?{...x,status:discard?'discarded':'applied',token:undefined}:x));
-    }catch(e){setError(new Error(e.message||'Could not apply this change.'));}
+      report(discard?'discarded':'applied');
+    }catch(e){setError(new Error(e.message||'Could not apply this change.'));report('failed');}
     finally{applying.current.delete(p.id);}
   }
 
@@ -561,6 +567,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
   return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} onPoseExercise={setPoseExercise}/>;
 }
+
 
 
 

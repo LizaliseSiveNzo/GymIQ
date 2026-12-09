@@ -550,7 +550,7 @@ export default function SessionPlayer() {
           setActiveIdx(nextIndex<0?0:nextIndex);
         }
         // Update the snapshot immediately so back-to-back tool calls cannot use an old plan.
-        const currentKey=args.action==='replace'&&change.item?.key===latest.active.key?change.next.key:latest.active.key;
+        const currentKey=args.action==='replace'&&change.item?.key===latest.active?.key?change.next.key:latest.active?.key;
         liveWorkoutRef.current={...latest,plan:data,active:data.find(row=>row.key===currentKey)||data.find(row=>!excludedKeys.includes(row.key))||null};
         setPlan(data);timer.saveRecovery();forceRender();
         return {status:'updated',message:change.description+'. This change applies to the current workout only; logged sets were kept.',scope:'current workout only',exercise:change.next?.name||change.item?.name,targets:change.next?.scheme};
@@ -760,4 +760,5 @@ export default function SessionPlayer() {
 }
 
 function keyFor(peId, name) { return peId ? `pe_${peId}` : `nm_${name}`; }
+
 
