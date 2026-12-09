@@ -10,6 +10,7 @@ import DeferredAnalytics from './components/DeferredAnalytics.jsx';
 import RouteLoadBoundary from './components/RouteLoadBoundary.jsx';
 import {registerOfflineApp} from './lib/offlineApp.js';
 import App from './App.jsx';
+import AppUpdateNotice from './components/ui/AppUpdateNotice.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { LogSyncProvider } from './context/LogSyncContext.jsx';
 import './styles/design-system.css';
@@ -23,7 +24,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <LogSyncProvider><App /></LogSyncProvider>
       </AuthProvider>
     </BrowserRouter></RouteLoadBoundary>
-    <DeferredAnalytics />
+    <DeferredAnalytics /><AppUpdateNotice />
   </React.StrictMode>
 );
 registerOfflineApp();

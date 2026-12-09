@@ -1,0 +1,24 @@
+.membership-active {
+  padding: 24px;
+  border: 1px solid #d5e4d9;
+  border-radius: 20px;
+  background: #edf5ef;
+  color: #173c2e;
+}
+.membership-active-top { display: flex; align-items: center; gap: 10px; }
+.membership-check { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: #1d5c42; color: white; font-weight: 800; }
+.membership-status { font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.membership-active h2 { margin: 18px 0 12px; font-size: 26px; letter-spacing: -.03em; }
+.membership-time { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.membership-time strong { font-size: 48px; line-height: 1; letter-spacing: -.05em; }
+.membership-time span { font-size: 14px; font-weight: 700; }
+.membership-active p { color: #50675b; line-height: 1.55; font-size: 13px; }
+.membership-add { margin-top: 20px; border-top: 1px solid #cfdfd2; }
+.membership-add summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; cursor: pointer; font-weight: 700; list-style: none; }
+.membership-add summary::-webkit-details-marker { display: none; }
+.membership-add summary span { font-size: 22px; }
+.membership-add[open] summary span { transform: rotate(45deg); }
+.membership-add .btn { margin-top: 12px; }
+.membership-refresh { padding: 8px 0; border: 0; background: transparent; color: #3d6552; cursor: pointer; font: inherit; font-size: 13px; text-decoration: underline; }
+.membership-refresh:disabled { opacity: .55; cursor: default; }
+.membership-active .membership-offline { font-weight: 700; }
