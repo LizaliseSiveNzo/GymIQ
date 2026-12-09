@@ -5,6 +5,7 @@ import {useAuth} from '../../context/AuthContext.jsx';
 import {loadWorkoutWeek,savedWorkoutWeek,weekStart,dayKey,addDays,calendarWeekDays,workoutDayTitle} from '../../lib/workoutWeek.js';
 import {offlineWeek,readView} from '../../lib/deviceCache.js';
 import './workoutWeek.css';
+import './trainingOverview.css';
 import useMembership from '../../hooks/useMembership.js';
 import PremiumPaywall from '../../components/ui/PremiumPaywall.jsx';
 import MorningDrills from '../../components/ui/MorningDrills.jsx';
@@ -14,6 +15,19 @@ export function TrainingCalendar({days,today}){
  const names=['M','T','W','T','F','S','S'];
  const labels={workout:'Workout completed',planned_rest:'Rest marked',rest_or_missed:'Rest / missed · no workout logged',today:'Today',upcoming:'Upcoming',not_started:'Before programme started',unknown:'Not confirmed offline',in_progress:'Workout in progress'};
  return <div className="daystrip" aria-label="Days of the week">{days.map(({date,status},i)=><div key={date} className={`day-pill ${date===today?'today':''} ${status==='workout'?'week-calendar-done':['rest_or_missed','planned_rest'].includes(status)?'week-calendar-rest':''}`} title={`${date}: ${labels[status]}`} aria-label={`${date}: ${labels[status]}`}><span>{names[i]}</span><span className="d">{Number(date.slice(-2))}</span><span className="day-dot">{status==='workout'?'✓':status==='planned_rest'?'R':status==='rest_or_missed'?'–':''}</span></div>)}</div>;
+}
+export function TrainingWeekOverview({week,today,past,calendarDays,days,completed,restDays,restTarget,nextDay,exercises,fromDevice}){
+ const next=days.find(day=>String(day.id)===String(nextDay));
+ const nextExercises=next?(exercises||[]).filter(exercise=>String(exercise.day_id)===String(next.id)):[];
+ const progress=days.length?Math.min(100,Math.round(completed/days.length*100)):0;
+ return <section className="training-week-overview" aria-label="Weekly training overview">
+  <div className="training-overview-heading"><div><span className="training-eyebrow">YOUR TRAINING</span><h2>{past?'Week in review':'Your week'}</h2></div><span className="training-overview-dates">{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div>
+  <TrainingCalendar days={calendarDays} today={today}/>
+  <div className="training-week-progress"><span>WEEKLY PROGRESS</span><strong className="training-progress-percent">{progress}%</strong></div>
+  <div className="training-progress-track" role="progressbar" aria-label="Weekly workouts completed" aria-valuemin={0} aria-valuemax={days.length||1} aria-valuenow={Math.min(completed,days.length)}><span style={{width:`${progress}%`}}/></div>
+  <div className="training-stats workout-week-stats"><div className="training-stat"><strong>{completed}<small> / {days.length}</small></strong><span>Workouts completed</span></div><div className="training-stat"><strong>{restDays}</strong><span>Rest / missed days</span></div><div className="training-stat"><strong>{restTarget}</strong><span>Rest days planned</span></div></div>
+  {!past&&nextDay&&!fromDevice&&<div className="training-up-next"><div className="training-up-next-copy"><span className="training-eyebrow">UP NEXT</span><strong>{next?workoutDayTitle(next):'Your next workout'}</strong>{nextExercises.length>0&&<small>{nextExercises.length} exercises · {nextExercises.slice(0,2).map(exercise=>exercise.name).join(' · ')}</small>}</div><Link className="btn btn-primary workout-next-button" to={`/workout/day/${nextDay}`}>Start next workout</Link></div>}
+ </section>;
 }
 function ProgrammeWorkoutTab({premium=false}){
  const {profile}=useAuth();
@@ -45,22 +59,17 @@ function ProgrammeWorkoutTab({premium=false}){
  const isLoaded=data?.week_start===week;
  return <TabShell active="workout" title="Your training">
   <div className="training-page">
-  <header className="training-page-heading"><h1>Your training</h1><p>Your week, all in one place.</p></header>
-  <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}>←</button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost" aria-label="Next week" disabled={busy||week>=current} onClick={()=>setWeek(addDays(week,7))}>→</button>{past&&<button className="btn btn-secondary" disabled={busy} onClick={()=>setWeek(current)}>This week</button>}</nav>
+  <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}>←</button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost" aria-label="Next week" disabled={busy||week>=current} onClick={()=>setWeek(addDays(week,7))}>→</button></nav>
+  {past&&<button className="btn btn-secondary training-return-week" disabled={busy} onClick={()=>setWeek(current)}>Return to this week</button>}
   {!premium&&!past&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}
   {error&&<p className="inline-error" role="alert">{error} <button className="btn btn-ghost" onClick={()=>setRetry(n=>n+1)}>Try again</button>{!isLoaded&&readView(profile?.id,'last-training-week')?.data?.week_start&&<Link className="btn btn-secondary" to={`/workout?week=${readView(profile.id,'last-training-week').data.week_start}`}>Open last saved week</Link>}</p>}
   {busy&&!isLoaded&&<div className="mf-card" role="status">Loading your training week…</div>}
   {data?.fromDevice&&<p className="mf-card" role="status">Showing your saved training week. Connect to refresh progress and start or resume a session.</p>}
   {isLoaded&&<>
    {programme?<>
-    <section className="training-week-overview" aria-label="Weekly training overview">
-    <div className="training-overview-heading"><div><span className="training-eyebrow">YOUR TRAINING</span><h2>{past?'Week in review':'Your week'}</h2></div><span className="training-overview-dates">{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div>
-    <TrainingCalendar days={calendarDays} today={today}/>
-    <div className="training-stats workout-week-stats"><div className="training-stat"><strong>{completed}<small> / {days.length}</small></strong><span>Workouts completed</span></div><div className="training-stat"><strong>{elapsedRestDays.length}</strong><span>Rest / missed days</span></div><div className="training-stat"><strong>{data.rest_target}</strong><span>Rest days planned</span></div></div>
-    {!past&&data.next_day&&!data.fromDevice&&<Link className="btn btn-primary workout-next-button" to={`/workout/day/${data.next_day}`}>Start next workout</Link>}
-    </section>
+    <TrainingWeekOverview week={week} today={today} past={past} calendarDays={calendarDays} days={days} completed={completed} restDays={elapsedRestDays.length} restTarget={data.rest_target} nextDay={data.next_day} exercises={data.exercises} fromDevice={data.fromDevice}/>
     {data.unfinished&&!past&&<section className="mf-card"><h3>Continue your workout</h3><p className="subtle">Your unfinished session is saved and paused.</p>{!data.fromDevice&&<Link className="btn btn-secondary" to={`/workout/session/${data.unfinished.day_id||'free'}?resume=${data.unfinished.id}`}>Return to session →</Link>}</section>}
-    <section className="training-workouts"><div className="training-section-heading"><div><span className="training-eyebrow">YOUR PROGRAMME</span><h2>Workouts</h2></div><span>{past?'Week in review':'This week'}</span></div>
+    <section className="training-workouts"><div className="training-section-heading"><div><span className="training-eyebrow">YOUR PROGRAMME</span><h2>Workouts</h2></div>{past&&<span>Week in review</span>}</div>
     <div className="workout-week-list">{days.map(d=>{const list=(data.exercises||[]).filter(e=>e.day_id===d.id),status=statuses[d.id]||{},extra=extras.filter(e=>e.day_id===d.id);return <Link key={d.id} to={`/workout/day/${d.id}?week=${week}`} className={`workout-week-day is-${status.status||'planned'}`} aria-label={`${workoutDayTitle(d)}, ${status.complete?'completed':status.status==='missed'?'missed':'planned'}`}><span className="workout-week-icon">{status.complete?'✓':status.status==='missed'?'!':d.label||d.name[0]}</span><span className="workout-week-copy"><b>{workoutDayTitle(d)}</b><span className="subtle">{status.complete?`Completed · ${status.performed?.length||0}/${list.length} exercises performed`:status.status==='missed'?`Missed · ${list.length} exercises`:`${list.length} exercises · ${list.slice(0,2).map(e=>e.name).join(', ')}${list.length>2?'…':''}`}</span></span>{extra.length>0&&<span className="badge badge-neutral">+{extra.length} optional</span>}<span className="workout-week-arrow" aria-hidden="true">↗</span></Link>;})}</div></section>
     <section className="workout-rest-card"><div className="training-section-heading"><div><span className="training-eyebrow">TAKE YOUR TIME</span><h2>Rest / missed days</h2></div><span>{elapsedRestDays.length} this week</span></div><p className="subtle">Past days without a logged workout appear here automatically.</p>
     {data.fromDevice&&<p className="subtle">Connect to confirm your training days.</p>}
@@ -82,4 +91,5 @@ export default function WorkoutTab(){
  if(access.checking&&!access.member)return <TabShell active="workout" title="Your training" showTitle><p role="status">Opening your training…</p></TabShell>;
  return <ProgrammeWorkoutTab premium={!!access.premium}/>;
 }
+
 

@@ -84,11 +84,15 @@ export default function MorningDrills() {
     else { setPicker(false); setNotice('Morning drills saved.'); }
   }
 
+  return <MorningDrillsCard selected={selected} loaded={loaded} picker={picker} busy={busy} notice={notice} demo={demo} daily={daily} onTogglePicker={()=>setPicker(p=>!p)} onToggle={toggle} onSave={save}/>;
+}
+
+export function MorningDrillsCard({selected,loaded,picker,busy,notice,demo,daily,onTogglePicker,onToggle,onSave}) {
   return (
     <section className="mf-card morning-drills">
       <div className="section-heading">
-        <h2>Morning drills</h2>
-        {!demo && <button type="button" className="btn btn-ghost" onClick={() => setPicker((p) => !p)}>{selected.length ? `Edit · ${selected.length}` : 'Choose exercises'}</button>}
+        <div><span className="morning-drills-eyebrow">A MOMENT FOR YOU</span><h2>Morning drills</h2></div>
+        {!demo && <button type="button" className="btn btn-ghost morning-drills-edit" aria-expanded={picker} onClick={onTogglePicker}>{selected.length ? `Edit · ${selected.length}` : 'Choose exercises'}</button>}
       </div>
 
       {!loaded ? <p className="subtle">Loading…</p>
@@ -110,14 +114,14 @@ export default function MorningDrills() {
           <div className="morning-drills-options">
             {DRILLS.map((d) => (
               <label key={d.id} className={`drill-option ${selected.includes(d.id) ? 'is-on' : ''}`}>
-                <input type="checkbox" checked={selected.includes(d.id)} onChange={() => toggle(d.id)} />
+                <input type="checkbox" checked={selected.includes(d.id)} onChange={() => onToggle(d.id)} />
                 <img src={d.image} alt="" className="drill-opt-img" loading="lazy" />
                 <span><b>{d.name}</b><i>{d.cue}</i></span>
               </label>
             ))}
           </div>
           <div className="launch-actions">
-            <button type="button" className="btn btn-primary" disabled={busy || selected.length < 3} onClick={save}>
+            <button type="button" className="btn btn-primary" disabled={busy || selected.length < 3} onClick={onSave}>
               {selected.length < 3 ? `Choose at least 3 (${selected.length})` : `Save ${selected.length} exercises`}
             </button>
           </div>
@@ -126,4 +130,5 @@ export default function MorningDrills() {
     </section>
   );
 }
+
 
