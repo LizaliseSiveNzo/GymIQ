@@ -12,6 +12,7 @@ import {liveUsageCounts} from '../../lib/liveUsage.js';
 import {sendLiveChangeOutcome} from '../../lib/liveChangeOutcome.js';
 import LiveCoachView, {FloatingLiveCoachView} from './LiveCoachView.jsx';
 import useLivePose from '../../hooks/useLivePose.js';
+import {playRepCue} from '../../lib/repFeedback.js';
 
 const SYSTEM_PROMPT = `You are "Coach GymIQ", the built-in assistant for GymIQ, a South African fitness app. Speak only English. Give practical, encouraging workout and nutrition help in short, spoken-friendly replies. Call get_live_camera_status before answering whether you can see the user or reviewing form. Only describe what recent frames actually show; if the view is unclear, ask the user to adjust the camera. If movement tracking is active, its rep count is only an estimate and does not establish safe form. Give one or two useful movement cues when visible, without claiming to diagnose injury, guarantee safe form or observe a whole repetition from a still image.`;
 
@@ -89,7 +90,14 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const playCtxRef = useRef(null);
   const selfVideoRef = useRef(null);
   const [poseExercise,setPoseExercise] = useState('');
-  const pose = useLivePose(selfVideoRef,open && cameraEnabled && cameraAvailable && !cameraSwitching,poseExercise);
+  const [poseSound,setPoseSound] = useState(true);
+  const poseSoundRef=useRef(true),poseAudio=useRef(null);
+  function unlockPoseAudio(){
+    try {const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!poseAudio.current||poseAudio.current.state==='closed')poseAudio.current=new Ctx();void poseAudio.current.resume().catch(()=>{});}catch{/* Visual feedback remains available. */}
+  }
+  function selectPoseExercise(value){if(value&&poseSoundRef.current)unlockPoseAudio();setPoseExercise(value);}
+  function changePoseSound(enabled){poseSoundRef.current=enabled;setPoseSound(enabled);if(enabled)unlockPoseAudio();}
+  const pose = useLivePose(selfVideoRef,open && cameraEnabled && cameraAvailable && !cameraSwitching,poseExercise,kind=>{if(poseSoundRef.current)playRepCue(poseAudio.current,kind);});
   const selfStream = useRef(null);
   const micStream = useRef(null);
   const micCtx = useRef(null);
@@ -146,6 +154,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
     try { micCtx.current?.close(); } catch { /* ignore */ }
     try { playCtxRef.current?.close(); } catch { /* ignore */ }
+    try { poseAudio.current?.close(); } catch { /* ignore */ }
+    poseAudio.current=null;
     try { micStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
     try { stopCameraStream(selfStream.current); } catch { /* ignore */ }
     try { sessionRef.current?.close(); } catch { /* ignore */ }
@@ -565,9 +575,8 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
-  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} onPoseExercise={setPoseExercise}/>;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} poseSound={poseSound} onPoseSound={changePoseSound} onPoseExercise={selectPoseExercise}/>;
 }
-
 
 
 
