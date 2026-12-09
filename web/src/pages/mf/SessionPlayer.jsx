@@ -32,7 +32,7 @@ import { exerciseDefault, loadExerciseTargets, targetKey } from '../../lib/exerc
 
 import {loadWorkoutWeek,weekStart,dayKey,exerciseIdentity} from '../../lib/workoutWeek.js';
 import {loadResumedWorkout,rememberWorkout,forgetWorkout} from '../../lib/workoutRecovery.js';
-import {numberedSets,numberForWorkingRow,workingRows,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../../lib/sessionSets.js';
+import {numberedSets,numberForWorkingRow,sessionSetRowCount,sessionSetTarget,canRemoveLastSetRow,workingRows,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../../lib/sessionSets.js';
 import {currentWorkoutForCoach,validateCoachSessionSwap,buildCoachSessionPlan} from '../../lib/liveWorkoutCoach.js';
 
 const DEFAULT_SCHEME = { sets: 3, repMin: 8, repMax: 12, rir: 2, restSeconds: 90 };
@@ -484,7 +484,7 @@ export default function SessionPlayer() {
 
   const initials = (name = '') => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase() || '?';
   const workingDone = (item) => numberedSets(done[item.key]).size;
-  const targetMet = (item) => workingDone(item) >= (item.scheme.sets || 0);
+  const targetMet = (item) => workingDone(item) >= sessionSetTarget(item.scheme.sets,extraRows[item.key],done[item.key]);
   const allMet = includedPlan.length > 0 && includedPlan.every(targetMet);
   const active = activeItem;
   liveWorkoutRef.current={active,plan,done,progress,availableEquipment,logId,excludedKeys};
@@ -635,7 +635,9 @@ export default function SessionPlayer() {
         const repsLabel = uni ? 'Reps/Side' : 'Reps';
         const rirColor = (r) => (r == null ? 'var(--text-subtle)' : r <= 1 ? 'var(--danger)' : r <= 3 ? 'var(--warning)' : 'var(--success)');
         const previous = previousFor(progress,item);
-        const totalRows = Math.max((item.scheme.sets || 3) + (extraRows[item.key] || 0), Math.max(0,...byNumber.keys()));
+        const totalRows = sessionSetRowCount(item.scheme.sets,extraRows[item.key],done[item.key]);
+        const lastRowBusy=!!rowBusy[`${item.key}_${totalRows-1}`];
+        const canRemoveRow=canRemoveLastSetRow(item.scheme.sets,extraRows[item.key],done[item.key],lastRowBusy||discardBusy||!!discard||showFinish||finishing);
         const idxs = [...Array(totalRows).keys()];
         const cellInput = { width: '100%', minHeight:44, boxSizing:'border-box', textAlign: 'center', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: '9px 4px', color: 'var(--ink)', font: 'inherit', fontSize: 16, MozAppearance: 'textfield' };
         const firstDraft = idxs.find((i) => !byNumber.has(i+1));
@@ -694,7 +696,11 @@ export default function SessionPlayer() {
               </div>;
             })}
 
-            <button type="button" className="btn btn-secondary" disabled={discardBusy||showFinish||finishing||totalRows>=1000} onClick={()=>setExtraRows(e=>({...e,[item.key]:Math.max((e[item.key]||0)+1,totalRows-(item.scheme.sets||3)+1)}))} style={{minHeight:44,marginTop:12}} aria-label={`Add set for ${item.name}`}>+ Add set</button>
+            <div className="session-set-actions">
+              <button type="button" className="btn btn-secondary" disabled={discardBusy||showFinish||finishing||totalRows>=1000} onClick={()=>setExtraRows(e=>({...e,[item.key]:Math.max((e[item.key]||0)+1,totalRows-(item.scheme.sets||3)+1)}))} aria-label={`Add set for ${item.name}`}>+ Add set</button>
+              <button type="button" className="btn btn-ghost" disabled={!canRemoveRow} onClick={()=>{if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}setExtraRows(e=>({...e,[item.key]:totalRows-(item.scheme.sets||3)-1}));}} aria-label={`Remove last set for ${item.name}`}>− Remove set</button>
+            </div>
+            {totalRows>1&&byNumber.has(totalRows)&&<p className="subtle session-set-hint">To remove the last saved set, uncheck it first.</p>}
 
             {showPlates && (
               <div className="subtle" style={{ fontSize: 11.5, marginTop: 8 }}>Per side: {plates.join(' + ')} kg</div>

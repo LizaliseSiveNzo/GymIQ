@@ -444,3 +444,6 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .mf-tab.active::after { display:none; }
 .mf-tab:focus-visible { outline:3px solid var(--info); outline-offset:-3px; }
 .has-workout-action .mf-content { padding-bottom:170px; }
+
+.session-set-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+.session-set-hint { margin:6px 0 0; font-size:12px; }
