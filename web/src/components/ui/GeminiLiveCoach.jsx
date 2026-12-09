@@ -91,13 +91,27 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const selfVideoRef = useRef(null);
   const [poseExercise,setPoseExercise] = useState('');
   const [poseSound,setPoseSound] = useState(true);
-  const poseSoundRef=useRef(true),poseAudio=useRef(null);
-  function unlockPoseAudio(){
-    try {const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!poseAudio.current||poseAudio.current.state==='closed')poseAudio.current=new Ctx();void poseAudio.current.resume().catch(()=>{});}catch{/* Visual feedback remains available. */}
+  const poseSoundRef=useRef(true),repFlashTimer=useRef(null);
+  const [repFlash,setRepFlash]=useState(false);
+  async function unlockPoseAudio(test=false){
+    try {
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx)return;
+      if(!playCtxRef.current||playCtxRef.current.state==='closed')playCtxRef.current=new Ctx();
+      const context=playCtxRef.current;
+      if(context.state==='suspended')await context.resume();
+      if(test)playRepCue(context,'rep');
+    }catch{/* The visual indicator remains available. */}
   }
-  function selectPoseExercise(value){if(value&&poseSoundRef.current)unlockPoseAudio();setPoseExercise(value);}
-  function changePoseSound(enabled){poseSoundRef.current=enabled;setPoseSound(enabled);if(enabled)unlockPoseAudio();}
-  const pose = useLivePose(selfVideoRef,open && cameraEnabled && cameraAvailable && !cameraSwitching,poseExercise,kind=>{if(poseSoundRef.current)playRepCue(poseAudio.current,kind);});
+  function selectPoseExercise(value){if(value&&poseSoundRef.current)void unlockPoseAudio();setRepFlash(false);setPoseExercise(value);}
+  function changePoseSound(enabled){poseSoundRef.current=enabled;setPoseSound(enabled);if(enabled)void unlockPoseAudio(true);}
+  const pose = useLivePose(selfVideoRef,open && cameraEnabled && cameraAvailable && !cameraSwitching,poseExercise,kind=>{
+    if(kind==='rep'){
+      setRepFlash(true);clearTimeout(repFlashTimer.current);
+      repFlashTimer.current=setTimeout(()=>setRepFlash(false),900);
+    }
+    if(poseSoundRef.current)playRepCue(playCtxRef.current,kind);
+  });
   const selfStream = useRef(null);
   const micStream = useRef(null);
   const micCtx = useRef(null);
@@ -154,8 +168,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
     try { micCtx.current?.close(); } catch { /* ignore */ }
     try { playCtxRef.current?.close(); } catch { /* ignore */ }
-    try { poseAudio.current?.close(); } catch { /* ignore */ }
-    poseAudio.current=null;
+    clearTimeout(repFlashTimer.current);
     try { micStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
     try { stopCameraStream(selfStream.current); } catch { /* ignore */ }
     try { sessionRef.current?.close(); } catch { /* ignore */ }
@@ -575,7 +588,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
-  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={pose.view} poseSound={poseSound} onPoseSound={changePoseSound} onPoseExercise={selectPoseExercise}/>;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={{...pose.view,flash:repFlash}} poseSound={poseSound} onPoseSound={changePoseSound} onPoseTestSound={()=>void unlockPoseAudio(true)} onPoseExercise={selectPoseExercise}/>;
 }
 
 
