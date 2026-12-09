@@ -1,0 +1,80 @@
+/* Shared tactile Field controls. Keep the existing app structure and navigation. */
+:root {
+  --field-motion: cubic-bezier(.22, 1, .36, 1);
+  --field-glow: 0 0 20px rgba(196, 215, 101, .25);
+  --field-control-shadow: 0 2px 0 rgba(25, 60, 49, .15), 0 5px 12px rgba(25, 60, 49, .08);
+}
+
+.btn {
+  border-radius: 15px;
+  font-weight: 700;
+  transition: transform 170ms var(--field-motion), box-shadow 170ms ease, background-color 170ms ease, border-color 170ms ease;
+}
+.btn-primary {
+  border-color: var(--green-700);
+  box-shadow: 0 2px 0 #102b20, 0 6px 15px rgba(25, 60, 49, .17);
+}
+.btn-secondary {
+  background: #f5f8f3;
+  border-color: #d7e5d7;
+  box-shadow: var(--field-control-shadow);
+}
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-danger:active:not(:disabled) {
+  transform: translateY(2px) scale(.99);
+  box-shadow: 0 0 0 transparent, var(--field-glow);
+}
+.btn:focus-visible, .mf-app :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #47745b;
+  outline-offset: 3px;
+}
+.btn:disabled, .btn[aria-disabled='true'] { box-shadow: none; }
+
+.mf-app :is(.input, .select, .textarea),
+.mf-app .nutrition-hub input:not([type='checkbox']):not([type='radio']),
+.mf-app .nutrition-hub select {
+  border-radius: 14px;
+  border-color: #d2e1d3;
+  background-color: #fff;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.mf-app :is(.input, .select, .textarea):focus,
+.mf-app .nutrition-hub :is(input, select):focus {
+  border-color: #60856d;
+  box-shadow: 0 0 0 3px rgba(113,153,119,.18), var(--field-glow);
+}
+.mf-app .card {
+  border-radius: 20px;
+  box-shadow: 0 3px 14px rgba(25,60,49,.06);
+}
+.mf-app .training-page .training-week-overview,
+.mf-app .nutrition-hub .nutrition-balance {
+  background: #fff;
+  border: 1px solid #d5e5d6;
+  border-radius: 22px;
+  box-shadow: 0 8px 26px rgba(27,66,45,.07), 0 0 22px rgba(196,215,101,.15);
+}
+.mf-app :is(.training-tools-panel, .bank-tools-panel, .coach-launcher-menu, .sheet) {
+  border-radius: 20px;
+  border-color: #d2e1d3;
+  box-shadow: 0 16px 38px rgba(25,60,49,.14), 0 0 20px rgba(196,215,101,.12);
+}
+.mf-app :is(.training-tools-panel, .bank-tools-panel, .coach-launcher-menu) :is(a, button) {
+  border-radius: 12px;
+}
+.mf-app :is(.training-tools-panel, .bank-tools-panel, .coach-launcher-menu) :is(a, button):active {
+  background: #eaf2e8;
+}
+
+/* Preserve the current white dock, forest semicircle, positioning and colors. */
+.mf-app .mf-tabbar { box-shadow: 0 6px 20px rgba(25,60,49,.16), 0 0 18px rgba(196,215,101,.16); }
+.mf-app .mf-tab { transition: transform 160ms var(--field-motion), background-color 160ms ease; }
+.mf-app .mf-tab:active { transform: scale(.96); }
+.mf-app .coach-fab::before { box-shadow: 0 -4px 10px rgba(25,60,49,.10), 0 -5px 22px rgba(196,215,101,.42); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .mf-app :is(.input, .select, .textarea, .mf-tab) { transition: none; }
+  .btn:active:not(:disabled), .mf-app .mf-tab:active { transform: none; }
+}
+
