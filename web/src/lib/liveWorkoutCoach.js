@@ -3,6 +3,7 @@ import {numberedSets} from './sessionSets.js';
 
 export function currentWorkoutForCoach(state) {
   const item=state?.active;
+  if(!item&&state?.logId&&Array.isArray(state.plan))return {status:'ok',exercise:null,exercises:[],last_session:null,message:'This workout has no current exercise. You can add one.'};
   if(!item)return {status:'unavailable',message:'There is no current exercise.'};
   const previous=previousFor(state.progress||[],item);
   const describe=row=>({key:row.key,name:row.name,exercise_id:row.exerciseId,sets:row.scheme.sets,rep_min:row.scheme.repMin,rep_max:row.scheme.repMax,rest_seconds:row.scheme.restSeconds,completed_sets:(state.done[row.key]||[]).filter(s=>s.completed!==false&&s.set_type!=='warmup').length,logged_sets:(state.done[row.key]||[]).filter(s=>s.completed!==false).map(s=>({set_number:s.set_number,weight_kg:s.weight,reps:s.reps,weight_left_kg:s.weight_left,reps_left:s.reps_left,set_type:s.set_type||'normal'})),current:row.key===item.key});
@@ -11,11 +12,11 @@ export function currentWorkoutForCoach(state) {
 
 // Session-only edits never alter a previous workout or an already logged set.
 export function buildCoachSessionPlan(state,args,exercise,pending=0) {
-  if(!state?.active||!Array.isArray(state.plan)||!args||typeof args!=='object')throw Error('There is no active workout to change.');
+  if(!state?.logId||!Array.isArray(state.plan)||!args||typeof args!=='object')throw Error('There is no active workout to change.');
   if(pending)throw Error('Wait for your sets to finish saving before changing the workout.');
   const {action}=args;
   if(!['replace','add','remove','targets'].includes(action))throw Error('Choose a supported workout change.');
-  const key=args.key||state.active.key;
+  const key=args.key||state.active?.key;
   const item=state.plan.find(row=>row.key===key&&!(state.excludedKeys||[]).includes(row.key));
   if(action!=='add'&&!item)throw Error('That exercise is not in the current workout.');
   const recorded=item?(state.done[item.key]||[]):[];
@@ -60,4 +61,5 @@ export function validateCoachSessionSwap(snapshot,latest,exercise,pending) {
   if(latest.availableEquipment&&(exercise.equipment_ids||[]).some(id=>id!=='bodyweight'&&!latest.availableEquipment.includes(id)))throw Error('That exercise needs equipment not listed for your gym.');
   return item;
 }
+
 

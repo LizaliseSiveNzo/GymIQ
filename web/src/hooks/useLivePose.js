@@ -28,8 +28,9 @@ export default function useLivePose(videoRef, enabled, exercise) {
           try {
             const now=performance.now();
             const landmarks=detector.detectForVideo(video,now).landmarks?.[0];
-            const observable=landmarks && analyzer.def.primary(landmarks)!=null;
-            if(observable)analyzer.push(landmarks,now/1000);else analyzer.invalidate();
+            const frame={width:video.videoWidth,height:video.videoHeight};
+            const observable=landmarks && analyzer.def.primary(landmarks,frame)!=null;
+            if(observable)analyzer.push(landmarks,now/1000,frame);else analyzer.invalidate();
             const reps=analyzer.live().reps;
             if(now-lastUpdate>=300 || reps!==current.current.reps || (observable?'tracking':'waiting')!==current.current.status){lastUpdate=now;update({status:observable?'tracking':'waiting',reps,exercise,observedAt:Date.now()});}
           } catch {update({status:'error',reps:0,exercise});detector?.close();detector=null;return;}
@@ -43,3 +44,4 @@ export default function useLivePose(videoRef, enabled, exercise) {
   },[videoRef,enabled,exercise]);
   return {view,current};
 }
+

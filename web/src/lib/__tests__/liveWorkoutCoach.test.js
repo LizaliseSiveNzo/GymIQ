@@ -47,5 +47,13 @@ describe('coach inside a workout',()=>{
     expect(()=>buildCoachSessionPlan(state,{action:'targets',rep_min:20,rep_max:10})).toThrow('minimum');
     expect(()=>buildCoachSessionPlan(state,{action:'targets',sets:4},null,1)).toThrow('finish saving');
   });
+  it('lets the coach propose the first exercise in an empty active session',()=>{
+    const state={...makeState(),active:null,plan:[]},lunge={id:'lunge',name:'Lunge',equipment_ids:['dumbbell']};
+    expect(currentWorkoutForCoach(state)).toMatchObject({status:'ok',exercise:null,exercises:[]});
+    expect(buildCoachSessionPlan(state,{action:'add'},lunge).plan).toHaveLength(1);
+    expect(()=>buildCoachSessionPlan(state,{action:'targets',sets:4})).toThrow('not in the current workout');
+    expect(()=>buildCoachSessionPlan({...state,logId:null},{action:'add'},lunge)).toThrow('no active workout');
+  });
 });
+
 

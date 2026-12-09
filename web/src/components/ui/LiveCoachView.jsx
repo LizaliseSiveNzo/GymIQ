@@ -18,7 +18,7 @@ function Control({name,label,active,disabled,onClick,danger}){return <button typ
 function MovementTracking({cameraAvailable,cameraEnabled,exercise='',view={status:'off',reps:0},onChange}){
  if(!cameraEnabled)return null;
  const status=view.status==='loading'?'Starting movement tracking…':view.status==='error'?'Movement tracking unavailable. Check your connection and try again.':view.status==='tracking'?`${view.reps} estimated reps`:'Step back so your body is visible.';
- return <details className="live-movement"><summary>Movement tracking{exercise?` · ${exercise}`:''}</summary><p>For squats and push-ups. Keep your whole body in frame, with good lighting. Counts are estimates.</p><label>Exercise <select value={exercise} disabled={!cameraAvailable} onChange={e=>onChange?.(e.target.value)}><option value="">Off</option><option value="Squat">Squat</option><option value="Push-Up">Push-up</option></select></label>{exercise&&<p role="status">{status}</p>}</details>;
+ return <details className="live-movement"><summary>Movement tracking{exercise?` · ${exercise}`:''}</summary><p>For squats and push-ups. Keep your whole body in frame, with good lighting. Reps are estimates; the coach sees occasional camera frames, not a continuous form assessment.</p><label>Exercise <select value={exercise} disabled={!cameraAvailable} onChange={e=>onChange?.(e.target.value)}><option value="">Off</option><option value="Squat">Squat</option><option value="Push-Up">Push-up</option></select></label>{exercise&&<p role="status">{status}</p>}</details>;
 }
 
 function ProposalDetails({proposal}){
@@ -117,6 +117,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
   {transcriptOpen&&<div className="live-sheet-backdrop" onClick={()=>setTranscriptOpen(false)}><section ref={sheet} className="live-sheet" role="dialog" aria-modal="true" aria-label="Call transcript" onClick={e=>e.stopPropagation()} onTouchStart={e=>{sheetTouch.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(sheetTouch.current!=null&&e.changedTouches[0].clientY-sheetTouch.current>80)setTranscriptOpen(false);sheetTouch.current=null;}}><div className="live-sheet-grip"/><div className="live-sheet-header"><div><span className="live-sheet-kicker">THIS CALL</span><h2>Transcript</h2></div><button type="button" aria-label="Close transcript" onClick={()=>setTranscriptOpen(false)}><Icon name="close"/></button></div><div className="live-transcript-list">{transcript.length?transcript.map((turn,i)=><div key={i}><strong>{turn.speaker==='user'?'You':'Coach'}</strong><p>{turn.text}</p></div>):<p>Your conversation will appear here as you speak.</p>}</div><p className="live-sheet-note">Transcript is available during this call.</p></section></div>}
  </div>;
 }
+
 
 
 
