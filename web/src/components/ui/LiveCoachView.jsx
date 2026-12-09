@@ -21,6 +21,10 @@ function MovementTracking({cameraAvailable,cameraEnabled,exercise='',view={statu
  return <details className="live-movement"><summary>Movement tracking{exercise?` · ${view.status==='tracking'?`${Math.min(view.reps,3)}/3`:view.status==='loading'?'Starting':'Waiting'}`:''}</summary><p>For squats and push-ups. Start upright and complete three reps. The counter keeps going afterwards. Keep your whole body in frame with good lighting.</p><p>Reps are estimates; the coach sees occasional camera frames, not a continuous form assessment.</p><label>Exercise <select value={exercise} disabled={!cameraAvailable} onChange={e=>{onChange?.(e.target.value);if(e.target.value)e.currentTarget.closest('details').open=false;}}><option value="">Off</option><option value="Squat">Squat</option><option value="Push-Up">Push-up</option></select></label>{exercise&&<><label className="live-rep-sound"><span>Rep sounds</span><input type="checkbox" checked={sound} onChange={e=>onSound?.(e.target.checked)}/></label><p className="live-rep-status" role="status"><span className={`live-rep-dot${view.status==='tracking'?' is-tracking':''}`}/>{status}</p><small>Bell tones mark the bottom and completed reps.</small> {sound&&<button type="button" className="live-test-sound" onClick={onTestSound}>Test sound</button>}</>}</details>;
 }
 
+function RepCounter({reps=0}){
+ return <div className="live-rep-counter" aria-label={`${reps} estimated reps`}><span>REPS</span><strong aria-hidden="true">{reps}</strong></div>;
+}
+
 function ProposalDetails({proposal}){
  const p=proposal.payload||{};
  const meals=proposal.kind==='meal_plan'?(p.meals||[]):['meal','log_food'].includes(proposal.kind)?[p]:[];
@@ -62,7 +66,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
   <span className="floating-live-state" role="status">{stateLabel}</span>
   <div className={`floating-live-camera${poseExercise?' is-pose '+(poseView?.flash?'is-rep':poseView?.status==='tracking'?'is-tracking':'is-waiting'):''}${largeCamera&&poseExercise?' is-large':''}${cameraFacing==='user'?' is-front':''}`} hidden={!cameraEnabled} aria-label="Camera preview">
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
-   {poseExercise&&<><span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span><button type="button" className="live-camera-size" onClick={()=>setLargeCamera(v=>!v)}>{largeCamera?'Minimise':'Enlarge'}</button></>}
+   {poseExercise&&<><RepCounter reps={poseView?.reps ?? 0}/><span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span><button type="button" className="live-camera-size" onClick={()=>setLargeCamera(v=>!v)}>{largeCamera?'Minimise':'Enlarge'}</button></>}
    {!cameraAvailable&&<span className="floating-camera-status">{cameraSwitching?'Switching camera…':'Starting camera…'}</span>}
    <button type="button" className="floating-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||cameraSwitching} onClick={onSwitchCamera}><Icon name="flip"/></button>
   </div>
@@ -103,7 +107,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
   <div className="live-top"><div><span className="live-brand">GYMIQ <b>LIVE</b></span>{status==='live'&&<span className="live-time">{unlimited?'Unlimited Live time':`${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left this month`}</span>}</div><button type="button" className="live-top-close" aria-label="End call" onClick={onClose}><Icon name="close"/></button></div>
   <div ref={camera} className={`live-self-view ${corner}${expanded?' is-expanded':''}${cameraAvailable&&cameraEnabled?' has-video':''}${cameraFacing==='user'?' is-front':''}${poseExercise?' is-pose '+(poseView?.flash?'is-rep':poseView?.status==='tracking'?'is-tracking':'is-waiting'):''}`} onPointerDown={cameraDown} onPointerMove={cameraMove} onPointerUp={cameraUp} onPointerCancel={()=>{drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}}}>
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
-   {poseExercise&&cameraEnabled&&<span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span>}
+   {poseExercise&&cameraEnabled&&<><RepCounter reps={poseView?.reps ?? 0}/><span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span></>}
    {(!cameraAvailable||!cameraEnabled)&&<div className="live-camera-placeholder"><Icon name="camera" off/><span>{cameraSwitching?'Switching camera…':!cameraEnabled?'Camera off':'Camera unavailable'}</span></div>}
    {expanded?<button type="button" className="live-self-action" onClick={()=>setExpanded(false)} aria-label="Minimise camera view">×</button>:<button type="button" className="live-self-expand" onClick={e=>{if(e.detail===0)setExpanded(true);}} aria-label="Expand camera view"/>}
    <button type="button" className="live-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} title={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||!cameraEnabled||cameraSwitching} onPointerDown={e=>e.stopPropagation()} onPointerMove={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onClick={()=>{haptic();onSwitchCamera?.();}}><Icon name="flip"/></button>
