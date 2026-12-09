@@ -70,8 +70,8 @@
   --rank-grandmaster: #C2379A;
 
   /* ---------- Typography ---------- */
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --text-xs: 12px; --text-sm: 13px; --text-base: 15px;
   --text-lg: 18px; --text-xl: 22px; --text-2xl: 28px; --text-3xl: 36px; --text-4xl: 48px;
 
@@ -126,13 +126,15 @@ a:hover { text-decoration: underline; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   font-family: var(--font-body); font-weight: 600; font-size: var(--text-sm);
-  padding: 10px 16px; border-radius: var(--r-md); border: 1px solid transparent;
-  cursor: pointer; transition: var(--transition); min-height: 40px; white-space: nowrap;
+  padding: 10px 20px; border-radius: var(--r-full); border: 1px solid transparent;
+  cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease; min-height: 44px; white-space: nowrap;
 }
-.btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--green-600); color: var(--on-accent); box-shadow: var(--shadow-xs); font-weight: 700; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:focus-visible { outline: 3px solid var(--info); outline-offset: 3px; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn-primary { background: var(--green-600); color: var(--on-accent); box-shadow: 0 5px 12px rgba(25,60,49,.17), 0 1px 2px rgba(25,60,49,.12); font-weight: 700; }
 .btn-primary:hover { background: var(--green-700); }
-.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+.btn-secondary { background: var(--surface-2); color: var(--ink); border-color: transparent; box-shadow: 0 2px 6px rgba(25,60,49,.08); }
 .btn-secondary:hover { background: var(--surface-2); }
 .btn-ghost { background: transparent; color: var(--ink); }
 .btn-ghost:hover { background: var(--surface-2); }
@@ -148,7 +150,7 @@ a:hover { text-decoration: underline; }
 .input, .select, .textarea {
   font-family: var(--font-body); font-size: var(--text-base); color: var(--ink);
   background: var(--surface); border: 1px solid var(--border-strong);
-  border-radius: var(--r-md); padding: 11px 14px; min-height: 44px; transition: var(--transition); width: 100%;
+  border-radius: 16px; padding: 11px 14px; min-height: 44px; transition: var(--transition); width: 100%;
 }
 .input:focus, .select:focus, .textarea:focus {
   outline: none; border-color: var(--green-500); box-shadow: 0 0 0 3px var(--green-100);
@@ -156,8 +158,8 @@ a:hover { text-decoration: underline; }
 .textarea { min-height: 96px; resize: vertical; }
 
 /* Segmented control (role selector) */
-.segmented { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 3px; gap: 3px; }
-.segmented button { border: 0; background: transparent; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: var(--text-sm); color: var(--text-muted); cursor: pointer; }
+.segmented { display: inline-flex; background: var(--surface-2); border: 0; border-radius: var(--r-full); padding: 4px; gap: 3px; }
+.segmented button { border: 0; background: transparent; padding: 8px 14px; border-radius: var(--r-full); font-weight: 600; font-size: var(--text-sm); color: var(--text-muted); cursor: pointer; }
 .segmented button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
 
 /* ============================================================================
@@ -289,3 +291,8 @@ a:hover { text-decoration: underline; }
 }
 /* Desktop keeps the sidebar; the bottom tab bar is mobile-only */
 @media (min-width: 768px) { .tabbar, .qa-backdrop, .qa-sheet { display: none !important; } }
+
+/* Consistent native controls retain platform pickers and accessibility. */
+:where(select) { border-radius: 16px; min-height: 44px; accent-color: var(--green-600); }
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--green-600); }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active:not(:disabled) { transform: none; } }

@@ -135,3 +135,5 @@
 @media (prefers-reduced-motion: reduce) {
   .timer-screen *, .timer-screen *::before, .timer-screen *::after { animation: none !important; transition: none !important; }
 }
+
+.timer-btn { border-radius:999px; }

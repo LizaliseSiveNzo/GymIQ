@@ -91,3 +91,12 @@
 }
 
 
+
+/* Rounded controls for the shared Field design. */
+.training-tools > summary { min-height:48px; padding:10px 16px; border:0; border-radius:999px; background:var(--surface-2); box-shadow:0 2px 6px rgba(25,60,49,.08); transition:transform 160ms ease,box-shadow 160ms ease; }
+.training-tools > summary:active { transform:scale(.97); }
+.training-tools[open] > summary { box-shadow:0 0 0 2px var(--green-600); }
+.training-tools-panel { padding:8px; border:1px solid #e7eee8; border-radius:20px; box-shadow:0 12px 32px rgba(25,60,49,.16); }
+.training-tools .training-tools-panel a, .training-tools .training-tools-panel button { border-radius:13px; font-weight:600; }
+.workout-next-button { border-radius:999px; }
+@media (prefers-reduced-motion:reduce) { .training-tools > summary { transition:none; } .training-tools > summary:active { transform:none; } }

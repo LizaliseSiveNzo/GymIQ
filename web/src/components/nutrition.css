@@ -107,3 +107,7 @@
   .nutrition-date-row { flex-wrap: wrap; }
   .nutrition-capture-actions { padding-left: 0; }
 }
+
+/* Food forms use the same rounded, touch-friendly controls as the app. */
+.nutrition-hub input:not([type=checkbox]), .nutrition-hub select { border-radius:16px; }
+.nutrition-hub input[type=checkbox] { accent-color:var(--green-600); }

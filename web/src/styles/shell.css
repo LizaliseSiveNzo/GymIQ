@@ -432,3 +432,6 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .mf-tab.active::after { content: ''; position: absolute; bottom: 1px; width: min(74%, 76px); height: 4px; background: var(--field-lime); border-radius: 999px; }
 .day-pill.today { background: var(--field-lime); border-color: var(--field-lime); color: var(--ink); }
 .day-pill.today .d { color: var(--ink); }
+
+/* Keep the existing bottom navigation typography while the rest of the app uses the updated controls. */
+.mf-tabbar { font-family:'Inter', system-ui, -apple-system, sans-serif; }
