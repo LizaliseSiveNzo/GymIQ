@@ -78,3 +78,120 @@
   .btn:active:not(:disabled), .mf-app .mf-tab:active { transform: none; }
 }
 
+/* Tactile Field: real app surfaces and controls, built around existing data. */
+.mf-app {
+  --field-bright: #b9f536;
+  --field-well: #f0f5eb;
+  --field-line: #dce8d9;
+  --field-soft-shadow: 0 8px 26px rgba(25,60,49,.08), 0 0 22px rgba(185,245,54,.13);
+}
+.mf-app .btn {
+  min-height: 46px;
+  border-radius: 14px;
+  letter-spacing: -.01em;
+}
+.mf-app .btn-primary, .mf-app .nutrition-save-day {
+  background: var(--field-bright);
+  border-color: #9dcf4b;
+  color: #173b2c;
+  box-shadow: 0 2px 0 #83ad40, 0 6px 18px rgba(143,196,63,.24);
+}
+.mf-app .btn-primary:hover, .mf-app .nutrition-save-day:hover {
+  background: #c6f865;
+  box-shadow: 0 2px 0 #83ad40, 0 8px 23px rgba(143,196,63,.32);
+}
+.mf-app .btn-primary:disabled { opacity:.5; box-shadow:none; }
+.mf-app .btn-secondary { background:#fff; border:1px solid var(--field-line); }
+.mf-app .btn-ghost { border-radius:14px; }
+.mf-app .btn-ghost:hover { background:#edf5e9; }
+.mf-app :is(.training-page-heading, .nutrition-overview-heading) h1 { letter-spacing:-.04em; font-weight:800; }
+.mf-app :is(.training-page-heading, .nutrition-overview-heading) p { color:#62786a; }
+
+/* Weekly training: a raised overview and distinct, tappable workout rows. */
+.mf-app .training-page .training-week-overview {
+  padding: clamp(20px,5vw,28px);
+  background:#fff;
+  border:1px solid #d5e5d6;
+  box-shadow:var(--field-soft-shadow);
+}
+.mf-app .training-page .training-eyebrow, .mf-app .nutrition-eyebrow { color:#527c43; letter-spacing:.12em; }
+.mf-app .training-page .daystrip { gap:4px; }
+.mf-app .training-page .day-pill { border-radius:13px; }
+.mf-app .training-page .day-pill.today { background:#edf8dc; color:#20472f; box-shadow:inset 0 0 0 1px #cee4b5; }
+.mf-app .training-page .workout-next-button { border-radius:15px; min-height:54px; }
+.mf-app .training-page .workout-week-list { display:grid; gap:9px; }
+.mf-app .training-page .workout-week-day {
+  padding:15px !important;
+  border:1px solid #e0eadc;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(25,60,49,.04);
+  transition:transform 160ms var(--field-motion), border-color 160ms ease, box-shadow 160ms ease;
+}
+.mf-app .training-page .workout-week-day:last-child { border-bottom:1px solid #e0eadc; }
+.mf-app .training-page .workout-week-day:active { transform:scale(.99); box-shadow:0 0 18px rgba(185,245,54,.2); }
+.mf-app .training-page .workout-week-day.is-complete { background:#f4faef; border-color:#cfe3c4; }
+.mf-app .training-page .workout-week-day.is-missed { background:#fff8f7; border-color:#f0d7d2; }
+.mf-app .training-page .workout-week-icon { background:#edf4e9; border-radius:14px; }
+.mf-app .training-page .workout-rest-options summary, .mf-app :is(.training-tools, .bank-tools)>summary {
+  border-radius:14px;
+}
+
+/* In-session controls retain the original logging, editing and timing behavior. */
+.mf-app .session-timing, .mf-app .session-exercise-card {
+  background:#fff;
+  border:1px solid #d9e7d8;
+  border-radius:22px;
+  box-shadow:var(--field-soft-shadow);
+}
+.mf-app .session-timing { padding:20px; }
+.mf-app .session-timing__row strong { font-size:clamp(28px,8vw,38px); letter-spacing:-.045em; }
+.mf-app .session-rest { margin-top:14px; padding:13px; border:1px solid #d9e9c9; border-radius:15px; background:#f5faee; }
+.mf-app .session-filmstrip { padding:4px 2px 12px !important; }
+.mf-app .session-filmstrip :is(.session-filmstrip-item,.session-filmstrip-add) {
+  border-radius:16px !important;
+  border:1px solid #dce8d9 !important;
+  background:#fff !important;
+  box-shadow:0 3px 10px rgba(25,60,49,.06);
+  transition:transform 160ms var(--field-motion), box-shadow 160ms ease;
+}
+.mf-app .session-filmstrip .session-filmstrip-item.is-active { background:#f1fadb !important; border-color:#b1d87b !important; box-shadow:0 0 18px rgba(185,245,54,.3); }
+.mf-app .session-filmstrip :is(.session-filmstrip-item,.session-filmstrip-add):active { transform:scale(.96); }
+.mf-app .session-exercise-card { padding:20px 16px; }
+.mf-app .session-exercise-heading b { letter-spacing:-.03em; }
+.mf-app .session-set-row { margin:5px -5px; padding:8px 5px !important; border-radius:13px; border-bottom:0 !important; background:#f6f9f4; }
+.mf-app .session-set-row.is-done { background:#f0f7ea; }
+.mf-app .session-set-row input { border-radius:12px !important; background:#fff !important; border-color:#deeadb !important; font-variant-numeric:tabular-nums; font-weight:700 !important; }
+.mf-app .session-set-check { border-radius:13px !important; box-shadow:0 2px 0 rgba(25,60,49,.1); transition:transform 150ms var(--field-motion), box-shadow 150ms ease; }
+.mf-app .session-set-check[aria-pressed='true'] { box-shadow:0 2px 0 #153c29, 0 0 14px rgba(185,245,54,.28); }
+.mf-app .session-set-check:active:not(:disabled) { transform:scale(.94); }
+
+/* Food: a brighter balance stage and clear, touchable logging controls. */
+.mf-app .nutrition-hub .nutrition-balance { padding:clamp(20px,5vw,28px); box-shadow:var(--field-soft-shadow); }
+.mf-app .nutrition-hub .nutrition-periods { background:#f0f5eb; border-radius:13px; }
+.mf-app .nutrition-hub .nutrition-periods button { border-radius:10px; }
+.mf-app .nutrition-hub .nutrition-periods button.is-active { background:#fff; color:#193c31; box-shadow:0 2px 7px rgba(25,60,49,.12); }
+.mf-app .nutrition-hub .nutrition-calorie-meter { background:#e6efe2; }
+.mf-app .nutrition-hub .nutrition-calorie-meter span { background:#91c95a; box-shadow:0 0 12px rgba(185,245,54,.45); }
+.mf-app .nutrition-hub .nutrition-macros { margin-top:18px; padding:18px 0 0; border:0; border-top:1px solid #e3ebe1; border-radius:0; background:transparent; }
+.mf-app .nutrition-hub .nutrition-capture { margin-top:18px; padding:18px; border:1px solid #e1ecdc; border-radius:20px; background:#fff; box-shadow:0 4px 15px rgba(25,60,49,.05); }
+.mf-app .nutrition-hub .nutrition-capture-icon { background:#eef8e2; box-shadow:0 0 16px rgba(185,245,54,.2); }
+.mf-app :is(.add-food-sheet, .meal-editor, .sheet) { border-radius:22px; box-shadow:0 20px 55px rgba(25,60,49,.18), 0 0 22px rgba(185,245,54,.12); }
+.mf-app .add-food-sheet-option { padding:12px; margin:4px 0; border:1px solid #e1ebdf; border-radius:15px; background:#fff; }
+.mf-app .add-food-sheet-option:last-child { border-bottom:1px solid #e1ebdf; }
+.mf-app .add-food-sheet-option:active { background:#f1f8eb; }
+.mf-app :is(.account-panel, .membership-card, .list-card) {
+  border:1px solid #dfeadd;
+  border-radius:20px;
+  background:#fff;
+  box-shadow:0 6px 20px rgba(25,60,49,.06);
+}
+.mf-app :is(.list-row, .chip, .segmented button) { transition:transform 150ms var(--field-motion), background-color 150ms ease, box-shadow 150ms ease; }
+.mf-app :is(.list-row, .chip, .segmented button):active { transform:scale(.99); }
+.mf-app :is(.chip.on, .segmented button[aria-selected='true']) { background:#eff9df; box-shadow:0 2px 8px rgba(25,60,49,.1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-app :is(.session-filmstrip-item,.session-filmstrip-add,.session-set-check,.workout-week-day,.list-row,.chip,.segmented button) { transition:none; }
+  .mf-app :is(.session-filmstrip-item,.session-filmstrip-add,.session-set-check,.workout-week-day,.list-row,.chip,.segmented button):active { transform:none; }
+}
+
