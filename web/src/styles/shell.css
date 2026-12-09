@@ -435,3 +435,12 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 
 /* Keep the existing bottom navigation typography while the rest of the app uses the updated controls. */
 .mf-tabbar { font-family:'Inter', system-ui, -apple-system, sans-serif; }
+
+/* Floating navigation: the selected destination fits inside the dock. */
+.mf-app { padding-bottom:calc(124px + env(safe-area-inset-bottom)); }
+.mf-tabbar { left:16px; right:16px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; max-width:520px; height:58px; padding:3px; border:0; border-radius:20px; background:var(--surface); box-shadow:0 6px 20px rgba(25,60,49,.16); backdrop-filter:none; -webkit-backdrop-filter:none; align-items:stretch; }
+.mf-tab { height:52px; margin:0; gap:2px; border-radius:17px; font-size:11px; letter-spacing:0; }
+.mf-tab.active { background:#eaf2e8; color:var(--ink); }
+.mf-tab.active::after { display:none; }
+.mf-tab:focus-visible { outline:3px solid var(--info); outline-offset:-3px; }
+.has-workout-action .mf-content { padding-bottom:170px; }
