@@ -25,3 +25,12 @@
 .quick-command-slot { margin-top:16px; }
 .quick-command-date { font-size:.85rem; }
 .quick-command-success { padding-top:24px; }
+
+/* Food thumbnails retain their space even when a photo is unavailable. */
+.quick-command-option { min-height:68px; }
+.quick-food-thumb { position:relative; flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; overflow:hidden; border-radius:12px; background:var(--surface-2,#eff4ee); color:var(--text-muted,#52685b); }
+.quick-food-thumb svg { width:22px; height:22px; }
+.quick-food-thumb .food-image { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; }
+.quick-food-copy { min-width:0; flex:1; overflow-wrap:anywhere; }
+.quick-command .quick-command-option input[type="radio"], .nutrition-hub .quick-command-option input[type="radio"] { flex:0 0 20px; width:20px; height:20px; min-width:20px; min-height:0; max-width:20px; padding:0; margin:0; appearance:auto; -webkit-appearance:radio; background:initial; border:initial; accent-color:var(--green-600,#193c31); }
+.quick-command-option input[type="radio"]:focus-visible { outline:3px solid var(--info,#326b9a); outline-offset:3px; }
