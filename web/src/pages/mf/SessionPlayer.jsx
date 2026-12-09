@@ -576,12 +576,12 @@ export default function SessionPlayer() {
 
       {/* exercise filmstrip — tap a card to jump to that exercise */}
       {(plan.length > 0 || isFree) && (
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 6, marginBottom: 14 }}>
+        <div className="session-filmstrip" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 6, marginBottom: 14 }}>
           {includedPlan.map((item, idx) => {
             const on = idx === activeIdx;
             const met = targetMet(item);
             return (
-              <button key={item.key} type="button" onClick={() => setActiveIdx(idx)} style={{
+              <button key={item.key} type="button" className={`session-filmstrip-item${on ? ' is-active' : ''}${met ? ' is-complete' : ''}`} aria-pressed={on} onClick={() => setActiveIdx(idx)} style={{
                 all: 'unset', cursor: 'pointer', position: 'relative', flex: '0 0 auto',
                 width: 68, height: 78, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'var(--surface-2)',
@@ -600,7 +600,7 @@ export default function SessionPlayer() {
               </button>
             );
           })}
-          <button type="button" onClick={() => setPickerOpen((v) => !v)} style={{
+          <button type="button" className="session-filmstrip-add" aria-label="Add exercise" onClick={() => setPickerOpen((v) => !v)} style={{
             all: 'unset', cursor: 'pointer', flex: '0 0 auto', width: 68, height: 78, borderRadius: 12,
             display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)',
             border: '2px dashed var(--border-strong)', color: 'var(--text-muted)', fontSize: 26, fontWeight: 700,
@@ -646,7 +646,7 @@ export default function SessionPlayer() {
         const showPlates = (item.equipmentIds || []).includes('barbell') && plates.length > 0;
         const nextIdx = includedPlan.findIndex((p, i) => i > activeIdx && !targetMet(p));
         return (
-          <div className="mf-card" style={{ marginBottom: 96 }}>
+          <div className="mf-card session-exercise-card" style={{ marginBottom: 96 }}>
             <div style={{ minWidth: 0, marginBottom: 10 }}>
               <div className="session-exercise-heading"><b style={{ fontSize: 18 }}>{item.name}</b>{item.optional&&<span className="badge badge-neutral">Optional make-up · up to 2 sets</span>}<button type="button" className="btn btn-ghost" onClick={()=>setTargetExercise({exerciseId:item.exerciseId,name:item.name,weight:previous?.weight,reps:previous?.reps})}>Set target</button><button type="button" className="btn btn-ghost" disabled={discardBusy||swapBusy||committed.length>0} onClick={()=>setSwapItem(item)}>Swap exercise</button><button type="button" className="btn btn-ghost" disabled={discardBusy} onClick={()=>requestDiscard({type:'exercise',key:item.key,name:item.name})}>Remove exercise</button></div>
               <div className="subtle" style={{ fontSize: 13, marginTop: 2 }}>
@@ -680,7 +680,7 @@ export default function SessionPlayer() {
               const reference = priorSet ? `${priorSet.weight} kg × ${priorSet.reps}` : `${item.scheme.repMin}–${item.scheme.repMax} reps`;
               const openSaved=()=>{if(canEditSaved)editSessionSet(c);else if(c?._queued)setRowErrors(e=>({...e,[rowKey]:'Saved on this device. Sync this set to edit or undo it. Other sets remain available.'}));};
               return <div key={idx}>
-                <div style={{display:'grid',gridTemplateColumns:cols,gap:8,alignItems:'center',padding:'9px 2px',borderBottom:'1px solid var(--border)'}} aria-busy={saving}>
+                <div className={`session-set-row${isDone?' is-done':''}`} style={{display:'grid',gridTemplateColumns:cols,gap:8,alignItems:'center',padding:'9px 2px',borderBottom:'1px solid var(--border)'}} aria-busy={saving}>
                   <span style={{width:28,height:30,borderRadius:50,background:'var(--surface-2)',display:'inline-flex',alignItems:'center',justifyContent:'center',fontWeight:800,fontSize:13,color:isDone?'var(--text-subtle)':'var(--ink)'}}>{idx+1}</span>
                   <span className="subtle" style={{fontSize:12.5,lineHeight:1.3,overflowWrap:'anywhere'}}>
                     {reference}
@@ -690,7 +690,7 @@ export default function SessionPlayer() {
                   </span>
                   <input aria-label={`Set ${idx+1} weight in kg`} type="text" inputMode="decimal" maxLength={8} value={kg} readOnly={isDone} disabled={saving||discardBusy||showFinish||finishing} onClick={isDone?openSaved:undefined} onKeyDown={e=>{if(isDone&&e.key==='Enter'){e.preventDefault();openSaved();}}} onChange={e=>setRowDraft(item,idx,{kg:e.target.value})} style={{...cellInput,cursor:isDone?'pointer':'text'}}/>
                   <input aria-label={`Set ${idx+1} reps`} type="text" inputMode="numeric" maxLength={4} value={reps} readOnly={isDone} disabled={saving||discardBusy||showFinish||finishing} onClick={isDone?openSaved:undefined} onKeyDown={e=>{if(isDone&&e.key==='Enter'){e.preventDefault();openSaved();}}} onChange={e=>setRowDraft(item,idx,{reps:e.target.value})} style={{...cellInput,cursor:isDone?'pointer':'text'}}/>
-                  <button type="button" disabled={saving||discardBusy||showFinish||finishing||c?._queued} onClick={()=>isDone?removeSet(item,c,idx):logSet(item,idx)} aria-label={saving?`Saving set ${idx+1}`:isDone?`Uncheck set ${idx+1}`:`Complete set ${idx+1}`} aria-pressed={isDone} style={{width:44,height:44,borderRadius:10,border:`2px solid ${isDone?'var(--green-600)':'var(--border-strong)'}`,background:isDone?'var(--green-600)':'transparent',color:'var(--on-accent)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,fontWeight:800}}>{saving?'…':isDone?'✓':''}</button>
+                  <button type="button" className="session-set-check" disabled={saving||discardBusy||showFinish||finishing||c?._queued} onClick={()=>isDone?removeSet(item,c,idx):logSet(item,idx)} aria-label={saving?`Saving set ${idx+1}`:isDone?`Uncheck set ${idx+1}`:`Complete set ${idx+1}`} aria-pressed={isDone} style={{width:44,height:44,borderRadius:10,border:`2px solid ${isDone?'var(--green-600)':'var(--border-strong)'}`,background:isDone?'var(--green-600)':'transparent',color:'var(--on-accent)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,fontWeight:800}}>{saving?'…':isDone?'✓':''}</button>
                 </div>
                 {rowErrors[rowKey]&&<p className="inline-error" role="alert" style={{fontSize:13,margin:'6px 0'}}>{rowErrors[rowKey]}</p>}
               </div>;
