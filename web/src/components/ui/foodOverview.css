@@ -53,3 +53,39 @@
 .mf-app .nutrition-hub--home .diary-entry-actions .btn { min-height:36px; padding:6px 12px; background:#f4f8f2; border-radius:10px; color:#345843; font-size:.72rem; }
 @media (max-width:380px) { .mf-app .nutrition-hub--home .nutrition-balance { padding:18px 15px; } .mf-app .nutrition-hub--home .nutrition-periods button { padding:8px 9px; } .mf-app .nutrition-hub--home .diary-entry-media,.mf-app .nutrition-hub--home .diary-entry-media .food-image { width:52px; height:52px; } }
 
+/* Meal plan and meal builder follow the approved Food page preview. */
+.mf-app .nutrition-hub .nutrition-plan-section,
+.mf-app .nutrition-hub .nutrition-builder-section { padding:30px 0 0; margin-top:28px; border:0; border-top:1px solid #dfe9df; border-radius:0; background:transparent; }
+.mf-app .nutrition-hub .nutrition-plan-section .section-heading h2,
+.mf-app .nutrition-hub .nutrition-builder-section > h2 { margin:0; color:#193c31; font-size:1.3rem; letter-spacing:-.04em; }
+.mf-app .nutrition-hub .nutrition-plan-section > .launch-actions { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 14px; }
+.mf-app .nutrition-hub .nutrition-plan-section > details.mf-card { margin-top:12px; padding:15px 16px; border:1px solid #e0eadc; border-radius:16px; background:#fff; }
+.mf-app .nutrition-hub .nutrition-plan-section > details.mf-card > summary { color:#193c31; font-size:.86rem; font-weight:750; cursor:pointer; }
+.mf-app .nutrition-hub .nutrition-plan-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.mf-app .nutrition-hub .nutrition-meal { display:flex; flex-direction:column; align-items:stretch; min-width:0; padding:16px; border:1px solid #e0eadc; border-radius:18px; background:#fff; box-shadow:0 3px 12px rgba(25,60,49,.04); }
+.mf-app .nutrition-hub .nutrition-meal-heading { gap:5px; }
+.mf-app .nutrition-hub .nutrition-meal-heading .nutrition-eyebrow { margin:0; font-size:.64rem; }
+.mf-app .nutrition-hub .nutrition-meal-heading .nutrition-shuffle-one { min-height:36px; margin:0; padding:5px 0 5px 4px; border:0; background:transparent; color:#527c43; font-size:.7rem; }
+.mf-app .nutrition-hub .nutrition-meal h3 { margin:15px 0 11px; color:#193c31; font-size:1rem; line-height:1.3; letter-spacing:-.02em; }
+.mf-app .nutrition-hub .nutrition-meal > strong { color:#193c31; font-size:1.55rem; line-height:1; letter-spacing:-.04em; }
+.mf-app .nutrition-hub .nutrition-meal > strong small { color:#60766a; font-size:.72rem; font-weight:500; letter-spacing:0; }
+.mf-app .nutrition-hub .nutrition-meal > p.subtle { margin:10px 0; color:#60766a; font-size:.72rem; line-height:1.5; }
+.mf-app .nutrition-hub .nutrition-meal-thumbs { gap:5px; margin:3px 0 12px; }
+.mf-app .nutrition-hub .nutrition-meal-thumbs .food-image { width:42px; height:42px; border-radius:11px; }
+.mf-app .nutrition-hub .nutrition-meal details { width:100%; margin-bottom:15px; color:#345843; font-size:.74rem; line-height:1.5; }
+.mf-app .nutrition-hub .nutrition-meal details summary { color:#193c31; font-weight:700; }
+.mf-app .nutrition-hub .nutrition-meal details ul { padding:0; margin:9px 0 0; }
+.mf-app .nutrition-hub .nutrition-food-row { gap:6px; margin:5px 0; }
+.mf-app .nutrition-hub .nutrition-food-row .food-image { width:28px; height:28px; border-radius:8px; }
+.mf-app .nutrition-hub .nutrition-plan-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+.mf-app .nutrition-hub .nutrition-plan-actions .btn { min-height:40px; margin:0; padding:8px 11px; font-size:.72rem; }
+.mf-app .nutrition-hub .nutrition-shuffle-center { grid-column:1/-1; gap:7px; padding:8px; }
+.mf-app .nutrition-hub .meal-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px; }
+.mf-app .nutrition-hub .meal-builder-card { min-width:0; padding:16px; border:1px solid #e0eadc; border-radius:18px; background:#fff; }
+.mf-app .nutrition-hub .meal-builder-card strong { color:#193c31; font-size:.9rem; }
+.mf-app .nutrition-hub .meal-builder-card .btn { min-height:40px; padding:7px 12px; }
+.mf-app .nutrition-hub :is(.nutrition-plan-section,.nutrition-builder-section) .btn-primary { background:#193c31; border-color:#102f23; color:#fff; box-shadow:0 3px 0 #102b20,0 6px 16px rgba(25,60,49,.16); }
+.mf-app .nutrition-hub :is(.nutrition-plan-section,.nutrition-builder-section) .btn-primary:hover { background:#102f23; }
+.mf-app .nutrition-hub :is(.nutrition-plan-section,.nutrition-builder-section) .btn-primary:disabled { opacity:.5; box-shadow:none; }
+@media (max-width:380px) { .mf-app .nutrition-hub .nutrition-meal,.mf-app .nutrition-hub .meal-builder-card { padding:13px; } .mf-app .nutrition-hub .nutrition-plan-actions .btn { padding:8px; } }
+
