@@ -1,0 +1,85 @@
+/* Training overview: light Field surfaces with tactile, high-contrast controls. */
+.mf-app:has(.training-page) .mf-kicker { text-align: center; margin-top: 14px; letter-spacing: .12em; }
+.mf-app .training-page { padding-top: 8px; }
+.mf-app .training-page-heading { margin: 4px 0 22px; }
+.mf-app .training-page-heading h1 { font-size: clamp(32px, 8vw, 42px); letter-spacing: -.045em; }
+.mf-app .training-page-heading p { margin-top: 7px; color: #647a6d; }
+.mf-app .training-page .workout-week-nav { padding: 10px 0 20px; border-top: 0; gap: 8px; }
+.mf-app .training-page .workout-week-nav .btn-ghost {
+  width: 42px; min-width: 42px; height: 42px; min-height: 42px;
+  background: #fff; border: 1px solid #dfeadd; border-radius: 14px;
+  box-shadow: 0 2px 0 #e1e9df, 0 4px 12px rgba(25,60,49,.05);
+}
+.mf-app .training-page .workout-week-nav .btn-ghost:disabled { opacity: .4; box-shadow: none; }
+.mf-app .training-page .workout-week-nav > div { flex: 1 1 auto; min-width: 0; text-align: center; }
+.mf-app .training-page .training-return-week { margin: 0 0 16px; }
+.mf-app .training-page .training-week-overview {
+  position: relative; overflow: hidden; padding: 22px;
+  border: 1px solid #d7e6d4; border-radius: 24px; background: #fff;
+  box-shadow: 0 9px 28px rgba(25,60,49,.07), 0 0 26px rgba(185,245,54,.16);
+}
+.mf-app .training-overview-heading { align-items: flex-start; }
+.mf-app .training-overview-heading h2 { font-size: 1.5rem; letter-spacing: -.04em; }
+.mf-app .training-overview-dates { padding: 7px 10px; border-radius: 10px; background: #f1f6ee; color: #52685b; font-weight: 700; }
+.mf-app .training-page .daystrip { margin: 22px 0 24px; gap: 4px; }
+.mf-app .training-page .day-pill { min-height: 69px; border-radius: 14px; }
+.mf-app .training-page .day-pill.today { background: #edf9dc; box-shadow: inset 0 0 0 1px #bdda98, 0 0 14px rgba(185,245,54,.14); }
+.mf-app .training-page .day-pill.week-calendar-done { background: #e2f1db !important; color: #275b42 !important; }
+.mf-app .training-week-progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #60766a; font-size: .64rem; font-weight: 800; letter-spacing: .12em; }
+.mf-app .training-progress-percent { color: #28523a; font-size: .82rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.mf-app .training-progress-track { height: 7px; margin: 9px 0 20px; overflow: hidden; border-radius: 999px; background: #eaf0e7; }
+.mf-app .training-progress-track > span { display: block; height: 100%; border-radius: inherit; background: #a5db51; box-shadow: 0 0 12px rgba(185,245,54,.48); transition: width 300ms ease; }
+.mf-app .training-page .workout-week-stats { gap: 0; padding: 17px 0 4px; border-top: 1px solid #e8eee6; }
+.mf-app .training-page .training-stat { padding-right: 7px; }
+.mf-app .training-page .training-stat + .training-stat { padding-left: 12px; border-left: 1px solid #e8eee6; }
+.mf-app .training-page .training-stat strong { font-size: clamp(1.4rem, 6vw, 1.8rem); letter-spacing: -.04em; }
+.mf-app .training-page .training-stat span { font-size: .68rem; }
+.mf-app .training-up-next { margin-top: 20px; padding: 16px; border: 1px solid #dfead8; border-radius: 18px; background: #f7faf4; }
+.mf-app .training-up-next-copy { display: grid; gap: 3px; min-width: 0; }
+.mf-app .training-up-next-copy .training-eyebrow { margin: 0 0 2px; }
+.mf-app .training-up-next-copy strong { font-size: 1rem; letter-spacing: -.02em; }
+.mf-app .training-up-next-copy small { color: #60766a; font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
+.mf-app .training-page .training-up-next .workout-next-button { gap: 8px; min-height: 52px; margin: 14px 0 0; border-radius: 14px; background: var(--green-600); border-color: var(--green-700); color: #fff; box-shadow: 0 3px 0 #102b20, 0 8px 20px rgba(25,60,49,.18); }
+.mf-app .training-page .training-up-next .workout-next-button:hover { background: var(--green-700); }
+.mf-app .training-page .training-workouts { padding-top: 30px; }
+.mf-app .training-page .training-section-heading h2 { font-size: 1.3rem; }
+.mf-app .training-page .workout-week-day { min-height: 78px; border-radius: 18px; }
+.mf-app .training-page .workout-week-icon { width: 44px; height: 44px; border-radius: 14px; }
+.mf-app .training-page .workout-week-arrow { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 11px; background: #f0f6ed; font-size: 1rem; }
+.mf-app .training-page .workout-rest-options summary { padding: 11px 14px; background: #fff; border: 1px solid #dce8d9; box-shadow: 0 2px 0 #e3ebe1; }
+.mf-app .training-page .workout-rest-card { border-bottom: 0; padding-bottom: 24px; }
+.mf-app .training-page > .morning-drills {
+  margin: 0 0 24px; padding: 22px; border: 1px solid #dce9d7;
+  border-radius: 24px; background: #fff;
+  box-shadow: 0 8px 26px rgba(25,60,49,.07), 0 0 24px rgba(185,245,54,.13);
+}
+.mf-app .training-page > .morning-drills .section-heading { align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.mf-app .training-page > .morning-drills h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.035em; }
+.mf-app .morning-drills-eyebrow { display: block; margin-bottom: 6px; color: #527c43; font-size: .64rem; font-weight: 800; letter-spacing: .12em; }
+.mf-app .training-page > .morning-drills > .subtle { margin: 10px 0 16px; font-size: .8rem; line-height: 1.5; }
+.mf-app .training-page > .morning-drills .morning-drills-edit {
+  flex: none; min-height: 42px; padding: 8px 12px; border: 1px solid #dce8d9;
+  border-radius: 13px; background: #f7faf4; color: var(--green-600); font-size: .75rem;
+  box-shadow: 0 2px 0 #e2ebdf;
+}
+.mf-app .training-page > .morning-drills .morning-drills-list { gap: 8px; margin: 14px 0 0; }
+.mf-app .training-page > .morning-drills .morning-drill,
+.mf-app .training-page > .morning-drills .morning-drill:last-child {
+  min-width: 0; padding: 10px; border: 1px solid #e6eee2; border-radius: 16px; background: #f8faf6;
+}
+.mf-app .training-page > .morning-drills .drill-img { width: 52px; height: 52px; border-radius: 12px; background: #edf4e9; }
+.mf-app .training-page > .morning-drills .morning-drill strong { min-width: 0; font-size: .87rem; }
+.mf-app .training-page > .morning-drills .drill-cue { font-size: .72rem; text-align: right; }
+.mf-app .training-page > .morning-drills .drill-option { border-color: #e0eadc; border-radius: 15px; background: #fff; }
+.mf-app .training-page > .morning-drills .drill-option.is-on { background: #f1f8e9; border-color: #a7cb83; }
+.mf-app .training-page > .morning-drills .morning-drills-picker .btn-primary { width: 100%; }
+@media (max-width: 380px) {
+  .mf-app .training-page .training-week-overview { padding: 18px 15px; }
+  .mf-app .training-page .training-stat + .training-stat { padding-left: 8px; }
+  .mf-app .training-page .training-stat span { font-size: .64rem; }
+  .mf-app .training-overview-dates { font-size: .66rem; }
+  .mf-app .training-page > .morning-drills { padding: 18px 15px; }
+  .mf-app .training-page > .morning-drills .drill-cue { max-width: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .mf-app .training-progress-track > span { transition: none; } }
+
