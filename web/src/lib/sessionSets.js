@@ -12,6 +12,20 @@ export function numberedSets(rows){
  }
  return result;
 }
+// Keep recorded row numbers visible even when the session target is reduced.
+export function sessionSetRowCount(prescribed,extra,rows){
+ const base=Number.isInteger(prescribed)&&prescribed>0?prescribed:3;
+ const adjustment=Number.isInteger(extra)?extra:0;
+ return Math.max(1,base+adjustment,...numberedSets(rows).keys());
+}
+export function canRemoveLastSetRow(prescribed,extra,rows,busy=false){
+ const count=sessionSetRowCount(prescribed,extra,rows);
+ return !busy&&count>1&&!numberedSets(rows).has(count);
+}
+export function sessionSetTarget(prescribed,extra,rows){
+ const base=Number.isInteger(prescribed)&&prescribed>0?prescribed:3;
+ return Math.min(base,sessionSetRowCount(prescribed,extra,rows));
+}
 export function numberForWorkingRow(displayNumber,rows){
  const occupied=new Set((rows||[]).filter(row=>row.set_type==='warmup').map(row=>Number(row.set_number)));
  let ordinal=0,working=0;
