@@ -10,6 +10,11 @@ describe('coach launcher beside workout actions',()=>{
   const html=renderToStaticMarkup(createElement(StaticRouter,{location:'/workout'},createElement(TabShell,{active:'workout',coachDocked:true},action)));
   expect(html).toContain('has-workout-action');expect(html).toContain('Start workout');expect(html).toContain('Open your AI coach');
  });
+ it('keeps the three navigation destinations and the labelled coach launcher',()=>{
+  const html=renderToStaticMarkup(createElement(StaticRouter,{location:'/bank'},createElement(TabShell,{active:'bank'})));
+  expect(html).toContain('Workouts');expect(html).toContain('Food');expect(html).toContain('Account');
+  expect(html).toContain('Open your AI coach');expect(html).toContain('G<span>IQ</span>');
+ });
  it('does not dock the coach on pages without a workout action',()=>{
   const html=renderToStaticMarkup(createElement(StaticRouter,{location:'/bank'},createElement(TabShell,{active:'bank'})));
   expect(html).not.toContain('has-workout-action');expect(html).toContain('Open your AI coach');

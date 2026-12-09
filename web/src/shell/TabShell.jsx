@@ -11,7 +11,7 @@ import {APP_VERSION,APP_BUILD} from '../lib/version.js';
 import './coachFab.css';
 const TABS = [
   { label: 'Workouts', icon: 'workout', path: '/workout' },
-  { label: 'Calorie Bank', icon: 'bank', path: '/bank' },
+  { label: 'Food', icon: 'bank', path: '/bank' },
   { label: 'Account', icon: 'account', path: '/more' },
 ];
 function TabIcon({ name }) {

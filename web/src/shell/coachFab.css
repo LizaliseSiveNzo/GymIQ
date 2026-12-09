@@ -39,3 +39,14 @@
 
 .coach-launcher-hint { display:block; padding:7px 12px; color:var(--text-muted,#52685b); font-size:.72rem; }
 .coach-launcher-options { position:fixed; z-index:41; left:calc(50% + 35px); bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); width:32px; height:32px; border:1px solid var(--border,#d6e1d9); border-radius:50%; background:var(--surface,#fff); color:var(--ink,#193c31); font-size:18px; line-height:1; cursor:pointer; box-shadow:var(--shadow-md); }
+
+/* The coach sits flush above the centre of the floating dock. */
+.coach-fab, .has-workout-action .coach-fab { position:fixed; z-index:51; bottom:calc(70px + env(safe-area-inset-bottom)); width:64px; height:44px; padding:0 0 7px; border:0; border-radius:0; background:transparent; color:#fff; font-family:var(--font-display); font-size:14px; font-weight:850; letter-spacing:-.06em; box-shadow:none; align-items:flex-end; isolation:isolate; animation:none; }
+.coach-fab::before { content:""; position:absolute; z-index:-1; left:0; right:0; bottom:0; height:34px; border-radius:64px 64px 0 0; background:var(--green-600); box-shadow:0 -4px 10px rgba(25,60,49,.10); }
+.coach-fab > span > span { color:var(--field-lime); }
+.coach-fab:focus-visible { outline:3px solid var(--info); outline-offset:2px; border-radius:36px 36px 0 0; }
+.coach-fab:active { transform:translateX(-50%) scale(.97); }
+.coach-launcher-menu, .has-workout-action .coach-launcher-menu { bottom:calc(120px + env(safe-area-inset-bottom)); }
+.coach-launcher-options { left:calc(50% + 36px); bottom:calc(78px + env(safe-area-inset-bottom)); }
+.workout-sticky-action { bottom:calc(124px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion:reduce) { .coach-fab:active { transform:translateX(-50%); } }
