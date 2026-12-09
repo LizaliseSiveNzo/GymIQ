@@ -6,10 +6,12 @@
 .mf-app .training-page-heading p { margin-top: 7px; color: #647a6d; }
 .mf-app .training-page .workout-week-nav { padding: 10px 0 20px; border-top: 0; gap: 8px; }
 .mf-app .training-page .workout-week-nav .btn-ghost {
-  width: 42px; min-width: 42px; height: 42px; min-height: 42px;
+  box-sizing: border-box; flex: 0 0 42px; width: 42px; min-width: 42px; max-width: 42px; height: 42px; min-height: 42px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
   background: #fff; border: 1px solid #dfeadd; border-radius: 14px;
   box-shadow: 0 2px 0 #e1e9df, 0 4px 12px rgba(25,60,49,.05);
 }
+.mf-app .training-page .workout-week-nav .week-arrow svg { display: block; flex: none; width: 20px; height: 20px; }
 .mf-app .training-page .workout-week-nav .btn-ghost:disabled { opacity: .4; box-shadow: none; }
 .mf-app .training-page .workout-week-nav > div { flex: 1 1 auto; min-width: 0; text-align: center; }
 .mf-app .training-page .training-return-week { margin: 0 0 16px; }
