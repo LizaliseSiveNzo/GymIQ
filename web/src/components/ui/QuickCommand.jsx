@@ -3,7 +3,17 @@ import {supabase} from '../../lib/supabaseClient.js';
 import {speechRecognitionClass,startCoachDictation} from '../../lib/coachVoice.js';
 import {requestAiConsent,getAiConsent} from '../../lib/aiConsent.js';
 import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
+import FoodImage from './FoodImage.jsx';
 import './quickCommand.css';
+
+// The label remains the touch target; the native radio keeps keyboard access.
+export function QuickFoodOption({food,grams,selected,disabled,onSelect}){
+ return <label className={`quick-command-option${selected?' selected':''}`}>
+  <span className="quick-food-thumb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h16c0 5-3 8-8 8s-8-3-8-8ZM7 6v1m5-2v2m5-1v1"/></svg><FoodImage foodId={food.id}/></span>
+  <span className="quick-food-copy"><strong>{food.name}</strong><small>{grams} g · {Math.round(food.kcal)} kcal (estimate)</small></span>
+  <input type="radio" name="quick-food" checked={selected} disabled={disabled} onChange={()=>onSelect(food.id)}/>
+ </label>;
+}
 
 // Quick commands are parsed locally; nothing is recorded until the user confirms.
 export default function QuickCommand({onClose,defaultDay}) {
@@ -53,7 +63,7 @@ export default function QuickCommand({onClose,defaultDay}) {
    {error&&<p className="quick-command-error" role="alert">{error}</p>}
    {result&&<section className="quick-command-review" aria-label="Review food">
     {result.message&&<p>{result.message}</p>}
-    {options.length>0&&<><p className="quick-command-label">{options.length>1?'Choose the right food':'Food to log'}</p><div className="quick-command-options">{options.map(food=><label key={food.id} className={`quick-command-option${food.id===selected?' selected':''}`}><input type="radio" name="quick-food" checked={selected===food.id} disabled={attempted} onChange={()=>setSelected(food.id)}/><span><strong>{food.name}</strong><small>{result.grams} g · {Math.round(food.kcal)} kcal (estimate)</small></span></label>)}</div>
+    {options.length>0&&<><p className="quick-command-label">{options.length>1?'Choose the right food':'Food to log'}</p><div className="quick-command-options">{options.map(food=><QuickFoodOption key={food.id} food={food} grams={result.grams} selected={food.id===selected} disabled={attempted} onSelect={setSelected}/>)}</div>
     <label className="quick-command-slot">Meal<select value={slot} disabled={attempted} onChange={e=>setSlot(e.target.value)}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="snack">Snack</option><option value="dinner">Dinner</option></select></label>
     {chosen&&<p className="quick-command-date">Log {result.grams} g to {slot} · {result.day}</p>}
     <button type="button" className="quick-command-primary" disabled={!chosen||!!busy} onClick={confirm}>{busy==='save'?'Saving…':attempted?'Retry saving':'Confirm & log food'}</button></>}
