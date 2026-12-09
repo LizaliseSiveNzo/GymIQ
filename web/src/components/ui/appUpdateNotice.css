@@ -1,0 +1,5 @@
+.app-update-notice { position: fixed; z-index: 999; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(94%, 460px); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #193e30; color: #fff; box-shadow: 0 8px 32px #0003; }
+.app-update-notice div { display: grid; gap: 3px; flex: 1; }
+.app-update-notice strong { font-size: 14px; }
+.app-update-notice span { font-size: 12px; line-height: 1.4; color: #e2eee6; }
+.app-update-notice button { flex: none; padding: 10px 12px; border: 0; border-radius: 9px; background: #fff; color: #193e30; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

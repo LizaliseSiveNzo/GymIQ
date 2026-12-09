@@ -1,10 +1,10 @@
 import './pricingPlans.css';
 
 export const PLANS = [
-  { id: 'monthly', name: '1 Month', price: 'R100', per: 'per month', days: 30 },
+  { id: 'monthly', name: '30 Days', price: 'R100', per: 'introductory price', days: 30 },
   { id: 'quarterly', name: '3 Months', price: 'R300', per: 'per quarter', days: 90 },
   { id: 'biannual', name: '6 Months', price: 'R600', per: 'per 6 months', days: 180 },
-  { id: 'yearly', name: '12 Months', price: 'R1200', per: 'per year', days: 365, note: 'Best value' },
+  { id: 'yearly', name: '12 Months', price: 'R1200', per: 'per year', days: 365 },
 ];
 
 export function planById(id) { return PLANS.find((p) => p.id === id) || PLANS[0]; }
