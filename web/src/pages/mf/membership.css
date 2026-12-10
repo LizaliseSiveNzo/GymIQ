@@ -22,3 +22,41 @@
 .membership-refresh { padding: 8px 0; border: 0; background: transparent; color: #3d6552; cursor: pointer; font: inherit; font-size: 13px; text-decoration: underline; }
 .membership-refresh:disabled { opacity: .55; cursor: default; }
 .membership-active .membership-offline { font-weight: 700; }
+
+/* Account page: white Field surfaces and moss-green controls. */
+.account-redesign { padding:8px 0 32px; color:#193c31; }
+.account-title { margin:4px 0 22px; }
+.account-title h1 { margin:0; font-size:clamp(32px,8vw,42px); letter-spacing:-.045em; }
+.account-title p { margin:7px 0 0; color:#647a6d; font-size:.84rem; }
+.account-eyebrow { display:block; margin-bottom:6px; color:#527c43; font-size:.64rem; font-weight:800; letter-spacing:.12em; }
+.account-redesign .account-panel, .account-redesign .account-panel > .mf-card { padding:22px; border:1px solid #dce9d7; border-radius:24px; background:#fff; color:#193c31; box-shadow:0 8px 26px rgba(25,60,49,.06); }
+.account-redesign .account-panel { margin:0 0 12px; }
+.account-redesign .account-panel:has(> .mf-card) { padding:0; border:0; background:transparent; box-shadow:none; }
+.account-redesign .account-panel > .mf-card { margin:0; }
+.account-redesign .membership-active { box-shadow:0 9px 28px rgba(25,60,49,.07),0 0 26px rgba(185,245,54,.14); }
+.account-redesign .membership-active-top { gap:11px; }
+.account-redesign .membership-active-top > div { flex:1; }
+.account-redesign .membership-active-top .account-eyebrow { margin-bottom:3px; }
+.account-redesign .membership-check { width:42px; height:42px; flex-basis:42px; border-radius:14px; background:#e9f4e3; color:#2c6548; }
+.account-active { padding:7px 10px; border-radius:999px; background:#edf6e9; color:#326949; font-size:.62rem; font-weight:800; letter-spacing:.08em; }
+.account-redesign .membership-time { padding-top:24px; }
+.account-redesign .account-panel h2 { margin:0; font-size:1.18rem; letter-spacing:-.035em; }
+.account-redesign .account-panel p { color:#60766a; font-size:.78rem; line-height:1.6; margin:10px 0 16px; }
+.account-redesign .membership-add { border-color:#e8eee6; }
+.account-redesign details.account-panel > summary { cursor:pointer; font-weight:750; list-style:none; }
+.account-redesign details.account-panel > summary::-webkit-details-marker { display:none; }
+.account-redesign details.account-panel > summary::after { content:'+'; float:right; display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:#f0f6ed; }
+.account-redesign details.account-panel[open] > summary::after { transform:rotate(45deg); }
+.account-redesign .btn { min-height:46px; border-radius:14px; font-size:.8rem; font-weight:750; }
+.account-redesign .btn.btn-primary { background:#193c31; border-color:#102f23; color:#fff; box-shadow:0 3px 0 #102b20,0 8px 20px rgba(25,60,49,.16); }
+.account-redesign .btn.btn-secondary { background:#fff; border:1px solid #dce8d9; color:#193c31; box-shadow:0 2px 0 #e1e9df; }
+.account-redesign .btn:not(:disabled):active { transform:translateY(2px); }
+.account-redesign .pricing-plan.is-selected { border-color:#42735a; background:#edf6e9; color:#193c31; box-shadow:0 0 0 2px rgba(66,115,90,.12); }
+.account-redesign .input { border:1px solid #d6e5d6; border-radius:13px; background:#fafcf9; color:#193c31; }
+.account-redesign .label { color:#52685b; font-size:.73rem; font-weight:700; }
+.account-redesign .list-card { border:0; box-shadow:none; background:transparent; }
+.account-redesign .list-row { min-height:48px; color:#193c31; border-bottom:1px solid #edf2eb; font-size:.8rem; font-weight:700; }
+.account-redesign :is(button,summary,a,input,textarea):focus-visible { outline:3px solid #47745b; outline-offset:3px; }
+@media (max-width:380px) { .account-redesign .account-panel, .account-redesign .account-panel > .mf-card { padding:18px 16px; } .account-redesign .account-panel:has(> .mf-card) { padding:0; } }
+@media (prefers-reduced-motion:reduce) { .account-redesign .btn:not(:disabled):active { transform:none; } }
+
