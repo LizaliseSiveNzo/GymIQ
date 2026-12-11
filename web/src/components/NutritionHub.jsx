@@ -23,6 +23,7 @@ import {analyzeMealPhoto} from '../lib/mealVision.js';
 import {hasAiConsent,requestAiConsent} from '../lib/aiConsent.js';
 import {queueMealCard} from '../lib/mealCardLog.js';
 import {useCoachPageContext} from '../shell/coachContext.js';
+import {foodInsightRecipe} from '../lib/foodInsight.js';
 const AiReviewCard=lazy(()=>import('./ui/AiReviewCard.jsx'));
 const QuickCommand=lazy(()=>import('./ui/QuickCommand.jsx'));
 
@@ -39,7 +40,7 @@ async function invoke(body){
   if(data?.error)throw Error(data.error);
   return data;
 }
-export default function NutritionHub({userId,section='home',onSectionChange=()=>{}}){
+export default function NutritionHub({userId,section='home',onSectionChange=()=>{},insightRecipeId=null,onInsightConsumed=()=>{}}){
   const sync=useLogSync();
   const setCoachPageContext=useCoachPageContext();
   const [recent,setRecent]=useState([]),[favourites,setFavourites]=useState([]);
@@ -52,7 +53,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
   const [nutrientEntry,setNutrientEntry]=useState(null);
   const [addFoodOpen,setAddFoodOpen]=useState(false),[quickVoiceOpen,setQuickVoiceOpen]=useState(false),[addFeedback,setAddFeedback]=useState(null);
   const [photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState(''),[photoPreview,setPhotoPreview]=useState(null),[photoItems,setPhotoItems]=useState(null),[photoProduct,setPhotoProduct]=useState(null);
-  const photoInput=useRef(null),galleryInput=useRef(null),foodWriteLock=useRef(false),editorNewCardId=useRef(null);
+  const photoInput=useRef(null),galleryInput=useRef(null),foodWriteLock=useRef(false),editorNewCardId=useRef(null),openedInsight=useRef(null);
   const today=localDay();
   const goalDialog=useRef(null);
   const [goalDismissed,setGoalDismissed]=useState(false);
@@ -169,6 +170,15 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     const card={...newCard(value.slot||'snack'),name:value.name,items:value.items?value.items.map(i=>({...i})):null,manual:!value.items,kcal:value.items?'':String(value.kcal),product_macros:value.product_macros?{...value.product_macros}:null,eaten:false};
     setCards(cs=>[...cs,card]);editorNewCardId.current=card.id;setCorrecting(null);setEditingId(card.id);onSectionChange('builder');
   }
+  useEffect(()=>{
+    if(!insightRecipeId){openedInsight.current=null;return;}
+    if(loading||editingId||correcting||openedInsight.current===insightRecipeId)return;
+    openedInsight.current=insightRecipeId;
+    const recipe=foodInsightRecipe(insightRecipeId);
+    if(recipe){try{mealTotals(recipe.items,foods);useQuick(recipe);}catch{setError('This meal could not be opened. Please try again.');}}
+    else setError('That meal idea is unavailable.');
+    onInsightConsumed();
+  },[insightRecipeId,loading,editingId,correcting]);
   function openAddFood(){
     if(editingId||correcting){setNotice('Finish or cancel your current edit before starting another.');onSectionChange('builder');return;}
     const card={...newCard('snack'),items:[{food_id:'',grams:''}]};
