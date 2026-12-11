@@ -3,7 +3,19 @@ import {prepareQuickCommand,executeQuickCommand} from '../quickCommand.js';
 import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 
 describe('quick food commands',()=>{
- it('asks whether rice was weighed cooked',()=>expect(prepareQuickCommand('add 200 grams of rice').status).toBe('clarify'));
+ it('offers cooked and dry rice as labelled choices without asking again',()=>{
+  const p=prepareQuickCommand('add 200 grams of rice');
+  expect(p.status).toBe('choose');expect(p.grams).toBe(200);
+  expect(p.options.some(x=>/rice.*cooked/i.test(x.name))).toBe(true);
+  expect(p.options.some(x=>/rice.*dry/i.test(x.name))).toBe(true);
+ });
+ it('handles conversational phrasing while preserving explicit food states',()=>{
+  expect(prepareQuickCommand('could you please put 100 grams of chicken in my food diary').options.some(x=>/chicken/i.test(x.name))).toBe(true);
+  const p=prepareQuickCommand('100 grams uncooked chicken');
+  expect(p.options.length).toBeGreaterThan(0);expect(p.options.every(x=>/raw/i.test(x.name))).toBe(true);
+  const rice=prepareQuickCommand("I'd like to add 100 grams raw rice");
+  expect(rice.options.length).toBeGreaterThan(0);expect(rice.options.every(x=>/dry/i.test(x.name))).toBe(true);
+ });
  it('prepares cooked rice without saving and calculates the requested portion',()=>{
   const p=prepareQuickCommand('add 200 grams cooked brown rice for lunch');
   expect(['ready','choose']).toContain(p.status);expect(p.grams).toBe(200);expect(p.slot).toBe('lunch');
