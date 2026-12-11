@@ -25,6 +25,10 @@ export const queueStore={
  put:entry=>transaction('readwrite',store=>store.put(entry)),
  update:entry=>transaction('readwrite',store=>{const r=store.get(entry.id);r.onsuccess=()=>{if(r.result?.userId===entry.userId)store.put(entry);};}),
  remove:(id,userId)=>transaction('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(r.result?.userId===userId)store.delete(id);};}),
+ claim:(id,userId,token,now,recovery=false)=>transaction('readwrite',(store,done)=>{const r=store.get(id);r.onsuccess=()=>{const e=r.result;if(!e||e.userId!==userId||e.status==='sending'&&e.claimUntil>now||!recovery&&(!['queued','sending'].includes(e.status)||e.nextAttemptAt>now))return done(null);const claimed={...e,status:'sending',everSent:true,claimToken:token,claimUntil:now+120000};store.put(claimed);done(claimed);};}),
+ finish:(id,userId,token,changes)=>transaction('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{const e=r.result;if(e?.userId!==userId||e.claimToken!==token)return;if(changes)store.put({...e,...changes,claimToken:null,claimUntil:0});else store.delete(id);};}),
+ discard:(id,userId)=>transaction('readwrite',(store,done)=>{const r=store.get(id);r.onsuccess=()=>{const e=r.result;if(!e||e.userId!==userId)return done('missing');if(e.everSent||e.status==='sending')return done('sent');store.delete(id);done('removed');};}),
+ retry:(id,userId)=>transaction('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{const e=r.result;if(e?.userId===userId&&!['conflict','sending'].includes(e.status))store.put({...e,status:'queued',nextAttemptAt:0,attempts:0});};}),
 };
 export async function queueLog(userId,kind,payload,id=crypto.randomUUID()){
  const entries=await queueStore.list(userId);
@@ -32,8 +36,8 @@ export async function queueLog(userId,kind,payload,id=crypto.randomUUID()){
  if(entries.length>=200)throw Error('Your device queue has 200 entries. Connect and sync before adding more.');
  const entry=makeQueuedLog(userId,kind,payload,id);await queueStore.put(entry);changed();return entry;
 }
-export async function retryPending(userId){for(const entry of await queueStore.list(userId))if(entry.status!=='conflict')await queueStore.put({...entry,status:'queued',nextAttemptAt:0,attempts:0});changed();return syncPending(userId);}
-export async function forgetPending(id,userId){await queueStore.remove(id,userId);changed();}
+export async function retryPending(userId){for(const entry of await queueStore.list(userId))await queueStore.retry(entry.id,userId);changed();return syncPending(userId);}
+export async function forgetPending(id,userId){const result=await queueStore.discard(id,userId);changed();if(result==='sent')throw Error('This entry may already be saving or saved. Sync it, then remove it from your diary or workout history.');}
 export async function prepareFoodRemoval(id,userId){
  return settleFoodBeforeRemoval({id,userId,online:()=>navigator.onLine,sync:syncPending,list:queueStore.list});
 }
@@ -49,7 +53,7 @@ export async function recoverPendingWorkoutSet(entry,userId,duration){
 }
 export function syncPending(userId){
  if(running.has(userId))return running.get(userId);
- const run=syncQueueBatch({userId,store:queueStore,online:()=>true,send:async entry=>{
+ const run=syncQueueBatch({userId,store:queueStore,online:()=>true,onClaim:changed,send:async entry=>{
   const {data:auth}=await supabase.auth.getSession();if(auth.session?.user.id!==userId)throw {code:'42501',message:'Sign in to sync'};
   const {data,error}=await supabase.rpc('sync_log_entry',{p_id:entry.id,p_kind:entry.kind,p_payload:entry.payload});if(error)throw error;
   if(!validSyncAck(data,entry.id))throw Error('Sync confirmation was incomplete. Your entry is still saved on this device.');return data;
