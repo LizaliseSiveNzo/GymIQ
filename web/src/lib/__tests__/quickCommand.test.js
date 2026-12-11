@@ -3,6 +3,19 @@ import {prepareQuickCommand,executeQuickCommand} from '../quickCommand.js';
 import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 
 describe('quick food commands',()=>{
+ it('rejects signed and comma-formatted weights rather than silently changing them',()=>{
+  for(const text of ['log 1,000 g raw potato','log -100 g potato','log +100 g potato','log 1,5 g apple','log 1.000 g potato','log .5 g potato','log 1.5 bananas'])expect(prepareQuickCommand(text).status).toBe('clarify');
+ });
+ it('does not present chips for baked potato or mince as raw chicken',()=>{
+  const potato=prepareQuickCommand('log 100 g baked potato');expect(potato.options.some(x=>/chips/i.test(x.name))).toBe(false);expect(potato.status).toBe('clarify');
+  const chicken=prepareQuickCommand('log 100 g raw chicken');expect(chicken.options.some(x=>/mince|ground/i.test(x.name))).toBe(false);
+ });
+ it('estimates edible weight for whole fruit and preserves the count',()=>{
+  for(const [command,grams,id] of [['one banana',118,'173944'],['2 bananas',236,'173944'],['one apple',138,'171688'],['one orange',131,'09211'],['two peaches',234,'09236'],['one pear',166,'09252'],['one plum',66,'09279'],['one kiwi',74,'09148']]){
+   const result=prepareQuickCommand(command);expect(result.grams).toBe(grams);expect(result.estimatedPortion).toBe(true);expect(result.options[0]?.id).toBe(id);
+  }
+  expect(prepareQuickCommand('one banana smoothie').options).toEqual([]);
+ });
  it('offers cooked and dry rice as labelled choices without asking again',()=>{
   const p=prepareQuickCommand('add 200 grams of rice');
   expect(p.status).toBe('choose');expect(p.grams).toBe(200);
@@ -12,7 +25,7 @@ describe('quick food commands',()=>{
  it('handles conversational phrasing while preserving explicit food states',()=>{
   expect(prepareQuickCommand('could you please put 100 grams of chicken in my food diary').options.some(x=>/chicken/i.test(x.name))).toBe(true);
   const p=prepareQuickCommand('100 grams uncooked chicken');
-  expect(p.options.length).toBeGreaterThan(0);expect(p.options.every(x=>/raw/i.test(x.name))).toBe(true);
+  expect(p.status).toBe('clarify');expect(p.options).toEqual([]);
   const rice=prepareQuickCommand("I'd like to add 100 grams raw rice");
   expect(rice.options.length).toBeGreaterThan(0);expect(rice.options.every(x=>/dry/i.test(x.name))).toBe(true);
  });
