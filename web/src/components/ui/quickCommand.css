@@ -4,7 +4,7 @@
 .quick-command-head h2 { margin:0; font-size:1.45rem; }
 .quick-command-close { border:0; border-radius:50%; background:var(--surface-2,#eff4ee); color:var(--ink,#193c31); height:40px; width:40px; font-size:26px; cursor:pointer; }
 .quick-command label,.quick-command-label { display:block; font-size:.84rem; font-weight:700; }
-.quick-command textarea,.quick-command select { box-sizing:border-box; width:100%; border:1px solid var(--border-strong,#bccfc0); border-radius:12px; background:var(--surface,#fff); color:var(--ink,#193c31); font:inherit; padding:12px; margin-top:8px; }
+.quick-command textarea,.quick-command select,.quick-command input[type="number"] { box-sizing:border-box; width:100%; border:1px solid var(--border-strong,#bccfc0); border-radius:12px; background:var(--surface,#fff); color:var(--ink,#193c31); font:inherit; padding:12px; margin-top:8px; }
 .quick-command textarea { resize:vertical; min-height:58px; }
 .quick-command-actions { display:flex; flex-direction:column; align-items:center; gap:10px; margin:6px 0 10px; color:var(--text-muted,#52685b); font-size:.8rem; }
 .quick-command-mic { display:grid; place-items:center; width:66px; height:66px; border:0; border-radius:50%; background:var(--green-600,#193c31); color:#fff; font-size:30px; cursor:pointer; box-shadow:0 4px 14px #193c3130; touch-action:manipulation; transition:box-shadow .25s ease,transform .25s ease; }

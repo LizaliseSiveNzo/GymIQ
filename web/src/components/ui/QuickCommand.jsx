@@ -19,7 +19,7 @@ export function QuickFoodOption({food,grams,selected,disabled,onSelect}){
 export default function QuickCommand({onClose,defaultDay}) {
  const dialog=useRef(null),voice=useRef(null),request=useRef(null),mounted=useRef(true),textRef=useRef(''),startedByPointer=useRef(false),pointerStarted=useRef(0);
  const [commandDay]=useState(()=>defaultDay||localDay());
- const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
+ const [text,setText]=useState(''),[listening,setListening]=useState(false),[result,setResult]=useState(null),[reviewGrams,setReviewGrams]=useState(''),[selected,setSelected]=useState(''),[slot,setSlot]=useState('snack'),[busy,setBusy]=useState(''),[error,setError]=useState(''),[saved,setSaved]=useState(null),[attempted,setAttempted]=useState(false);
  textRef.current=text;
  const stop=useCallback(()=>{voice.current?.abort();voice.current=null;setListening(false);},[]);
  const listen=useCallback(async()=>{
@@ -39,18 +39,19 @@ export default function QuickCommand({onClose,defaultDay}) {
  async function review(e){
   e.preventDefault();if(busy||!text.trim())return;
   stop();setError('');setResult(null);setSaved(null);setBusy('review');request.current=null;setAttempted(false);
-  try{const {prepareQuickCommand}=await import('../../lib/quickCommand.js');const value=await prepareQuickCommand(text.trim(),{day:commandDay});if(!mounted.current)return;setResult(value);setSelected(value.status==='ready'&&value.options?.length===1?value.options[0].id:'');setSlot(value.slot||'snack');}
+  try{const {prepareQuickCommand}=await import('../../lib/quickCommand.js');const value=await prepareQuickCommand(text.trim(),{day:commandDay});if(!mounted.current)return;setResult(value);setReviewGrams(String(value.grams||''));setSelected('');setSlot(value.slot||'snack');}
   catch(e){if(mounted.current)setError(e.message||'Could not prepare that command. Please try again.');}
   finally{if(mounted.current)setBusy('');}
  }
  async function confirm(){
-  if(!selected||busy)return;
+  if(!selected||busy||!Number.isFinite(Number(reviewGrams))||Number(reviewGrams)<1||Number(reviewGrams)>1500)return;
   setError('');setBusy('save');setAttempted(true);request.current ||= crypto.randomUUID();
-  try{const {executeQuickCommand}=await import('../../lib/quickCommand.js');const value=await executeQuickCommand({client:supabase,foodId:selected,grams:result.grams,slot,day:result.day,requestId:request.current});if(mounted.current)setSaved(value);}
+  try{const {executeQuickCommand}=await import('../../lib/quickCommand.js');const value=await executeQuickCommand({client:supabase,foodId:selected,grams:Number(reviewGrams),slot,day:result.day,requestId:request.current});if(mounted.current)setSaved(value);}
   catch(e){if(mounted.current)setError(e.message||'Could not save. Check your connection and retry.');}
   finally{if(mounted.current)setBusy('');}
  }
- const options=result?.options||[],chosen=options.find(food=>food.id===selected);
+ const grams=Number(reviewGrams),validGrams=reviewGrams.trim()!==''&&Number.isFinite(grams)&&grams>=1&&grams<=1500;
+ const options=(result?.options||[]).map(food=>({...food,kcal:validGrams?food.kcalPer100*grams/100:food.kcal})),chosen=options.find(food=>food.id===selected);
  return <dialog ref={dialog} className="quick-command" aria-labelledby="quick-command-title" onCancel={e=>{e.preventDefault();close();}}>
   <div className="quick-command-head"><div><h2 id="quick-command-title">Quick command</h2><small>Food diary · {commandDay}</small></div><button type="button" className="quick-command-close" aria-label="Close quick command" onClick={close} disabled={!!busy}>×</button></div>
   {saved?<div className="quick-command-success" role="status"><strong>Added to your food diary</strong><p>{saved.grams} g {saved.name} · {saved.slot} · {saved.day}</p><button type="button" className="quick-command-primary" onClick={close}>Done</button></div>:<>
@@ -63,10 +64,10 @@ export default function QuickCommand({onClose,defaultDay}) {
    {error&&<p className="quick-command-error" role="alert">{error}</p>}
    {result&&<section className="quick-command-review" aria-label="Review food">
     {result.message&&<p>{result.message}</p>}
-    {options.length>0&&<><p className="quick-command-label">{options.length>1?'Choose the right food':'Food to log'}</p><div className="quick-command-options">{options.map(food=><QuickFoodOption key={food.id} food={food} grams={result.grams} selected={food.id===selected} disabled={attempted} onSelect={setSelected}/>)}</div>
+    {options.length>0&&<><label className="quick-command-slot">{result.estimatedPortion?'Estimated edible weight (g)':'Weight (g)'}<input type="number" min="1" max="1500" step="any" value={reviewGrams} disabled={attempted} onChange={e=>setReviewGrams(e.target.value)}/></label><p className="quick-command-label">Choose the right food</p><div className="quick-command-options">{options.map(food=><QuickFoodOption key={food.id} food={food} grams={validGrams?grams:result.grams} selected={food.id===selected} disabled={attempted} onSelect={setSelected}/>)}</div>
     <label className="quick-command-slot">Meal<select value={slot} disabled={attempted} onChange={e=>setSlot(e.target.value)}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="snack">Snack</option><option value="dinner">Dinner</option></select></label>
-    {chosen&&<p className="quick-command-date">Log {result.grams} g to {slot} · {result.day}</p>}
-    <button type="button" className="quick-command-primary" disabled={!chosen||!!busy} onClick={confirm}>{busy==='save'?'Saving…':attempted?'Retry saving':'Confirm & log food'}</button></>}
+    {chosen&&validGrams&&<p className="quick-command-date">Log {grams} g to {slot} · {result.day}</p>}
+    <button type="button" className="quick-command-primary" disabled={!chosen||!validGrams||!!busy} onClick={confirm}>{busy==='save'?'Saving…':attempted?'Retry saving':'Confirm & log food'}</button></>}
    </section>}
   </>}
  </dialog>;
