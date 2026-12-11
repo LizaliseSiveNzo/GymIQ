@@ -1,0 +1,2 @@
+.mf-app .mf-tabbar.has-insight{grid-template-columns:1fr 1fr 50px 1fr 1fr}.mf-app .mf-tabbar.has-insight .mf-tab:nth-child(3){grid-column:4}.mf-app .mf-tabbar.has-insight .mf-tab:nth-child(4){grid-column:5}.mf-app .mf-tabbar.has-insight .mf-tab{font-size:10px;min-width:0}.mf-app .mf-tabbar.has-insight .mf-tab .ic svg{width:20px;height:20px}@media(max-width:350px){.mf-app .mf-tabbar.has-insight{grid-template-columns:1fr 1fr 44px 1fr 1fr}.mf-app .mf-tabbar.has-insight .mf-tab{font-size:9px}}
+
