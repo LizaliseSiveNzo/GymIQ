@@ -61,4 +61,3 @@ export default function App() {
     </Routes>
   </Suspense><WorkoutRecoveryPrompt/><AiConsentDialog/></RouteLoadBoundary>;
 }
-
