@@ -3,6 +3,7 @@ import {foodInsightRecipe} from '../_shared/nutrition/foodInsightRecipes.js';
 import {extractInsightVideos} from '../_shared/insightVideos.js';
 import {extractRecipeSources} from '../_shared/foodInsightSources.js';
 import {cacheFresh} from '../_shared/insightCache.js';
+import {withInsightLease} from '../_shared/insightLease.js';
 
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return json({});
@@ -17,6 +18,12 @@ Deno.serve(async(req:Request)=>{
   const cached=await db.from('food_insight_search_cache').select('videos,sources,status,updated_at').eq('recipe_id',recipe.id).maybeSingle();
   if(cached.error)return json({error:'Recipe search is temporarily unavailable.'},503);
   if(cacheFresh(cached.data))return cached.data.status==='unavailable'?json({error:'Recipe search is temporarily unavailable.'},503):json({videos:cached.data.videos,sources:cached.data.sources,partial:cached.data.status==='partial'});
+  return await withInsightLease(db,`food:${recipe.id}`,async()=>{
+   const current=await db.from('food_insight_search_cache').select('videos,sources,status,updated_at').eq('recipe_id',recipe.id).maybeSingle();
+   if(current.error)throw Error('cache unavailable');
+   if(!cacheFresh(current.data))return null;
+   return current.data.status==='unavailable'?json({error:'Recipe search is temporarily unavailable.'},503):json({videos:current.data.videos,sources:current.data.sources,partial:current.data.status==='partial'});
+  },async()=>{
   const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();if(!key)return json({error:'Recipe search is temporarily unavailable.'},503);
   async function search(query:string){
    const reserved=await db.rpc('reserve_insight_search',{p_user:user.id});
@@ -36,5 +43,6 @@ Deno.serve(async(req:Request)=>{
   const sources=sourceResult.status==='fulfilled'?extractRecipeSources(sourceResult.value):[];
   if(!reservationFailed)await db.from('food_insight_search_cache').upsert({recipe_id:recipe.id,videos,sources,status:videoResult.status==='fulfilled'&&sourceResult.status==='fulfilled'?'complete':'partial',updated_at:new Date().toISOString()});
   return json({videos,sources,partial:videoResult.status==='rejected'||sourceResult.status==='rejected'});
+  });
  }catch{return json({error:'Recipe search is temporarily unavailable.'},503)}
 });

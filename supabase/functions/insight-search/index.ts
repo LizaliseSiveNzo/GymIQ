@@ -1,6 +1,7 @@
 import {admin, authenticate, json} from '../_shared/launch.ts';
 import {extractInsightVideos} from '../_shared/insightVideos.js';
 import {cacheFresh} from '../_shared/insightCache.js';
+import {withInsightLease} from '../_shared/insightLease.js';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return json({});
@@ -18,6 +19,12 @@ Deno.serve(async (req: Request) => {
     const cached = await db.from('insight_video_cache').select('videos,status,updated_at').eq('exercise_id', exercise.data.id).maybeSingle();
     if (cached.error) return json({error: 'Video search is temporarily unavailable.'}, 503);
     if (cacheFresh(cached.data)) return cached.data.status==='unavailable'?json({error:'Video search is temporarily unavailable.'},503):json({videos: cached.data.videos});
+    return await withInsightLease(db,`exercise:${exercise.data.id}`,async()=>{
+      const current=await db.from('insight_video_cache').select('videos,status,updated_at').eq('exercise_id',exercise.data.id).maybeSingle();
+      if(current.error)throw Error('cache unavailable');
+      if(!cacheFresh(current.data))return null;
+      return current.data.status==='unavailable'?json({error:'Video search is temporarily unavailable.'},503):json({videos:current.data.videos});
+    },async()=>{
     const key = Deno.env.get('DEEPSEEK_API_KEY')?.trim();
     if (!key) return json({error: 'Video search is temporarily unavailable.'}, 503);
     const reserved = await db.rpc('reserve_insight_search', {p_user: user.id});
@@ -34,5 +41,6 @@ Deno.serve(async (req: Request) => {
     const videos = extractInsightVideos(result.results);
     await db.from('insight_video_cache').upsert({exercise_id: exercise.data.id, videos, status:'complete', updated_at: new Date().toISOString()});
     return json({videos});
+    });
   } catch { return json({error: 'Video search is temporarily unavailable.'}, 503); }
 });
