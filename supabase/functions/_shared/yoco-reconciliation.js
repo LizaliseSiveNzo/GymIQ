@@ -14,6 +14,10 @@ export function checkoutReview(provider,local){
  if(provider.status==='completed'&&local.payment_id&&local.payment_id!==provider.paymentId)return {status:'mismatch'};
  return {status:provider.status,payment_id:provider.status==='completed'?provider.paymentId:null};
 }
+export function reconciliationEligible(provider,local,refundChecked){
+ const review=checkoutReview(provider,local);
+ return refundChecked===true&&local?.mode==='live'&&review.status==='completed'&&!!review.payment_id;
+}
 export function webhookCoverage(subscriptions,webhookUrl){
  if(!Array.isArray(subscriptions))return {status:'unknown'};
  const selected=subscriptions.filter(s=>s?.url===webhookUrl&&s.mode==='live');
