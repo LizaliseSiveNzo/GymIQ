@@ -1,5 +1,6 @@
 import {supabase} from './supabaseClient.js';
 import {makeQueuedLog,syncQueueBatch,validSyncAck,settleFoodBeforeRemoval,recoverQueuedWorkoutSet} from './logQueueCore.js';
+import {withSaveGuard} from './updateGuard.js';
 let database;const listeners=new Set(),syncListeners=new Set(),running=new Map();
 const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('gymiq-log-sync'):null;
 const changed=()=>{listeners.forEach(fn=>fn());channel?.postMessage({type:'changed'});};
@@ -31,10 +32,12 @@ export const queueStore={
  retry:(id,userId)=>transaction('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{const e=r.result;if(e?.userId===userId&&!['conflict','sending'].includes(e.status))store.put({...e,status:'queued',nextAttemptAt:0,attempts:0});};}),
 };
 export async function queueLog(userId,kind,payload,id=crypto.randomUUID()){
+ return withSaveGuard(async()=>{
  const entries=await queueStore.list(userId);
  const existing=entries.find(e=>e.id===id);if(existing){if(existing.kind!==kind||JSON.stringify(existing.payload)!==JSON.stringify(payload))throw Error('This entry is already queued. Review it before changing its details.');return existing;}
  if(entries.length>=200)throw Error('Your device queue has 200 entries. Connect and sync before adding more.');
  const entry=makeQueuedLog(userId,kind,payload,id);await queueStore.put(entry);changed();return entry;
+ });
 }
 export async function retryPending(userId){for(const entry of await queueStore.list(userId))await queueStore.retry(entry.id,userId);changed();return syncPending(userId);}
 export async function forgetPending(id,userId){const result=await queueStore.discard(id,userId);changed();if(result==='sent')throw Error('This entry may already be saving or saved. Sync it, then remove it from your diary or workout history.');}

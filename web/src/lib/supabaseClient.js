@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import {withSaveGuard} from './updateGuard.js';
 
 // GymIQ Supabase project (formerly "Aster"). Pinned on purpose: the old project
 // was deleted and stale Vercel env vars pointing at it caused "Failed to fetch".
@@ -51,6 +52,7 @@ export const supabase = createClient(URL, ANON, {
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
       try{return await fetch(input,{...options,signal:controller.signal});}finally{clearTimeout(timer);}
     }
+    if((options.method||'GET').toUpperCase()!=='GET')return withSaveGuard(()=>fetch(input,options));
     return fetch(input,options);
   }},
 });
