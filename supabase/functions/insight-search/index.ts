@@ -1,5 +1,5 @@
 import {admin, authenticate, json} from '../_shared/launch.ts';
-import {extractInsightVideos} from '../_shared/insightVideos.js';
+import {englishVideoQuery,extractInsightVideos,VIDEO_LANGUAGE_VERSION} from '../_shared/insightVideos.js';
 import {cacheFresh} from '../_shared/insightCache.js';
 
 Deno.serve(async (req: Request) => {
@@ -15,24 +15,23 @@ Deno.serve(async (req: Request) => {
     const db = admin();
     const exercise = await db.from('exercises').select('id,name').eq('id', body.exercise_id).eq('is_custom', false).maybeSingle();
     if (exercise.error || !exercise.data) return json({error: 'Exercise not found.'}, 404);
-    const cached = await db.from('insight_video_cache').select('videos,status,updated_at').eq('exercise_id', exercise.data.id).maybeSingle();
+    const cached = await db.from('insight_video_cache').select('videos,status,updated_at,language_version').eq('exercise_id', exercise.data.id).maybeSingle();
     if (cached.error) return json({error: 'Video search is temporarily unavailable.'}, 503);
-    if (cacheFresh(cached.data)) return cached.data.status==='unavailable'?json({error:'Video search is temporarily unavailable.'},503):json({videos: cached.data.videos});
+    if (cached.data?.language_version===VIDEO_LANGUAGE_VERSION && cacheFresh(cached.data)) return cached.data.status==='unavailable'?json({error:'Video search is temporarily unavailable.'},503):json({videos: cached.data.videos});
     const key = Deno.env.get('DEEPSEEK_API_KEY')?.trim();
     if (!key) return json({error: 'Video search is temporarily unavailable.'}, 503);
     const reserved = await db.rpc('reserve_insight_search', {p_user: user.id});
     if (reserved.error) return json({error: 'Video search is temporarily unavailable.'}, 503);
     if (!reserved.data) return json({error: 'Video search limit reached. Please try again later.'}, 429);
-    const name = String(exercise.data.name).replace(/[^\p{L}\p{N} -]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     let response:Response;try{response = await fetch('https://api.deepseek.com/v1/tools/search', {
       method: 'POST', headers: {'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json'},
-      body: JSON.stringify({query: `${name} exercise proper form site:youtube.com`, count: 15, need_content: false}),
+      body: JSON.stringify({query: englishVideoQuery(exercise.data.name,'exercise'), count: 15, need_content: false}),
       signal: AbortSignal.timeout(12000),
-    });}catch{await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',updated_at:new Date().toISOString()});return json({error:'Video search is temporarily unavailable.'},503);}
-    if (!response.ok){await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',updated_at:new Date().toISOString()});return json({error: 'Video search is temporarily unavailable.'}, 503);}
-    let result;try{result=await response.json();if(!Array.isArray(result?.results))throw Error('Invalid search response');}catch{await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',updated_at:new Date().toISOString()});return json({error:'Video search is temporarily unavailable.'},503);}
+    });}catch{await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',language_version:VIDEO_LANGUAGE_VERSION,updated_at:new Date().toISOString()});return json({error:'Video search is temporarily unavailable.'},503);}
+    if (!response.ok){await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',language_version:VIDEO_LANGUAGE_VERSION,updated_at:new Date().toISOString()});return json({error: 'Video search is temporarily unavailable.'}, 503);}
+    let result;try{result=await response.json();if(!Array.isArray(result?.results))throw Error('Invalid search response');}catch{await db.from('insight_video_cache').upsert({exercise_id:exercise.data.id,videos:[],status:'unavailable',language_version:VIDEO_LANGUAGE_VERSION,updated_at:new Date().toISOString()});return json({error:'Video search is temporarily unavailable.'},503);}
     const videos = extractInsightVideos(result.results);
-    await db.from('insight_video_cache').upsert({exercise_id: exercise.data.id, videos, status:'complete', updated_at: new Date().toISOString()});
+    await db.from('insight_video_cache').upsert({exercise_id: exercise.data.id, videos, status:'complete', language_version:VIDEO_LANGUAGE_VERSION, updated_at: new Date().toISOString()});
     return json({videos});
   } catch { return json({error: 'Video search is temporarily unavailable.'}, 503); }
 });
