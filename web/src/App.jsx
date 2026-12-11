@@ -5,6 +5,7 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import RouteLoadBoundary from './components/RouteLoadBoundary.jsx';
 import WorkoutRecoveryPrompt from './components/ui/WorkoutRecoveryPrompt.jsx';
 import AiConsentDialog from './components/ui/AiConsentDialog.jsx';
+import WorkoutUpdateGuard from './components/ui/WorkoutUpdateGuard.jsx';
 // Finishing must not depend on downloading another route after the save.
 import {HistoryDetail as Detail} from './pages/mf/HistoryDetail.jsx';
 const Landing = lazy(() => import('./pages/Landing.jsx'));
@@ -48,8 +49,8 @@ export default function App() {
       <Route path="/tour" element={secure(<Tour />)} />
       <Route path="/exercises" element={secure(<Exercises />)} />
       <Route path="/workout/day/:dayId" element={secure(<Summary />,true)} />
-      <Route path="/workout/session/free" element={secure(<Session />)} />
-      <Route path="/workout/session/:dayId" element={secure(<Session />)} />
+      <Route path="/workout/session/free" element={secure(<WorkoutUpdateGuard><Session /></WorkoutUpdateGuard>)} />
+      <Route path="/workout/session/:dayId" element={secure(<WorkoutUpdateGuard><Session /></WorkoutUpdateGuard>)} />
       <Route path="/workout/history" element={secure(<History />)} />
       <Route path="/workout/stats" element={secure(<Stats />)} />
       <Route path="/workout/analytics" element={secure(<Analytics />,true)} />
