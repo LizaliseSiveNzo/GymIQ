@@ -10,6 +10,7 @@ import {readView,saveView} from '../../lib/deviceCache.js';
 import {getAiConsent,setAiConsent,hasAiConsent,requestAiConsent} from '../../lib/aiConsent.js';
 import {coachAccessAfterFailure} from '../../lib/coachAccess.js';
 import {reportClientIssue} from '../../lib/clientIssues.js';
+import {resolveCoachRequest} from '../../lib/coachRetry.js';
 import GeminiLiveCoach from '../../components/ui/GeminiLiveCoach.jsx';
 import CoachCheckIn from '../../components/ui/CoachCheckIn.jsx';
 import useMembership from '../../hooks/useMembership.js';
@@ -47,10 +48,15 @@ export default function PersonalCoach(){
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[settingsOpen,setSettingsOpen]=useState(false),[loadingSpeech,setLoadingSpeech]=useState(null),[voiceOpen,setVoiceOpen]=useState(false);
  const [liveContext,setLiveContext]=useState(null);
  const voice=useRef(null),speech=useRef(null),conversation=useRef(null),request=useRef(null),settingsDialog=useRef(null);
+ const requestKey=`gymiq-view-v1:${profile.id}:coach-pending`;
  const cloudAudio=useRef(null),readingVersion=useRef(0);
  const selectedVoice=chooseCoachVoice(voices);
  const {member:membership,premium}=useMembership(profile?.id);
  const isOwner=membership?.kind==='owner';
+ useEffect(()=>{
+  try{const saved=JSON.parse(sessionStorage.getItem(requestKey)||'null');if(saved?.id&&saved?.prompt){request.current=saved;setMessage(saved.prompt);}}catch{/* In-memory retry remains available. */}
+  return()=>{request.current=null;};
+ },[profile.id]);
  useEffect(()=>{
   readingVersion.current++;cloudAudio.current?.stop();cloudAudio.current=null;setReadingId(null);
   try{setVoiceUri(localStorage.getItem(`gymiq_coach_voice_${profile.id}`)??'gemini');}catch{/* Device preference is optional. */}
@@ -95,9 +101,13 @@ export default function PersonalCoach(){
   if(!await requestAiConsent('chat'))return;
   await run('chat',async()=>{
    voice.current?.abort();voice.current=null;setListening(false);stopReading();
-   request.current ||= crypto.randomUUID();
-   try{await invoke({action:'chat',message:message.trim(),consent:hasAiConsent('chat'),privacy_consent:'chat-v1',request_id:request.current,offset:new Date().getTimezoneOffset()});}catch(e){request.current=null;throw e;}
-   setMessage('');request.current=null;await refresh();
+   const prompt=message.trim();
+   if(!request.current||request.current.prompt!==prompt)request.current={id:crypto.randomUUID(),prompt};
+   try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{/* In-memory retry remains available. */}
+   const outcome=await resolveCoachRequest({request:request.current,readTurn:async id=>{const {data,error}=await supabase.from('coach_turns').select('id,status').eq('user_id',profile.id).eq('id',id).maybeSingle();if(error)throw error;return data;},send:async turn=>invoke({action:'chat',message:turn.prompt,consent:hasAiConsent('chat'),privacy_consent:'chat-v1',request_id:turn.id,offset:new Date().getTimezoneOffset()})});
+   if(outcome==='pending')throw Error('Your reply may still be processing. Tap send again to check; this will not create a second request.');
+   if(outcome==='failed'){request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}throw Error('That request failed. Tap send again to try a new request.');}
+   setMessage('');request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}await refresh();
   });
  }
  async function apply(action,discard){await run(action.id,async()=>{
@@ -110,7 +120,7 @@ export default function PersonalCoach(){
   if(!await requestAiConsent('dictation'))return;
   stopReading();
   const base=message;
-  try{voice.current=startCoachDictation({onText:live=>{setMessage(((base?base+' ':'')+live).slice(0,2000));request.current=null;},onError:setError,onEnd:()=>{setListening(false);voice.current=null;}});setListening(true);}catch(e){setError(e.message);}
+  try{voice.current=startCoachDictation({onText:live=>{setMessage(((base?base+' ':'')+live).slice(0,2000));},onError:setError,onEnd:()=>{setListening(false);voice.current=null;}});setListening(true);}catch(e){setError(e.message);}
  }
  function stopReading(){readingVersion.current++;cloudAudio.current?.stop();speech.current=null;globalThis.speechSynthesis?.cancel();setReadingId(null);}
  async function loadSpeech(turnId,signal){
@@ -144,7 +154,7 @@ export default function PersonalCoach(){
   speakDevice(text,version,id);
  }
  useEffect(()=>{const panel=conversation.current;if(panel)panel.scrollTop=panel.scrollHeight;},[turns,busy]);
- function fillPrompt(text){setMessage(text);request.current=null;document.getElementById('coach-message')?.focus();}
+ function fillPrompt(text){setMessage(text);document.getElementById('coach-message')?.focus();}
 
  return <TabShell title="AI coach" showKicker={false} showCoachFab={false} headerAction={<button type="button" className="coach-settings-btn" onClick={()=>setSettingsOpen(true)} aria-label="Coach settings">{gearIcon}</button>}><div className="coach-page">
   {!access?<p role="status">Opening your coach…</p>:!access.enabled?<div className="mf-card" role="alert"><p>{access.unavailable?'Could not check coach access. Please check your connection and try again.':'Your personal coach isn’t available for this account.'}</p><button type="button" className="btn btn-secondary" onClick={()=>{setAccess(null);setAccessAttempt(n=>n+1);}}>Try again</button></div>:<>
@@ -170,7 +180,7 @@ export default function PersonalCoach(){
     <form className="coach-composer" onSubmit={send}>
      {premium&&<button type="button" className="coach-cam" disabled={!!busy} onClick={()=>{stopReading();setLiveContext(null);setVoiceOpen(true);}} aria-label="Start video voice coach">{camIcon}</button>}
      <label className="coach-visually-hidden" htmlFor="coach-message">Message your coach</label>
-     <textarea id="coach-message" maxLength={2000} rows={1} value={message} disabled={!!busy} placeholder="Message your coach" onChange={e=>{setMessage(e.target.value);request.current=null;}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
+     <textarea id="coach-message" maxLength={2000} rows={1} value={message} disabled={!!busy} placeholder="Message your coach" onChange={e=>setMessage(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
      {speechRecognitionClass()&&<button type="button" className={`coach-mic ${listening?'is-listening':''}`} disabled={!!busy} onClick={dictate} aria-label={listening?'Stop listening':'Speak your message'}>{micIcon}</button>}
      <button type="submit" className="coach-send" aria-label="Send message" disabled={!!busy||!message.trim()||!access.configured}>{sendIcon}</button>
     </form>
