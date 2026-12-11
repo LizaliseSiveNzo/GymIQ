@@ -49,11 +49,12 @@ export function prepareQuickCommand(text,{day=localDay()}={}) {
  const grams=Number(quantities[0][1].replace(',','.'));
  if(!Number.isFinite(grams)||grams<1||grams>1500)return {status:'clarify',message:'Choose a weight between 1 and 1,500 grams.',options:[]};
  const slot=(original.toLowerCase().match(/\b(breakfast|lunch|snack|dinner)\b/)||[])[1]||'snack';
- let query=original.replace(unit,' ').replace(/\b(?:giq|gym\s*iq|please|add|log|record|track|ate|eaten|i|had|have|for|to|my|the|a|an|of|today|breakfast|lunch|snack|dinner)\b/gi,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+ let query=original.replace(unit,' ').replace(/\b(?:i['’]d like|i would like|food\s+diary|calorie\s+(?:bank|book)|giq|gym\s*iq|please|could|would|can|you|put|me|some|about|approximately|roughly|around|add|log|record|track|ate|eaten|i|had|have|for|to|into|in|my|the|a|an|of|today|breakfast|lunch|snack|dinner)\b/gi,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
  query=query.replace(/\bpeaches\b/gi,'peach').replace(/\bminced\s+meat\b/gi,'mince').replace(/\bminced\b/gi,'mince');
  if(!query)return {status:'clarify',message:'Please say which food you ate.',grams,slot,options:[]};
- if(/\b(rice|pasta|noodles?)\b/i.test(query)&&!/\b(cooked|uncooked|raw|dry)\b/i.test(query))return {status:'clarify',message:'Was it weighed cooked or uncooked? Please include that in your command.',grams,slot,query,options:[]};
- query=query.replace(/\buncooked\b/gi,'dry');
+ const dryGrain=/\b(rice|pasta|noodles?|oats?|grains?)\b/i.test(query);
+ query=query.replace(/\buncooked\b/gi,dryGrain?'dry':'raw');
+ if(dryGrain)query=query.replace(/\braw\b/gi,'dry');
  const candidates=basicFoodMatches(foods,query)??searchFoods(foods,query,12);
  const options=candidates.map(food=>({id:food.id,name:food.name,kcal:Math.round(food.kcal*grams/100),protein:Math.round(food.protein*grams/100),carbs:Math.round(food.carbs*grams/100),fat:Math.round(food.fat*grams/100)}));
  if(!options.length)return {status:'clarify',message:'No matching food found. Try a more specific food name or use the food diary.',grams,slot,query,options:[]};
