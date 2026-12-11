@@ -22,29 +22,35 @@ export async function recoverQueuedWorkoutSet({entry,userId,duration,store,send,
  const current=(await store.list(userId)).find(row=>row.id===entry.id);
  if(!current)throw Error('This set is no longer waiting on this device. Refresh your workout history.');
  if(JSON.stringify(current.payload)!==JSON.stringify(entry.payload))throw Error('This set changed on this device. Review it again.');
- const result=await send(entry,duration);
- if(result?.status!=='synced'||result.record?.id!==entry.id)throw Error('The set was not confirmed. It remains saved on this device.');
- await store.remove(entry.id,userId);
- onSynced({...entry,result});
- return result;
+ const token=crypto.randomUUID();const claimed=await store.claim(entry.id,userId,token,Date.now(),true);
+ if(!claimed)throw Error('This set is already syncing or is no longer available.');
+ try{
+  const result=await send(claimed,duration);
+  if(result?.status!=='synced'||result.record?.id!==entry.id)throw Error('The set was not confirmed. It remains saved on this device.');
+  await store.finish(entry.id,userId,token,null);
+  onSynced({...claimed,result});return result;
+ }catch(error){await store.finish(entry.id,userId,token,{status:'conflict',message:'The outcome is not confirmed. Review the workout before retrying.'});throw error;}
 }
 export function makeQueuedLog(userId,kind,payload,id,now=Date.now()){
  if(!userId||!['food','set'].includes(kind)||!id||!payload||JSON.stringify(payload).length>16000)throw Error('Check the entry before saving.');
  return {id,userId,kind,payload,createdAt:now,status:'queued',attempts:0,nextAttemptAt:0};
 }
 // Dependencies are injected so failure/retry behaviour can be verified without a network.
-export async function syncQueueBatch({userId,store,send,onSynced=()=>{},now=Date.now,online=()=>true}){
+export async function syncQueueBatch({userId,store,send,onSynced=()=>{},onClaim=()=>{},now=Date.now,online=()=>true}){
  const entries=(await store.list(userId)).sort((a,b)=>a.createdAt-b.createdAt);
- for(const entry of entries){
+ for(const candidate of entries){
   if(!online())break;
-  if(entry.userId!==userId||entry.status!=='queued'||entry.nextAttemptAt>now())continue;
+  if(candidate.userId!==userId||!['queued','sending'].includes(candidate.status)||candidate.nextAttemptAt>now())continue;
+  const token=crypto.randomUUID();const entry=await store.claim(candidate.id,userId,token,now());
+  if(!entry)continue;
+  onClaim(entry);
   try{
    const result=await send(entry);
-   await store.remove(entry.id,userId);
+   await store.finish(entry.id,userId,token,null);
    onSynced({...entry,result});
   }catch(error){
    const failure=classifySyncError(error),attempts=entry.attempts+1;
-   await (store.update||store.put)({...entry,...failure,attempts,status:attempts>=8&&failure.status==='queued'?'blocked':failure.status,nextAttemptAt:now()+retryDelay(attempts)});
+   await store.finish(entry.id,userId,token,{...failure,attempts,status:attempts>=8&&failure.status==='queued'?'blocked':failure.status,nextAttemptAt:now()+retryDelay(attempts)});
    if(failure.status==='queued')break;
   }
  }

@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {makeQueuedLog,syncQueueBatch,classifySyncError,retryDelay,validSyncAck,settleFoodBeforeRemoval} from '../logQueueCore.js';
 import {queueMealCard} from '../mealCardLog.js';
 const food=(id,userId='owner')=>makeQueuedLog(userId,'food',{day:'2026-10-29',name:'Breakfast',slot:'breakfast',items:null,kcal:400},id,1);
-function memory(entries){const rows=new Map(entries.map(e=>[e.id,structuredClone(e)]));return {rows,list:async uid=>[...rows.values()].filter(e=>e.userId===uid),put:async e=>{rows.set(e.id,e);},remove:async(id,uid)=>{if(rows.get(id)?.userId===uid)rows.delete(id);}};}
+function memory(entries){const rows=new Map(entries.map(e=>[e.id,structuredClone(e)]));return {rows,list:async uid=>[...rows.values()].filter(e=>e.userId===uid),put:async e=>{rows.set(e.id,e);},remove:async(id,uid)=>{if(rows.get(id)?.userId===uid)rows.delete(id);},discard:async(id,uid)=>{const e=rows.get(id);if(!e||e.userId!==uid)return 'missing';if(e.everSent)return 'sent';rows.delete(id);return 'removed';},claim:async(id,uid,token,now)=>{const e=rows.get(id);if(!e||e.userId!==uid||e.status==='sending'&&e.claimUntil>now||!['queued','sending'].includes(e.status)||e.nextAttemptAt>now)return null;const v={...e,status:'sending',everSent:true,claimToken:token,claimUntil:now+120000};rows.set(id,v);return v;},finish:async(id,uid,token,changes)=>{const e=rows.get(id);if(e?.userId!==uid||e.claimToken!==token)return;if(changes)rows.set(id,{...e,...changes,claimToken:null,claimUntil:0});else rows.delete(id);}};}
 describe('durable log queue sync',()=>{
  it('requires an acknowledgement for the exact saved entry before removing its device copy',()=>{expect(validSyncAck({status:'synced',record:{id:'one'}},'one')).toBe(true);expect(validSyncAck({status:'removed',record:null},'one')).toBe(true);for(const response of [null,{},[],{status:'synced'},{status:'synced',record:{id:'other'}}])expect(validSyncAck(response,'one')).toBe(false);});
  it('keeps entries when offline without attempting a request',async()=>{const store=memory([food('a')]);let sent=0;await syncQueueBatch({userId:'owner',store,send:async()=>sent++,online:()=>false});expect(sent).toBe(0);expect(store.rows.size).toBe(1);});
@@ -12,6 +12,16 @@ describe('durable log queue sync',()=>{
  it('blocks authentication and validation errors rather than retrying forever',()=>{for(const e of [{code:'42501'},{code:'P0001',message:'Active membership required'},{code:'23514'}])expect(classifySyncError(e).status).toBe('blocked');expect(retryDelay(99)).toBe(300000);});
  it('stops automatic retries after eight transient failures',async()=>{const store=memory([{...food('a'),attempts:7}]);await syncQueueBatch({userId:'owner',store,send:async()=>{throw Error('Failed to fetch');}});expect(store.rows.get('a').status).toBe('blocked');});
  it('does not lose a later entry when the first request fails',async()=>{const store=memory([food('a'),food('b')]);let sent=0;await syncQueueBatch({userId:'owner',store,send:async()=>{sent++;throw Error('Connection lost');}});expect(sent).toBe(1);expect(store.rows.size).toBe(2);});
+ it('does not send food or a set removed while an earlier send is pending',async()=>{
+  for(const entry of [food('b'),makeQueuedLog('owner','set',{exercise_name:'Squat'},'b',2)]){
+   const store=memory([food('a'),entry]),sent=[];let release;const delay=new Promise(r=>{release=r});let started;const firstStarted=new Promise(r=>{started=r});
+   const syncing=syncQueueBatch({userId:'owner',store,send:async e=>{sent.push(e.id);if(e.id==='a'){started();await delay;}return {status:'synced',record:{id:e.id}};}});
+   await firstStarted;expect(await store.discard('b','owner')).toBe('removed');release();await syncing;expect(sent).toEqual(['a']);
+  }
+ });
+ it('blocks removing an in-flight or uncertain entry and prevents simultaneous claims',async()=>{
+  const store=memory([food('a')]);const first=await store.claim('a','owner','one',100);expect(first.status).toBe('sending');expect(await store.claim('a','owner','two',101)).toBeNull();expect(await store.discard('a','owner')).toBe('sent');await store.finish('a','owner','one',{status:'queued'});expect(await store.discard('a','owner')).toBe('sent');
+ });
  it('acknowledges an already removed server record without recreating it',async()=>{const store=memory([food('a')]),results=[];await syncQueueBatch({userId:'owner',store,send:async()=>({status:'removed',record:null}),onSynced:e=>results.push(e.result)});expect(results).toEqual([{status:'removed',record:null}]);expect(store.rows.size).toBe(0);});
  it('gives each deliberate re-log a fresh ID, including when details change',async()=>{
   const queued=[],ids=['first','second','third'];
