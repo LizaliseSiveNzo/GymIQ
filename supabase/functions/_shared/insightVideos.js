@@ -1,3 +1,11 @@
+export const VIDEO_LANGUAGE_VERSION = 1;
+
+export function englishVideoQuery(name, kind) {
+  const suffix = kind === 'recipe' ? ' recipe how to cook site:youtube.com lang:en' : ' exercise proper form site:youtube.com lang:en';
+  const safeName = String(name).replace(/[^\p{L}\p{N} -]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return `${Array.from(safeName).slice(0, 128 - suffix.length).join('')}${suffix}`;
+}
+
 export function youtubeVideoId(value) {
   try {
     const url = new URL(value);
@@ -18,7 +26,8 @@ export function extractInsightVideos(results) {
   return (Array.isArray(results) ? results : []).flatMap(item => {
     const id = youtubeVideoId(item?.url);
     const title = typeof item?.title === 'string' ? item.title.trim().slice(0, 160) : '';
-    if (!id || !title || found.has(id)) return [];
+    // Search results can still contain explicitly non-English titles despite lang:en.
+    if (!id || !title || found.has(id) || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}]/u.test(title) || /\b(?:en espa[ñn]ol|in spanish|in japanese|in chinese)\b/i.test(title)) return [];
     found.add(id);
     return [{id, title}];
   }).slice(0, 8);
