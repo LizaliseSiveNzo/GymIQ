@@ -16,6 +16,7 @@ const SkillProgress = lazy(() => import('./pages/mf/SkillProgress.jsx'));
 const Workout = lazy(() => import('./pages/mf/WorkoutTab.jsx'));
 const Bank = lazy(() => import('./pages/mf/BankTab.jsx'));
 const Account = lazy(() => import('./pages/mf/MoreMenu.jsx'));
+const Insight = lazy(() => import('./pages/mf/Insight.jsx'));
 const Onboard = lazy(() => import('./pages/onboarding/Onboard.jsx'));
 const Exercises = lazy(() => import('./pages/mf/ExercisesBrowse.jsx'));
 const Session = lazy(() => import('./pages/mf/SessionPlayer.jsx'));
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/workout" element={secure(<Workout />)} />
       <Route path="/bank" element={secure(<Bank />)} />
       <Route path="/more" element={secure(<Account />)} />
+      <Route path="/insight" element={secure(<Insight />)} />
       <Route path="/owner" element={secure(<OwnerDashboard />)} />
       <Route path="/coach" element={secure(<PersonalCoach />,true)} />
       <Route path="/tour" element={secure(<Tour />)} />
@@ -59,3 +61,4 @@ export default function App() {
     </Routes>
   </Suspense><WorkoutRecoveryPrompt/><AiConsentDialog/></RouteLoadBoundary>;
 }
+

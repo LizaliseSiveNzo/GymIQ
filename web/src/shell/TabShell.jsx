@@ -9,13 +9,16 @@ import {TimerAccess} from './timerAccess.js';
 import {CoachPageContext} from './coachContext.js';
 import {APP_VERSION,APP_BUILD} from '../lib/version.js';
 import './coachFab.css';
+import './insightDock.css';
 const TABS = [
+  { label: 'Insight', icon: 'insight', path: '/insight' },
   { label: 'Workouts', icon: 'workout', path: '/workout' },
   { label: 'Food', icon: 'bank', path: '/bank' },
   { label: 'Account', icon: 'account', path: '/more' },
 ];
 function TabIcon({ name }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'insight' && <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></>}
     {name === 'workout' && <><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12" /></>}
     {name === 'bank' && <><path d="M5 4v6a3 3 0 0 0 6 0V4M8 4v16M17 4c-2 2-3 5-3 8h4M18 4v16" /></>}
     {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
@@ -32,7 +35,7 @@ export default function TabShell({ title, active, showTitle = false, showKicker 
       <div style={{ position: 'absolute', top: 10, right: 12, display: 'flex', gap: 8, alignItems: 'center' }}>{headerAction || (active==='workout' ? <TrainingMenu/> : null)}<InstallPrompt/></div>
     </header>
     <main id="main-content" className="mf-content">{showTitle && <h1 className="mf-page-title">{title}</h1>}<LogSyncBanner/>{children}</main>
-    <nav className="mf-tabbar" aria-label="Main navigation">
+    <nav className="mf-tabbar has-insight" aria-label="Main navigation">
       {TABS.map(t => <NavLink key={t.path} to={t.path} className={({ isActive }) => `mf-tab ${isActive ? 'active' : ''}`}>
         <span className="ic"><TabIcon name={t.icon} /></span>{t.label}
       </NavLink>)}
@@ -41,5 +44,6 @@ export default function TabShell({ title, active, showTitle = false, showKicker 
     <Timer open={timerOpen} onClose={() => setTimerOpen(false)} onRunningChange={setTimerRunning} />
   </div></CoachPageContext.Provider></TimerAccess.Provider>;
 }
+
 
 
