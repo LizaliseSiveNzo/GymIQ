@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import {labelCalories} from '../../../../supabase/functions/_shared/mealPhotoMatch.js';
 import {SLOTS,localDay} from '../../../../supabase/functions/_shared/nutrition/planner.js';
-import useCountUp from '../../hooks/useCountUp.js';
 import './productScanSheet.css';
 
 export function productMacroPerPortion(value, amount) {
@@ -32,7 +31,7 @@ export default function ProductScanSheet({ preview, product, defaultDay, maxDay,
   const usingCustom = customAmount.trim() !== '';
   const grams = usingCustom ? (Number(customAmount) || 0) : servingG * servings;
   const kcal = validCalories ? Math.round(per100 * grams / 100) : 0;
-  const shownKcal = useCountUp(kcal);
+  const shownKcal = kcal;
   const macro = (key) => {
     return productMacroPerPortion(labelMacros[key],grams);
   };

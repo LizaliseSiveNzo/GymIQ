@@ -142,9 +142,9 @@ If the photos show an unpackaged or plated meal, return {"kind":"meal","foods":[
       return json({error:'Please update GymIQ to review unmatched foods before logging this meal.'});
     }
 
-    let totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-    if (items.length) {
-      try { totals = mealTotals(items, foods); } catch { /* keep zeros */ }
+    let totals: Record<string, number> | null = null;
+    if (items.length === outFoods.length) {
+      try { totals = mealTotals(items, foods); } catch { /* unavailable, never report unknown as zero */ }
     }
     outcome = 'success';
     return json({ foods: outFoods, totals, matched: items.length, unmatched: outFoods.length - items.length });

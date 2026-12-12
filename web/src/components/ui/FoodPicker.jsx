@@ -27,8 +27,8 @@ export function FoodPickerGroup({ group, expanded, onToggle, onPick }) {
 
 // Searchable food picker: a search box over category-grouped foods with
 // thumbnails, used instead of a long <select> list.
-export default function FoodPicker({ foods, value, onChange, initialOpen = false }) {
-  const [query, setQuery] = useState('');
+export default function FoodPicker({ foods, value, onChange, initialOpen = false, initialQuery = '' }) {
+  const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState(initialOpen);
   const [expandedGroups, setExpandedGroups] = useState({});
   const selected = foods.find((f) => f.id === value);
