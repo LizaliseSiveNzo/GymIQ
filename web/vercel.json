@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/discover/share/:id", "destination": "https://brnshmmsyfitmotauaud.supabase.co/functions/v1/discover-share?id=:id" },{ "source": "/(.*)", "destination": "/index.html" }]
 }
