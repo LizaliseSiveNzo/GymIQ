@@ -17,9 +17,9 @@ describe('Discover source and model-output boundaries',()=>{
   expect(verifiedCandidates([good,good,{...good,url:'https://evil.test/a'},{...good,url:'https://www.nature.com/b',date:'2027-01-01'},{...good,url:'https://www.nature.com/c',date:'2025-01-01'}],now)).toHaveLength(1);
  });
  it('publishes only matching source records with a limitation and safe topic',()=>{
-  const sources=[{url:'https://www.nature.com/a',source_name:'Nature',date:'2026-12-01'}],story={source_url:'https://www.nature.com/a',headline:'Finding',summary:'A study',evidence_note:'Small sample',evidence_type:'human_trial',topic_image:'strength',requires_review:false};
+  const sources=[{candidate_id:1,url:'https://www.nature.com/a',source_name:'Nature',date:'2026-12-01',content:'Evidence from a human trial shows a result.'}],story={candidate_id:1,evidence_quote:'human trial shows a result',headline:'Finding',summary:'A study',evidence_note:'Small sample',evidence_type:'human_trial',topic_image:'strength',requires_review:false};
   expect(selectStories({stories:[story,story]},sources)).toHaveLength(1);
-  for(const bad of [{source_url:'https://www.nature.com/b'},{evidence_note:''},{topic_image:'other'},{requires_review:true},{evidence_type:'invented'}])expect(selectStories({stories:[{...story,...bad}]},sources)).toEqual([]);
+  for(const bad of [{candidate_id:2},{candidate_id:'1'},{evidence_quote:'fabricated evidence'},{evidence_note:''},{topic_image:'other'},{requires_review:true},{evidence_type:'invented'}])expect(selectStories({stories:[{...story,...bad}]},sources)).toEqual([]);
  });
  it('requires a separate supported verdict for the exact source',()=>{
   const rows=[{source_url:'https://www.nature.com/a'},{source_url:'https://www.nature.com/b'}];
@@ -27,7 +27,7 @@ describe('Discover source and model-output boundaries',()=>{
   expect(supportedStories(rows,{})).toEqual([]);
  });
  it('runs planning, source retrieval, editorial selection and evidence review without fetching unapproved sites',async()=>{
-  const url='https://www.nature.com/articles/example',candidate={source_url:url,headline:'A finding',summary:'Study result',evidence_note:'Small sample',evidence_type:'human_trial',topic_image:'strength',requires_review:false};
+  const url='https://www.nature.com/articles/example',candidate={candidate_id:1,evidence_quote:'Evidence Evidence',headline:'A finding',summary:'Study result',evidence_note:'Small sample',evidence_type:'human_trial',topic_image:'strength',requires_review:false};
   const model=vi.fn().mockResolvedValueOnce({queries:['muscle research lang:en']}).mockResolvedValueOnce({stories:[candidate]}).mockResolvedValueOnce({reviews:[{source_url:url,supported:true}]});
   const post=vi.fn(async(path,body)=>path==='search'?{results:[{url,title:'Study',date:'2026-12-01'},{url:'https://evil.test/a',title:'Bad',date:'2026-12-01'}]}:{content:'Evidence '.repeat(60)});
   const result=await buildDiscover({model,post,today:'2026-12-12',now:Date.parse('2026-12-12T00:00:00Z')});

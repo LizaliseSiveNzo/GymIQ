@@ -17,9 +17,9 @@ export function verifiedCandidates(items,now=Date.now()){
 }
 const text=(x,max)=>typeof x==='string'&&x.trim().length>0?x.trim().slice(0,max):null;
 export function selectStories(output,candidates){
- const rows=Array.isArray(output?.stories)?output.stories:[],allowed=new Map(candidates.map(x=>[x.url,x])),seen=new Set();
- return rows.flatMap(x=>{const url=sourceUrl(x?.source_url),candidate=allowed.get(url);const title=text(x?.headline,180),summary=text(x?.summary,300),note=text(x?.evidence_note,220),topic=x?.topic_image,type=x?.evidence_type;
-  if(!candidate||seen.has(url)||!title||!summary||!note||!TOPICS.includes(topic)||!['human_trial','observational','systematic_review','animal','cells','preprint','reporting','other'].includes(type)||x?.requires_review!==false)return [];
+ const rows=Array.isArray(output?.stories)?output.stories:[],allowed=new Map(candidates.map(x=>[x.candidate_id,x])),seen=new Set();
+ return rows.flatMap(x=>{const candidate=Number.isInteger(x?.candidate_id)?allowed.get(x.candidate_id):null,url=candidate?.url;const title=text(x?.headline,180),summary=text(x?.summary,700),note=text(x?.evidence_note,220),topic=x?.topic_image,type=x?.evidence_type,quote=text(x?.evidence_quote,300);
+  if(!candidate||seen.has(url)||!title||!summary||!note||!quote||quote.length<8||!candidate.content?.includes(quote)||!TOPICS.includes(topic)||!['human_trial','observational','systematic_review','animal','cells','preprint','reporting','other'].includes(type)||x?.requires_review!==false)return [];
   seen.add(url);return [{source_url:url,source_name:candidate.source_name,title,summary,evidence_note:note,evidence_type:type,topic,published_date:candidate.date}];
  }).slice(0,12);
 }
