@@ -1,5 +1,6 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {escapeHtml,sourceUrl,searchQueries,verifiedCandidates,selectStories,supportedStories} from '../../../../supabase/functions/_shared/discover.js';
+import {buildDiscover} from '../../../../supabase/functions/_shared/discoverPipeline.js';
 describe('Discover source and model-output boundaries',()=>{
  it('accepts only HTTPS approved source domains and removes tracking',()=>{
   expect(sourceUrl('https://www.nature.com/articles/example?utm_source=x')).toBe('https://www.nature.com/articles/example');
@@ -24,5 +25,19 @@ describe('Discover source and model-output boundaries',()=>{
   const rows=[{source_url:'https://www.nature.com/a'},{source_url:'https://www.nature.com/b'}];
   expect(supportedStories(rows,{reviews:[{source_url:'https://www.nature.com/a',supported:true},{source_url:'https://www.nature.com/b',supported:false}]})).toEqual([rows[0]]);
   expect(supportedStories(rows,{})).toEqual([]);
+ });
+ it('runs planning, source retrieval, editorial selection and evidence review without fetching unapproved sites',async()=>{
+  const url='https://www.nature.com/articles/example',candidate={source_url:url,headline:'A finding',summary:'Study result',evidence_note:'Small sample',evidence_type:'human_trial',topic_image:'strength',requires_review:false};
+  const model=vi.fn().mockResolvedValueOnce({queries:['muscle research lang:en']}).mockResolvedValueOnce({stories:[candidate]}).mockResolvedValueOnce({reviews:[{source_url:url,supported:true}]});
+  const post=vi.fn(async(path,body)=>path==='search'?{results:[{url,title:'Study',date:'2026-12-01'},{url:'https://evil.test/a',title:'Bad',date:'2026-12-01'}]}:{content:'Evidence '.repeat(60)});
+  const result=await buildDiscover({model,post,today:'2026-12-12',now:Date.parse('2026-12-12T00:00:00Z')});
+  expect(result).toHaveLength(1);expect(result[0].source_url).toBe(url);expect(model).toHaveBeenCalledTimes(3);
+  expect(post.mock.calls.filter(([path])=>path==='fetch')).toEqual([['fetch',{url}]]);
+ });
+ it('fails closed when the supporting source cannot be retrieved',async()=>{
+  const model=vi.fn().mockResolvedValueOnce({queries:['muscle research lang:en']});
+  const post=vi.fn(async(path)=>{if(path==='search')return {results:[{url:'https://www.nature.com/a',title:'Study',date:'2026-12-01'}]};throw Error('offline')});
+  await expect(buildDiscover({model,post,today:'2026-12-12',now:Date.parse('2026-12-12T00:00:00Z')})).rejects.toThrow('no source content');
+  expect(model).toHaveBeenCalledTimes(1);
  });
 });
