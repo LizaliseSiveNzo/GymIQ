@@ -14,6 +14,7 @@ export const LIVE_ACCOUNT_TOOLS=[
  {type:'function',function:{name:'replace_workout_exercise',description:'Replace one specific exercise in one workout only; retain the rest of the programme and past history. Use only when explicitly requested. First call get_training_data to identify the exact programme_exercise_id and select an exact exercise_id from the available library. Provide sets, reps and rest for the replacement.',parameters:{type:'object',properties:{programme_exercise_id:{type:'string'},exercise_id:{type:'string'},sets:{type:'integer'},rep_min:{type:'integer'},rep_max:{type:'integer'},rest_seconds:{type:'integer'}},required:['programme_exercise_id','exercise_id','sets','rep_min','rep_max','rest_seconds']}}},
  {type:'function',function:{name:'remove_workout_exercise',description:'Remove one specific exercise from one workout only, preserving past workout records. Use only when explicitly requested. First call get_training_data and select the exact programme_exercise_id. Ask which exercise if unclear.',parameters:{type:'object',properties:{programme_exercise_id:{type:'string'}},required:['programme_exercise_id']}}},
  {type:'function',function:{name:'create_workout_day',description:'Add one new named workout day to the existing programme without replacing other workouts. Use only when explicitly requested. First call get_training_data for the exact active programme_id. Include the requested exercises from the available library, with sets, reps and rest; ask the user if the desired workout is unclear.',parameters:{type:'object',properties:{programme_id:{type:'string'},name:{type:'string'},exercises:{type:'array',items:{type:'object',properties:{exercise_id:{type:'string'},sets:{type:'integer'},rep_min:{type:'integer'},rep_max:{type:'integer'},rest_seconds:{type:'integer'}},required:['exercise_id','sets','rep_min','rep_max','rest_seconds']}}},required:['programme_id','name','exercises']}}},
+ {type:'function',function:{name:'rename_workout_day',description:'Rename exactly one existing workout to reflect its training focus. Use only when explicitly requested. First call get_training_data to identify the exact programme_day_id. Pick 1–3 distinct focus areas; full body, upper body, lower body and cardio must stand alone. Ask which workout or focus if unclear. The name is proposed for confirmation.',parameters:{type:'object',properties:{programme_day_id:{type:'string'},focus_areas:{type:'array',items:{type:'string',enum:['Chest','Back','Shoulders','Arms','Biceps','Triceps','Legs','Glutes','Abs','Core','Full Body','Upper Body','Lower Body','Cardio']}}},required:['programme_day_id','focus_areas']}}},
 ];
 export const LIVE_ACCOUNT_TOOL_NAMES=new Set(LIVE_ACCOUNT_TOOLS.map(t=>t.function.name));
 export function canonicalWorkoutArgs(value){
@@ -65,6 +66,15 @@ export function workoutTargetPatch(args,dayExercises){
 }
 
 export function workoutEditRequest(name,args,programme,context){
+ if(name==='rename_workout_day'){
+  if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!['programme_day_id','focus_areas'].includes(k)))throw Error('Choose only a workout and its focus areas.');
+  const allowed=['Chest','Back','Shoulders','Arms','Biceps','Triceps','Legs','Glutes','Abs','Core','Full Body','Upper Body','Lower Body','Cardio'];
+  const areas=args.focus_areas;
+  if(!Array.isArray(areas)||areas.length<1||areas.length>3||areas.some(a=>!allowed.includes(a))||new Set(areas).size!==areas.length||areas.length>1&&areas.some(a=>['Full Body','Upper Body','Lower Body','Cardio'].includes(a)))throw Error('Choose one to three distinct training areas for the workout name.');
+  const day=(programme?.programme_days||[]).find(d=>d.id===args.programme_day_id);
+  if(!validLiveUuid(args.programme_day_id)||!day)throw Error('Choose a workout from your current programme.');
+  return {day,existing:null,workout_name:areas.join(' & ')};
+ }
  if(name==='create_workout_day'){
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!['programme_id','name','exercises'].includes(key)))throw Error('Choose only the requested workout details.');
   if(!validLiveUuid(args.programme_id)||args.programme_id!==programme?.id)throw Error('Choose your current training programme.');

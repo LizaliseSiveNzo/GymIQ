@@ -1,4 +1,4 @@
-const sessionActions = new Set(['draft_workout','change_workout_targets','add_workout_exercise','replace_workout_exercise','remove_workout_exercise','create_workout_day']);
+const sessionActions = new Set(['draft_workout','change_workout_targets','add_workout_exercise','replace_workout_exercise','remove_workout_exercise','create_workout_day','rename_workout_day']);
 
 export const WORKOUT_TOOLS = [
   {name:'get_current_workout',description:'Read the active workout: all exercises, their exact session keys, targets, completed sets and the exercise currently open. Call before modifying a session.'},

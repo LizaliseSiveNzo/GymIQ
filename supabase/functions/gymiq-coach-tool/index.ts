@@ -9,7 +9,7 @@ import { signLiveChange, verifyLiveChange } from '../_shared/liveChangeToken.js'
 
 const DRAFTS: Record<string,string> = {draft_meal:'meal',log_food:'log_food',draft_meal_plan:'meal_plan',replace_planned_meal:'meal_plan',draft_workout:'workout'};
 const EXTRA_READS = new Set(['get_weekly_checkin']);
-const WORKOUT_EDITS = new Set(['add_workout_exercise','replace_workout_exercise','remove_workout_exercise','change_workout_targets','create_workout_day']);
+const WORKOUT_EDITS = new Set(['add_workout_exercise','replace_workout_exercise','remove_workout_exercise','change_workout_targets','create_workout_day','rename_workout_day']);
 
 Deno.serve(async (req:Request) => {
   if (req.method === 'OPTIONS') return json({});
@@ -46,7 +46,7 @@ Deno.serve(async (req:Request) => {
         return json(result.body,result.status);
       }
       if(!WORKOUT_EDITS.has(change.operation)||!change.rpc)return json({error:'This review is unavailable.'},400);
-      const result=await admin().rpc('apply_live_workout_edit',change.rpc);
+      const result=await admin().rpc(change.operation==='rename_workout_day'?'rename_live_workout_day':'apply_live_workout_edit',change.rpc);
       if(result.error){const detail=typeof result.error.message==='string'?result.error.message:'';return json({error:/^(Choose |Your |Use |Keep |That |Finish )/.test(detail)?detail:'Could not update that workout. Please try again.'},409);}
       return json(result.data);
     }
@@ -79,6 +79,11 @@ Deno.serve(async (req:Request) => {
     if(name==='get_weekly_checkin')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,training:facts.personal_history.training,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
     if(WORKOUT_EDITS.has(name)){
       const selected=workoutEditRequest(name,args,programme,context);
+      if(name==='rename_workout_day'){
+        const rpc={p_user:user.id,p_request:actionId,p_programme:programme.id,p_day:selected.day.id,p_expected_name:selected.day.name,p_focus_areas:args.focus_areas};
+        const token=await signLiveChange({userId:user.id,operation:name,rpc},Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
+        return json({id:actionId,kind:'review_change',status:'draft',token,payload:{title:'Rename workout',details:`${selected.day.name} → ${selected.workout_name}`}});
+      }
       const existing=selected.existing;
       const expected=existing?Object.fromEntries(['target_sets','target_reps','rep_min','rep_max','rest_seconds'].map(key=>[key,existing[key]??null])):null;
       const rpc={
