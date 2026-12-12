@@ -1,6 +1,7 @@
 import {admin,authenticate,json} from '../_shared/launch.ts';
 import {callDeepSeek,deepseekPayload} from '../_shared/deepseek.js';
 import {buildDiscover} from '../_shared/discoverPipeline.js';
+import {mergeFeedIds} from '../_shared/discover.js';
 
 async function post(key:string,path:string,body:unknown){const response=await fetch('https://api.deepseek.com/v1/tools/'+path,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('provider unavailable');return await response.json()}
 async function model(key:string,system:string,user:string){const result=await callDeepSeek(key,deepseekPayload([{role:'system',content:system},{role:'user',content:user}],{maxTokens:3500}));return JSON.parse(result.message?.content||'{}')}
@@ -19,7 +20,8 @@ Deno.serve(async(req:Request)=>{
   try{
    const checked=await buildDiscover({model:(system:string,user:string)=>model(key,system,user),post:(path:string,body:unknown)=>post(key,path,body),today:new Date().toISOString().slice(0,10),existing:existing.stories});
    const saved=await db.from('discover_stories').upsert(checked,{onConflict:'source_url'}).select('id,source_url');if(saved.error)throw saved.error;
-   const idByUrl=new Map((saved.data||[]).map((s:any)=>[s.source_url,s.id]));const ids=checked.map((s:{source_url:string})=>idByUrl.get(s.source_url)).filter(Boolean);
+   const idByUrl=new Map((saved.data||[]).map((s:any)=>[s.source_url,s.id]));const newIds=checked.map((s:{source_url:string})=>idByUrl.get(s.source_url)).filter(Boolean);if(!newIds.length)throw Error('no stories saved');
+   const ids=mergeFeedIds(newIds,existing.stories.map((s:any)=>s.id));
    const completed=await db.rpc('finish_discover_refresh',{p_token:token,p_ids:ids});if(completed.error||!completed.data)throw Error('refresh expired');
    return json(await readFeed(db));
   }catch{console.error('discover-feed: refresh failed');return json({...existing,unavailable:true});}
