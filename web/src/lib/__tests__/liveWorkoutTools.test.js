@@ -8,6 +8,7 @@ describe('Live coach workout mode tools',()=>{
     expect(names).toEqual(['get_training_data','log_food','get_live_camera_status','get_current_workout','edit_session_workout']);
     expect(isBlockedProgrammeEdit('add_workout_exercise',true)).toBe(true);
     expect(isBlockedProgrammeEdit('change_workout_targets',true)).toBe(true);
+    expect(isBlockedProgrammeEdit('rename_workout_day',true)).toBe(true);
     expect(isBlockedProgrammeEdit('draft_workout',true)).toBe(true);
     expect(isBlockedProgrammeEdit('log_food',true)).toBe(false);
   });

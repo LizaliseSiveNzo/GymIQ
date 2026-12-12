@@ -10,7 +10,7 @@ const plan=()=>({target:2200,plan:buildPlan(2200,foods,'regular',[])});
 
 describe('Live coach account tools',()=>{
  it('offers only specific account actions and no general data or app access',()=>{
-  expect(LIVE_ACCOUNT_TOOLS.map(x=>x.function.name)).toEqual(['get_training_data','get_nutrition_data','get_food_diary','remove_logged_food','replace_planned_meal','change_workout_targets','add_workout_exercise','replace_workout_exercise','remove_workout_exercise','create_workout_day']);
+  expect(LIVE_ACCOUNT_TOOLS.map(x=>x.function.name)).toEqual(['get_training_data','get_nutrition_data','get_food_diary','remove_logged_food','replace_planned_meal','change_workout_targets','add_workout_exercise','replace_workout_exercise','remove_workout_exercise','create_workout_day','rename_workout_day']);
  });
  it('limits diary requests to valid local days within the past year',()=>{
   expect(validLiveDay('2026-12-03','2026-12-03')).toBe(true);
@@ -79,6 +79,12 @@ describe('Live coach account tools',()=>{
   expect(()=>workoutEditRequest('create_workout_day',{...args,exercises:[item,item]},programme,ctx)).toThrow(/distinct/);
   expect(()=>workoutEditRequest('create_workout_day',args,{...programme,programme_days:Array(6).fill({})},ctx)).toThrow(/6 workout/);
   expect(()=>workoutEditRequest('create_workout_day',args,programme,{exercises:[]})).toThrow(/available/);
+ });
+ it('renames exactly one workout using only allowed training focus areas',()=>{
+  const id='11223344-2222-4222-8222-222222222222',programme={programme_days:[{id,name:'Full Body A'}]};
+  expect(workoutEditRequest('rename_workout_day',{programme_day_id:id,focus_areas:['Chest','Arms']},programme,{})).toMatchObject({day:programme.programme_days[0],workout_name:'Chest & Arms'});
+  for(const focus_areas of [[],['Super workout'],['Chest','Chest'],['Full Body','Abs'],['Chest','Arms','Abs','Legs']])expect(()=>workoutEditRequest('rename_workout_day',{programme_day_id:id,focus_areas},programme,{})).toThrow();
+  expect(()=>workoutEditRequest('rename_workout_day',{programme_day_id:'unknown',focus_areas:['Abs']},programme,{})).toThrow();
  });
  it('matches idempotent retries despite different JSON object key orders',()=>{
   expect(sameWorkoutRequest({name:'Pull',exercises:[{exercise_id:'id',sets:3}]},{exercises:[{sets:3,exercise_id:'id'}],name:'Pull'})).toBe(true);
