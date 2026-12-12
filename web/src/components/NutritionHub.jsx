@@ -206,7 +206,7 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     const files=Array.from(e.target.files||[]).slice(0,3);e.target.value='';
     if(!files.length)return;
     if(!hasAiConsent('photo')){setError('Allow photo analysis before sending an image.');return;}
-    setPhotoBusy(true);setPhotoError('');setPhotoResult(null);setPhotoProduct(null);setPhotoPreview(URL.createObjectURL(files[0]));
+    setPhotoBusy(true);setPhotoError('');setPhotoResult(null);setPhotoItems(null);setPhotoProduct(null);setPhotoPreview(URL.createObjectURL(files[0]));
     try{
       const result=await analyzeMealPhoto(files);setPhotoResult(result);
       if(result.kind==='product')setPhotoProduct(result.product);

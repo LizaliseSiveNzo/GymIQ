@@ -24,6 +24,11 @@ describe('photo food matching', () => {
     expect(matchPhotoFood('carrots', [{name:'Carrot', id:'carrot'}])?.id).toBe('carrot');
     expect(matchPhotoFood('chicken', [{name:'Chicken breast'}, {name:'Chicken thigh'}])).toBeNull();
     expect(matchPhotoFood('rice', [{name:'Rice · white'}, {name:'Rice · brown'}])).toBeNull();
+    expect(matchPhotoFood('cooked chicken breast', foods)?.name).toBe('Chicken breast · cooked');
+    expect(matchPhotoFood('boiled potato', foods)?.name).toBe('Potato · boiled');
+    expect(matchPhotoFood('raw potato', foods)?.name).toBe('Potato · raw');
+    expect(matchPhotoFood('rice', foods)).toBeNull();
+    expect(matchPhotoFood('chicken', foods)).toBeNull();
   });
 
   it('accepts only readable per-100 label energy and converts kJ accurately', () => {

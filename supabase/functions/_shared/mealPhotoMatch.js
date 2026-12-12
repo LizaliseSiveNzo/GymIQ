@@ -21,6 +21,14 @@ export function matchPhotoFood(name, foods) {
   const input = normalizePhotoName(name);
   if (!input) return null;
   const target = SYNONYMS[input] || input;
+  // Keep preparation words when comparing the complete catalogue name.
+  // Reordered identical words are safe; missing or changed words remain ambiguous.
+  const full = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(singularize).sort().join(' ');
+  const fullTarget=full(SYNONYMS[input] || name);
+  const fullMatches=foods.filter(food=>full(food.name)===fullTarget);
+  if(fullMatches.length===1)return fullMatches[0];
+  if(fullMatches.length>1)return null;
   const exact = foods.filter(food => normalizePhotoName(food.name) === target);
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;

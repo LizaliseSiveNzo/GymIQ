@@ -20,4 +20,10 @@ describe('photo meal review',()=>{
    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Log meal<\/button>/);
   }
  });
+ it('shows missing nutrition as unknown rather than zero for an unmatched food',()=>{
+  const html=renderToStaticMarkup(React.createElement(MealScanSheet,{...props,items:[{food_id:null,name:'Rice',grams:200}]}));
+  expect(html).toContain('Choose a match for each identified food');
+  expect(html).toMatch(/meal-scan-kcal[^]*?<strong>—<\/strong>/);
+  expect(html).not.toContain('0 kcal');
+ });
 });
