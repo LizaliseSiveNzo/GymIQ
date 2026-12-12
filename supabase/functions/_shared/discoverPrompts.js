@@ -8,7 +8,7 @@ Match certainty to the evidence. Explicitly identify animal or cell studies in t
 Return only valid JSON with a stories array, with at most the supplied maximum. For each story return:
 - candidate_id: the exact integer ID supplied with the source. Never invent an ID. The app supplies the source URL, name and date itself.
 - headline: an engaging, original and accurate headline, ideally 8–13 words.
-- summary: ideally 55–80 original words explaining what was found, study type and population when known, and why it matters without hype.
+- summary: one brief original sentence, ideally 15–25 words, explaining the finding and its population or study type when known. Keep essential context; never sacrifice accuracy for brevity.
 - evidence_quote: one short exact verbatim phrase (8–300 characters) from that candidate's content that supports the headline's central claim. Do not use ellipses or paraphrase inside this phrase.
 - evidence_type: human_trial, observational, systematic_review, animal, cells, preprint, reporting or other.
 - evidence_note: the most important limitation or uncertainty.

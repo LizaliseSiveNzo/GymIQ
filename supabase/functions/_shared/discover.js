@@ -1,4 +1,5 @@
 export const TOPICS=['strength','cardio','nutrition','longevity','supplements','medical','recovery','mobility'];
+export function mergeFeedIds(newIds,existingIds,limit=12){return [...new Set([...newIds,...existingIds].filter(id=>typeof id==='string'&&id))].slice(0,limit)}
 export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HOSTS=['nature.com','nih.gov','pubmed.ncbi.nlm.nih.gov','who.int','cdc.gov','bmj.com','jamanetwork.com','science.org','thelancet.com'];
 export function sourceUrl(value){

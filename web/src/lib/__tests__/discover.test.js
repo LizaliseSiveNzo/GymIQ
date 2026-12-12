@@ -1,7 +1,11 @@
 import {describe,it,expect,vi} from 'vitest';
-import {escapeHtml,sourceUrl,searchQueries,verifiedCandidates,selectStories,supportedStories} from '../../../../supabase/functions/_shared/discover.js';
+import {escapeHtml,sourceUrl,searchQueries,verifiedCandidates,selectStories,supportedStories,mergeFeedIds} from '../../../../supabase/functions/_shared/discover.js';
 import {buildDiscover} from '../../../../supabase/functions/_shared/discoverPipeline.js';
 describe('Discover source and model-output boundaries',()=>{
+ it('keeps earlier stories after a small refresh, without duplicates or exceeding the feed cap',()=>{
+  expect(mergeFeedIds(['new'],['old1','new','old2'])).toEqual(['new','old1','old2']);
+  expect(mergeFeedIds(['new'],Array.from({length:15},(_,i)=>`old${i}`))).toHaveLength(12);
+ });
  it('accepts only HTTPS approved source domains and removes tracking',()=>{
   expect(sourceUrl('https://www.nature.com/articles/example?utm_source=x')).toBe('https://www.nature.com/articles/example');
   for(const u of ['https://nature.com.attacker.test/a','http://nature.com/a','https://user@nature.com/a','https://example.com/a'])expect(sourceUrl(u)).toBeNull();
