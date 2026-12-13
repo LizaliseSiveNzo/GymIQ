@@ -337,7 +337,7 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .exercise-illustration__toggle:focus-visible { outline:2px solid var(--green-600); outline-offset:3px; }
 .exercise-illustration__open { display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #10140d; color: var(--ink); cursor: zoom-in; }
 .exercise-illustration__open:focus-visible { outline: 2px solid var(--accent, #c6ff3a); outline-offset: 3px; }
-.exercise-illustration__open img { display: block; object-fit: contain; }
+.exercise-illustration__open img { background: white; display: block; object-fit: contain; }
 .exercise-illustration--thumbnail img { width: 76px; height: 104px; }
 .exercise-illustration--guide { margin: 0 0 18px; }
 .exercise-illustration--guide .exercise-illustration__open { width: 100%; }
@@ -347,7 +347,7 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .exercise-guide-dialog::backdrop { background: rgb(0 0 0 / 85%); }
 .exercise-guide-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .exercise-guide-dialog h2 { margin: 0; font-size: 17px; }
-.exercise-guide-dialog > img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 125px); object-fit: contain; }
+.exercise-guide-dialog > img { background: white; display: block; width: 100%; height: auto; max-height: calc(100dvh - 125px); object-fit: contain; }
 @media (max-width: 420px) {
   .exercise-catalog-row { gap: 10px; }
   .exercise-catalog-row > .row { margin-left: auto; }

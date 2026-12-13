@@ -11,3 +11,5 @@
 .drill-option span{display:flex;flex-direction:column;min-width:0}
 .drill-option b{font-size:14px}
 .drill-option i{font-style:normal;font-size:12px;color:var(--text-muted)}
+
+.morning-drills .morning-drill .drill-img[src$=".webp"], .drill-option .drill-opt-img[src$=".webp"], .mf-app .training-page > .morning-drills .drill-img[src$=".webp"] { object-fit: contain; background: white; }
