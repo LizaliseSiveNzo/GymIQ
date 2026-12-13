@@ -33,7 +33,7 @@
 }
 .live-movement[open] summary::after { transform: translateY(-2px) rotate(45deg); }
 .movement-body { padding: 2px 12px 14px; }
-.live-screen .movement-body { max-height: calc(100dvh - 245px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+.live-screen .movement-body { max-height: calc(100dvh - 410px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
 .movement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .live-movement button {
   display: flex;
@@ -75,11 +75,6 @@
 
 /* Leave room for the tracker above the call controls, including on short phones. */
 .live-screen.has-camera .live-bottom { padding-top: 6px; }
-.live-screen.has-camera .live-self-view:is(.is-expanded,.bottom-left,.bottom-right),
-.live-screen.has-camera .live-card { bottom: calc(222px + env(safe-area-inset-bottom)); }
-.live-screen.has-camera .live-caption { bottom: calc(226px + env(safe-area-inset-bottom)); z-index: 6; }
-.live-screen.is-camera-expanded .live-presence-wrap { pointer-events: none; }
-.live-screen.is-camera-expanded:has(.is-pose) .live-presence-wrap { visibility: hidden; }
 .live-screen .live-self-view.is-expanded { max-width: 660px; margin-inline: auto; }
 .live-screen .live-self-view.is-expanded .live-self-action,
 .floating-live-camera .live-camera-size {
@@ -177,13 +172,19 @@
   .live-movement summary svg { display: none; }
   .live-movement summary small { font-size: 11px; }
 }
-@media (max-height: 490px) {
+@media (max-height: 490px) and (min-width: 530px) {
   .live-screen.has-camera .live-bottom { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px; padding-inline: 10px; }
-  .live-screen.has-camera .live-controls { grid-column: 2; grid-row: 1 / 3; gap: 2px; }
+  .live-screen.has-camera .live-controls { grid-column: 2; grid-row: 1 / 3; gap: 4px; width: min(45vw,320px); }
   .live-screen.has-camera .live-movement { width: 100%; margin: 0; }
   .live-screen.has-camera .live-transcript-button { margin: 0; }
-  .live-screen.has-camera .live-self-view.is-expanded { top: 10px; bottom: calc(116px + env(safe-area-inset-bottom)); left: 16%; right: 16%; }
-  .live-screen .movement-body { max-height: calc(100dvh - 148px - env(safe-area-inset-bottom)); }
+  /* Open over the left side in landscape so the preview keeps its height. */
+  .live-screen.has-camera .live-movement[open] {position:absolute; left:10px; bottom:calc(54px + env(safe-area-inset-bottom)); width:min(400px,51vw)}
+  .live-screen.has-camera .live-transcript-button {grid-column:1; grid-row:2}
+  .live-screen .movement-body { max-height: calc(100dvh - 175px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
+}
+@media (max-height:490px) and (max-width:529px) {
+  .live-screen .live-movement[open] {position:absolute; bottom:100%; inset-inline:10px; margin:0 auto}
+  .live-screen .movement-body {max-height:calc(100dvh - 200px - env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion: no-preference) {
   .live-movement button { transition: transform .16s ease, background-color .18s ease; }

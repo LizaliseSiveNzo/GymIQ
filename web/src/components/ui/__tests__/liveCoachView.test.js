@@ -6,6 +6,17 @@ import LiveCoachView, {FloatingLiveCoachView} from '../LiveCoachView.jsx';
 const props={status:'live',activity:'listening',cameraAvailable:false,cameraEnabled:false,micAvailable:true,muted:false,caption:'Private caption text',transcript:[{speaker:'user',text:'Private conversation'}],cards:[],error:null,timeLeft:70,videoRef:{current:null},presenceRef:{current:null},onMute:vi.fn(),onCamera:vi.fn(),onClose:vi.fn(),onApply:vi.fn()};
 
 describe('Live coach presentation',()=>{
+ it('reacts to the voice state and keeps a muted mic distinct from coach speech',()=>{
+   const render=(activity,muted)=>renderToStaticMarkup(createElement(LiveCoachView,{...props,activity,muted}));
+   expect(render('hearing',false)).toContain('Hearing you');
+   expect(render('speaking',true)).toContain('Speaking');
+   expect(render('listening',true)).toContain('Mic muted');
+   expect(render('listening',false)).toContain('live-halo');
+ });
+ it('keeps the artwork out of the workout overlay and camera off until requested',()=>{
+   expect(renderToStaticMarkup(createElement(FloatingLiveCoachView,props))).not.toContain('live-halo');
+   expect(renderToStaticMarkup(createElement(LiveCoachView,props))).toMatch(/<div hidden="" class="live-self-view/);
+ });
  it.each([LiveCoachView, FloatingLiveCoachView])('provides exercise selection, cues and sound in both views', View => {
   const render = poseView => renderToStaticMarkup(createElement(View, {
    ...props, initiallyOpen:true, cameraEnabled:true, cameraAvailable:true, poseExercise:'Shoulder Press', poseView,
