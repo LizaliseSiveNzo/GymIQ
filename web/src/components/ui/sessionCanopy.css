@@ -16,6 +16,10 @@
     linear-gradient(0deg,#051d13cc,transparent 58%,#071b1933);
 }
 .session-canopy>.canopy-light {bottom:25%}
+.mf-app .session-readiness-dialog .launch-actions .btn {
+  background:var(--canopy-moss);color:white;border-color:var(--canopy-moss);
+  box-shadow:0 3px 8px #17391b26,inset 0 1px 3px #c5ef9080;
+}
 .mf-app .session-canopy:has(.training-tools[open]) {z-index:61}
 /* Scroll underneath the floating controls, with enough room to bring the last row above them. */
 .mf-app.has-workout-action:has(.session-canopy) {
