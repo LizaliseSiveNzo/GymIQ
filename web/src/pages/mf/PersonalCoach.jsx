@@ -11,7 +11,7 @@ import {getAiConsent,setAiConsent,hasAiConsent,requestAiConsent} from '../../lib
 import {coachAccessAfterFailure} from '../../lib/coachAccess.js';
 import {reportClientIssue} from '../../lib/clientIssues.js';
 import {resolveCoachRequest} from '../../lib/coachRetry.js';
-import GeminiLiveCoach from '../../components/ui/GeminiLiveCoach.jsx';
+import LiveCoach from '../../components/ui/LiveCoach.jsx';
 import CoachCheckIn from '../../components/ui/CoachCheckIn.jsx';
 import useMembership from '../../hooks/useMembership.js';
 import './personalCoach.css';
@@ -187,7 +187,12 @@ export default function PersonalCoach(){
    </div>
    <dialog ref={settingsDialog} className="coach-settings-sheet" aria-label="Coach settings" onCancel={()=>setSettingsOpen(false)}><div className="coach-settings-head"><h2>Coach settings</h2><button type="button" className="btn btn-ghost" onClick={()=>setSettingsOpen(false)} aria-label="Close">✕</button></div><label className="coach-settings-row" htmlFor="coach-voice">Reading voice<select id="coach-voice" value={['','gemini'].includes(voiceUri)||voices.some(v=>v.voiceURI===voiceUri)?voiceUri:'gemini'} onChange={e=>{stopReading();setVoiceUri(e.target.value);try{localStorage.setItem(`gymiq_coach_voice_${profile.id}`,e.target.value);}catch{/* Optional device preference. */}}}><option value="gemini">Gemini (Read aloud)</option><option value="">Device · {selectedVoice?.name||'default'}</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label><label className="coach-settings-row" style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}><input type="checkbox" checked={aiSharing} onChange={e=>{const allowed=e.target.checked;setAiConsent(allowed);setAiSharing(allowed);if(!allowed){stopReading();setVoiceOpen(false);}}} />Share with AI assistants (DeepSeek & Gemini)</label><Link to="/privacy" className="coach-settings-link">Privacy</Link></dialog>
   </>}
- </div><GeminiLiveCoach open={voiceOpen} appContext={liveContext} onClose={()=>{setVoiceOpen(false);void refresh().catch(()=>setError('Could not refresh your coach history.'));}} /></TabShell>;
+ </div>
+ <LiveCoach open={voiceOpen} appContext={liveContext} onClose={() => {
+   setVoiceOpen(false);
+   void refresh().catch(() => setError('Could not refresh your coach history.'));
+ }} />
+ </TabShell>;
 }
 
 

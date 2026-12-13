@@ -19,9 +19,8 @@ import {useLogSync} from '../../context/LogSyncContext.jsx';
 import {subscribeSynced,queueStore} from '../../lib/logQueue.js';
 import { detectPRs, plateBreakdown } from '../../lib/engines/prs.js';
 import useSessionTimer from '../../hooks/useSessionTimer.js';
-import SessionTiming from '../../components/ui/SessionTiming.jsx';
+import SessionTiming, { SessionDuration } from '../../components/ui/SessionTiming.jsx';
 import SessionReadinessDialog from '../../components/ui/SessionReadinessDialog.jsx';
-import { formatSessionTime } from '../../lib/sessionClock.js';
 import { createRestBell } from '../../lib/restBell.js';
 import { loadExerciseProgress,loadRecentExerciseProgress } from '../../lib/loadExerciseProgress.js';
 import {startSessionBackground,sessionRestSeconds,optionalWithTimeout} from '../../lib/sessionLoading.js';
@@ -33,11 +32,14 @@ import { exerciseDefault, loadExerciseTargets, targetKey } from '../../lib/exerc
 
 import {loadWorkoutWeek,weekStart,dayKey,exerciseIdentity} from '../../lib/workoutWeek.js';
 import {loadResumedWorkout,rememberWorkout,forgetWorkout} from '../../lib/workoutRecovery.js';
-import {numberedSets,numberForWorkingRow,sessionSetRowCount,sessionSetTarget,canRemoveLastSetRow,workingRows,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../../lib/sessionSets.js';
+import {
+  acceptSetTap, canRemoveLastSetRow, mergeSessionSets, numberedSets, numberForWorkingRow,
+  parseSetDraft, runSessionWrite, saveSetOnce, sessionExerciseKey as keyFor,
+  sessionSetRowCount, sessionSetTarget, upsertSessionSet, workingRows,
+} from '../../lib/sessionSets.js';
 import {currentWorkoutForCoach,validateCoachSessionSwap,buildCoachSessionPlan} from '../../lib/liveWorkoutCoach.js';
 
 const DEFAULT_SCHEME = { sets: 3, repMin: 8, repMax: 12, rir: 2, restSeconds: 90 };
-const fmtClock = formatSessionTime;
 
 /**
  * Live workout logger.
@@ -59,12 +61,10 @@ export default function SessionPlayer() {
   const [logId, setLogId] = useState(null);
   const [plan, setPlan] = useState([]);       // [{key,name,exerciseId,peId,laterality,equipmentIds,scheme}]
   const [serverDone, setDone] = useState({});        // key → [inserted set rows]
-  const queuedSets=sync.pending.filter(e=>e.kind==='set'&&e.payload.log_id===logId);
-  const done=useMemo(()=>{
-    const result=Object.fromEntries(Object.entries(serverDone).map(([key,rows])=>[key,[...rows]]));
-    for(const entry of queuedSets){const row={...entry.payload,id:entry.id,_queued:true,completed:true,set_type:'normal'},key=keyFor(row.programme_exercise_id,row.exercise_name);if(!Object.values(result).flat().some(s=>s.id===row.id))(result[key]||=[]).push(row);}
-    return result;
-  },[serverDone,sync.pending,logId]);
+  const queuedSets = useMemo(() => sync.pending.filter(
+    entry => entry.kind === 'set' && entry.payload.log_id === logId
+  ), [sync.pending, logId]);
+  const done = useMemo(() => mergeSessionSets(serverDone, queuedSets), [serverDone, queuedSets]);
   useEffect(()=>subscribeSynced(entry=>{
     if(entry.userId!==profile?.id||entry.kind!=='set'||entry.payload.log_id!==logId)return;
     const row=entry.result?.record;
@@ -134,9 +134,11 @@ export default function SessionPlayer() {
     bellRef.current.setEnabled(soundOn);
     try { localStorage.setItem('gymiq_rest_bell', soundOn ? 'on' : 'off'); } catch { /* optional preference */ }
   }, [soundOn]);
-  useEffect(() => { if (timer.clock.paused) bellRef.current.stop(); }, [timer.clock.paused]);
+  useEffect(() => { if (timer.paused) bellRef.current.stop(); }, [timer.paused]);
   useEffect(() => () => bellRef.current.dispose(), []);
-  useEffect(() => { timer.saveRecovery(); }, [activeIdx, extraRows, readinessChecked, timer.saveRecovery]);
+  useEffect(() => {
+    if (status === 'ready') timer.saveRecovery();
+  }, [status, logId, activeIdx, extraRows, readinessChecked, timer.saveRecovery]);
   const beginRest = (seconds) => { setRestComplete(false); timer.changeRest(seconds); };
   const pauseSession = () => { timer.pause(); bellRef.current.stop(); };
   const resumeSession = () => { void bellRef.current.unlock(); timer.resume(); };
@@ -450,10 +452,9 @@ export default function SessionPlayer() {
   const summary = useMemo(() => {
     const hard = sessionSets.filter((s) => s.setType !== 'warmup');
     const volume = hard.reduce((a, s) => a + (s.weight * s.reps) + (s.weightLeft * s.repsLeft), 0);
-    const durationSec = Math.floor(timer.clock.elapsedMs / 1000);
-    const { prs } = historyStatus!=='ready' ? { prs: [] } : detectPRs(sessionSets.filter(s=>s.setType !== 'warmup'), priorPrRef.current);
-    return { sets: hard.length, volume: Math.round(volume), durationSec, prs };
-  }, [sessionSets, timer.clock.elapsedMs, historyStatus]);
+    const prs = historyStatus === 'ready' ? detectPRs(hard, priorPrRef.current).prs : [];
+    return { sets: hard.length, volume: Math.round(volume), prs };
+  }, [sessionSets, historyStatus]);
 
   async function finishWorkout() {
     if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
@@ -561,7 +562,7 @@ export default function SessionPlayer() {
   return (
     <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext} coachDocked={plan.length > 0}>
       {errText && <div className="inline-error" role="alert">{errText}</div>}
-      <SessionTiming clock={timer.clock} soundOn={soundOn} restComplete={restComplete}
+      <SessionTiming timer={timer.clock} soundOn={soundOn} restComplete={restComplete}
         onPause={pauseSession} onResume={resumeSession}
         onAddRest={() => timer.addRest(15)}
         onSkipRest={() => { setRestComplete(false); timer.changeRest(0); bellRef.current.stop(); }}
@@ -660,7 +661,7 @@ export default function SessionPlayer() {
             <ProgressionCoach key={`coach:${targetKey(item)}`} item={item} progress={progress} feedback={coachFeedback} preferences={coachPreferences} readiness={readiness} defaultIncrement={(item.equipmentIds||[]).includes('barbell')?knownBarIncrement:null} userId={profile.id} logId={logId} hasLogged={committed.length>0} locked={readinessBusy||swapBusy||discardBusy||committed.some(s=>s._queued)} unavailable={coachUnavailable||!activeProgressReady} onApply={suggestion=>applyCoach(item,suggestion)} onFeedback={row=>setCoachFeedback(rows=>[row,...rows.filter(f=>!(f.log_id===row.log_id&&f.exercise_key===row.exercise_key))])} onPreference={row=>setCoachPreferences(rows=>[row,...rows.filter(p=>p.exercise_key!==row.exercise_key)])}/>
             <Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/workout/stats">View exercise records ↗</Link>
 
-            {timer.clock.paused&&<p className="session-entry-status" role="status">Timer paused · entering and logging sets still works.</p>}
+            {timer.paused&&<p className="session-entry-status" role="status">Timer paused · entering and logging sets still works.</p>}
             {committed.length>0&&<p className="subtle" style={{fontSize:12}}>Checked rows are saved in this session. Tap a saved weight/reps value or Edit to correct it, or add another set below.</p>}
             {/* table header */}
             <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, alignItems: 'center', padding: '2px 2px 8px', color: 'var(--text-subtle)', fontSize: 12, fontWeight: 700, borderBottom: '1px solid var(--border)' }}>
@@ -746,7 +747,7 @@ export default function SessionPlayer() {
             <div className="sheet-head"><strong>Session summary</strong></div>
             <div className="prev-row"><b>{summary.sets}</b><span>hard sets</span></div>
             <div className="prev-row"><b>{summary.volume.toLocaleString()} kg</b><span>total volume</span></div>
-            <div className="prev-row"><b>{fmtClock(summary.durationSec)}</b><span>duration</span></div>
+            <div className="prev-row"><b><SessionDuration timer={timer.clock} /></b><span>duration</span></div>
             {summary.prs.length > 0 && (
               <div style={{ margin: '10px 0' }}>
                 {summary.prs.map((p, i) => (
@@ -766,6 +767,3 @@ export default function SessionPlayer() {
     </TabShell>
   );
 }
-
-function keyFor(peId, name) { return peId ? `pe_${peId}` : `nm_${name}`; }
-

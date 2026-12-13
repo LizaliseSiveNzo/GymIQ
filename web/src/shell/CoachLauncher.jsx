@@ -1,7 +1,7 @@
 import {lazy, Suspense, useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
+import LiveCoach from '../components/ui/LiveCoach.jsx';
 
-const GeminiLiveCoach=lazy(()=>import('../components/ui/GeminiLiveCoach.jsx'));
 const QuickCommand=lazy(()=>import('../components/ui/QuickCommand.jsx'));
 
 export default function CoachLauncher({context}) {
@@ -34,7 +34,7 @@ export default function CoachLauncher({context}) {
       {inWorkout&&<button type="button" className="coach-launcher-options" aria-label="Open coach options" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>⋯</button>}
       <button type="button" className="coach-fab" aria-label={inWorkout?'Start Live workout coach; hold for a quick command':'Open your AI coach; hold for a quick command'} aria-expanded={inWorkout?undefined:menu} title="Hold for quick command" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onContextMenu={e=>e.preventDefault()} onClick={launch}><span aria-hidden="true">G<span>IQ</span></span></button>
     </div>}
-    {live&&<Suspense fallback={<div className="coach-launcher-loading" role="status">Opening your coach…</div>}><GeminiLiveCoach open onClose={closeLive} appContext={context}/></Suspense>}
+    <LiveCoach open={live} onClose={closeLive} appContext={context} />
     {quick&&<Suspense fallback={<div className="coach-launcher-loading" role="status">Opening quick command…</div>}><QuickCommand onClose={()=>setQuick(false)}/></Suspense>}
   </>;
 }

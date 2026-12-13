@@ -1,4 +1,31 @@
 import {validSetNumbers} from './setNumbers.js';
+
+export function sessionExerciseKey(programmeExerciseId, name) {
+  return programmeExerciseId ? `pe_${programmeExerciseId}` : `nm_${name}`;
+}
+
+// A set can be present in both sources while a sync acknowledgement is in
+// flight. The server row wins even if the exercise was renamed on the device.
+export function mergeSessionSets(saved, queued) {
+  if (!queued.length) return saved;
+
+  const seen = new Set();
+  const result = {};
+  for (const [key, rows] of Object.entries(saved)) {
+    result[key] = [...rows];
+    for (const row of rows) seen.add(row.id);
+  }
+  for (const { id, payload } of queued) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const key = sessionExerciseKey(payload.programme_exercise_id, payload.exercise_name);
+    (result[key] ??= []).push({
+      ...payload, id, _queued: true, completed: true, set_type: 'normal',
+    });
+  }
+  return result;
+}
+
 export const workingRows=rows=>(rows||[]).filter(row=>row.completed!==false&&row.set_type!=='warmup');
 // Row identity is its recorded set number, never its current array position.
 export function numberedSets(rows){
