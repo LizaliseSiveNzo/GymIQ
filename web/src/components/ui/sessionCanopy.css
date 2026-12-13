@@ -1,0 +1,142 @@
+/* Workout-only surfaces. The sticky action and Live coach retain the shared dock geometry. */
+.mf-app .mf-header.session-canopy {
+  padding:calc(12px + env(safe-area-inset-top)) clamp(17px,5.6vw,32px) 16px;
+  gap:12px; margin-bottom:8px; border-radius:0 0 29px 29px;
+  background:#0d2819; isolation:isolate;
+}
+.session-canopy::before,.session-canopy::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1; border-radius:inherit;
+}
+.session-canopy::before {
+  left:18%; background:url(/discover/strength.webp) 50% 20% / cover;
+  border-bottom-left-radius:0;
+}
+.session-canopy::after {
+  background:linear-gradient(90deg,#0d2819 18%,#0f2c1dc9 33%,#16331a05 71%),
+    linear-gradient(0deg,#051d13cc,transparent 58%,#071b1933);
+}
+.session-canopy>.canopy-light {bottom:25%}
+.mf-app .session-canopy:has(.training-tools[open]) {z-index:61}
+/* Reserve space for both fixed controls even when the keyboard shortens the screen. */
+.mf-app.has-workout-action:has(.session-canopy) {
+  min-height:0;height:max(165px,calc(100dvh - var(--canopy-action) - 62px));
+  padding-bottom:0;overflow-y:auto;scroll-padding-bottom:12px;scrollbar-width:thin;
+}
+.mf-app.has-workout-action:has(.session-canopy) .mf-content {padding-bottom:12px}
+.mf-app.has-workout-action:has(.session-canopy) .session-cancel-button {margin:0 0 8px}
+.session-banner {grid-column:1/-1;min-width:0;position:relative;text-shadow:0 1px 5px #0f2415}
+.session-workout-name {display:flex;align-items:center;gap:7px;letter-spacing:.11em;text-transform:uppercase;color:#edffb9;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.session-workout-name::before {content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#e6ff80;box-shadow:0 0 10px #dbff5f}
+.mf-app .session-banner h1 {margin:7px 0;color:white;font-size:clamp(26px,8.35vw,35px);line-height:1.07;letter-spacing:-.05em;overflow-wrap:anywhere;text-wrap:balance}
+.session-controls,.session-empty-clock,.session-modal-title,.session-log-title {display:flex;align-items:center;gap:10px}
+.session-controls {font-size:12px;color:#f6faf1;font-weight:650}
+.session-controls button,.exercise-rail button,.session-log button,.session-modal button {cursor:pointer;font:inherit}
+.session-controls button {display:flex;align-items:center;justify-content:center;gap:7px;background:#0b2111aa;border:1px solid #e8ffd45e;backdrop-filter:blur(8px);padding:0 11px;border-radius:24px;min-height:40px;font-variant-numeric:tabular-nums;font-weight:800;color:white;font-size:14px}
+.session-clock svg {color:var(--canopy-sun)}
+.session-more {margin-left:auto;min-width:42px}
+.mf-app .session-canopy .canopy-tools .training-tools>summary {font-size:0;gap:0;padding:0;width:42px;justify-content:center}
+.mf-app .exercise-rail {position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:7px 1px 4px;scroll-snap-type:x proximity}
+.exercise-rail button {
+  flex:0 0 clamp(46px,calc((100% - 30px)/6),66px);height:54px;border:none;padding:0;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;
+  border-radius:16px;background:#e8eee3;color:#4c6149;box-shadow:inset 0 1px 0 #fff,0 1px 3px #1e3e1a0c;
+  font-size:clamp(13px,3.8vw,16px);font-weight:800;letter-spacing:-.045em;line-height:1;scroll-snap-align:start;
+}
+.exercise-rail .rail-add {font-size:23px;background:#f9fbf6;border:1px dashed #90a88a}
+.exercise-rail .rail-complete {background:#dceebe;color:#264c2a}
+.exercise-rail button[aria-pressed=true] {background:var(--canopy-moss);color:white;box-shadow:0 3px 8px #1b430f29,inset 0 1px 3px #cafa7e69}
+.rail-progress {display:flex;gap:2px;width:62%;height:3px}
+.rail-progress i {background:#c9d6c3;flex:1;border-radius:2px}
+.rail-progress i.filled {background:#518335}
+.exercise-rail [aria-pressed=true] i {background:#ffffff4a}
+.exercise-rail [aria-pressed=true] .filled {background:var(--canopy-sun);box-shadow:0 0 5px #cdff4980}
+.exercise-rail small {color:inherit;font-size:11px}
+.session-refs {display:flex;align-items:center;justify-content:space-around;margin:0 0 5px}
+.mf-app .session-refs>.exercise-illustration--button {flex:1;min-width:0;margin:0;background:none;border:0;padding:0}
+.mf-app .session-refs :is(.exercise-illustration__toggle,.insight-session-button,a) {
+  display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;margin:0;padding:0;
+  background:none;border:none;box-shadow:none;color:#45604c;min-height:44px;font:inherit;font-size:13px;
+  font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer
+}
+.session-refs>button,.session-refs>a {position:relative}
+.session-refs>button:not(:first-child)::before,.session-refs>a::before {content:"";position:absolute;left:0;height:15px;width:1px;background:#d9e3d2}
+.session-log {
+  padding:11px clamp(10px,3.3vw,16px);background:white;box-shadow:0 6px 21px #1e41230e,0 0 0 1px #e1eadc;
+  border-radius:26px;position:relative;isolation:isolate;color:#163725
+}
+.session-log::before {content:"";position:absolute;inset:0;z-index:-1;background:url(/canopy.webp) center 15%/cover;pointer-events:none;opacity:.055;mask-image:radial-gradient(ellipse at 86% 0,black,transparent 65%);border-radius:inherit}
+.session-log-title,.session-modal-title {justify-content:space-between}
+.session-log-title h2,.session-modal-title h2 {margin:0;letter-spacing:-.045em;font-size:clamp(18px,5.3vw,22px);line-height:1.16;overflow-wrap:anywhere}
+.session-columns,.session-log .session-set-row {display:grid;grid-template-columns:26px minmax(0,1fr) clamp(47px,15vw,80px) clamp(45px,14vw,76px) 44px;gap:clamp(4px,1.6vw,9px);align-items:center}
+.session-columns {color:#58725a;font-size:11px;font-weight:700;text-align:center;min-height:32px;line-height:1.1;border-bottom:1px solid #edf2e8}
+.session-columns span:nth-child(2) {text-align:left}
+.mf-app .session-log .session-set-row {position:relative;min-height:60px;margin:0;padding:5px 0!important;background:transparent;border-bottom:1px solid #eff2eb!important}
+.session-log .set-inline-edit {min-height:22px;padding:2px 0;color:#315e32}
+.session-log .session-set-row.is-next::before {content:"";position:absolute;z-index:-1;inset:2px -5px;background:#f0f7e6;border-radius:16px}
+.session-number {display:grid;place-items:center;font-size:13px;font-weight:800;color:#537247;min-height:26px;border-radius:50%;background:#eef3e9}
+.is-next .session-number {background:#d9ef9c;color:#1f4325}
+.mf-app .session-log .session-set-row input {
+  width:100%;min-width:0;box-sizing:border-box;font:inherit;font-weight:750;color:#183522;appearance:none;
+  border:1px solid #dfe8db;letter-spacing:-.035em;border-radius:13px!important;background:#f7f9f4!important;
+  text-align:center;min-height:44px;padding:0 1px;font-size:16px
+}
+.mf-app .session-log .session-set-row input:focus {outline:2px solid #88a762}
+.mf-app .session-log .is-next input {background:white!important;border-color:#cddfc0;box-shadow:0 2px 4px #21441209}
+.mf-app .session-log .is-done input {color:#4d6745;cursor:pointer;border-color:transparent}
+.mf-app .session-log .session-set-check {display:grid;place-items:center;height:44px;width:44px;min-width:0;padding:0;border:1.5px solid #c5d3bf;background:white;color:#879d80;box-shadow:0 2px 3px #243a1109}
+.session-set-check svg {width:21px;height:21px;stroke-width:2.5}
+.mf-app .session-log .session-set-check[aria-pressed=true] {background:var(--canopy-moss);color:#e7ffa5;border-color:#315136;box-shadow:0 2px 6px #25421026,inset 0 2px 3px #e7ffa350}
+.session-log .session-set-actions {flex-wrap:nowrap;gap:7px;margin:8px 0 0}
+.mf-app .session-log .session-set-actions button {background:#edf3e6;color:#274d2c;border:0;border-radius:13px;min-height:44px;min-width:44px;padding:0;box-shadow:none;font-size:21px;font-weight:700}
+.mf-app .session-log .session-set-actions .next-exercise {display:flex;align-items:center;justify-content:center;gap:5px;flex:1;font-size:14px;background:#e6f0dc;letter-spacing:-.03em}
+.session-log .session-set-actions .btn-ghost {order:-1}
+.mf-app .session-log .session-set-check[aria-pressed=false] {color:#b4c3ae}
+.mf-app .session-log .session-set-check[aria-pressed=true]:disabled {opacity:.85}
+.session-log button:disabled,.session-modal button:disabled {opacity:.5;cursor:default}
+.mf-app .session-log+.progression-coach {background:transparent;border:0;margin:6px 0 10px;padding:0 5px}
+.session-log+.progression-coach>.progression-coach-toggle {display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#335137;list-style:none}
+.session-log+.progression-coach>.progression-coach-toggle::after {content:"›";font-size:22px}
+.session-log+.progression-coach[open]>.progression-coach-toggle::after {transform:rotate(90deg)}
+.session-log+.progression-coach[open]>.progression-coach-toggle {margin-bottom:10px}
+.workout-sticky-action .canopy-light {inset:0;width:100%;height:100%;border-radius:inherit}
+.session-log-title .rest-pill,.session-empty-clock .rest-pill {display:flex;align-items:center;justify-content:center;gap:6px;border:none;background:#eef5e5;color:#244b2c;min-height:44px;border-radius:26px;padding:4px 11px 4px 5px;font-weight:700;font-size:12px;cursor:pointer}
+.rest-pill b {font-weight:800;letter-spacing:-.04em;font-size:14px;font-variant-numeric:tabular-nums}
+.session-log-title .rest-pill[data-running=true] {background:var(--canopy-moss);color:#efffc2}
+.rest-ring,.rest-face {display:grid;place-items:center;position:relative;--sweep:#639444;width:32px;height:32px}
+.rest-pill[data-running=true] .rest-ring {--sweep:#e1ff80}
+.rest-ring::before,.rest-face::before,.rest-face::after {
+ content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+ background:conic-gradient(var(--sweep) var(--remaining),#a1b58b44 0);
+ mask:radial-gradient(closest-side,transparent 76%,black 79%,black 91%,transparent 93%)
+}
+.session-modal {
+ width:min(94vw,395px);margin:auto;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+ background:#fbfdf7;color:#173c26;border:none;border-radius:27px;padding:0;text-shadow:none;
+ box-shadow:0 18px 55px #18361942
+}
+.session-modal::backdrop {background:#0e261a77;backdrop-filter:blur(6px)}
+.session-modal>div {padding:18px;display:grid;gap:12px}
+.session-modal-title button {width:42px;flex:none;border-radius:50%;font-size:23px}
+.session-modal button {border:none;border-radius:16px;min-height:44px;padding:6px;background:#e8f0df;color:#193e24;font-weight:700}
+.session-modal .rest-start,.session-modal button[aria-pressed=true] {background:var(--canopy-moss);color:white}
+.rest-face {width:min(59vw,223px);height:auto;aspect-ratio:1;border-radius:50%;margin:0 auto;align-content:center;gap:8px;font-size:38px;letter-spacing:-.045em;font-weight:800;font-variant-numeric:tabular-nums;touch-action:none;cursor:grab;background:radial-gradient(circle,#fff 40%,#edf6d9 61%,#e0eccc 65%,transparent 67%)}
+.rest-face::before {mask:radial-gradient(closest-side,transparent 79%,black 80%,black 86%,transparent 87%)}
+.rest-face::after {mask:radial-gradient(closest-side,transparent 90%,black 91%,black 99%,transparent 100%);background:repeating-conic-gradient(#4b7f2c 0deg 1.4deg,transparent 1.4deg 6deg)}
+.rest-face small {font-size:12px;color:#526b52;letter-spacing:0}
+.rest-presets {display:flex;align-items:stretch;gap:5px}
+.rest-presets button {font-size:13px;flex:1;min-width:0}
+@media (max-width:355px) {
+  .rest-pill span:nth-child(2) {display:none}
+  .session-log-title {gap:4px}
+  .session-refs svg {width:15px}
+  .session-columns {font-size:10px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .exercise-rail {scroll-behavior:smooth}
+ .exercise-rail button,.rest-pill,.session-controls button,.session-set-actions button {transition:transform .24s cubic-bezier(.16,1.7,.4,1),box-shadow .3s,background-color .25s}
+ .exercise-rail button:active,.session-controls button:active,.rest-pill:active,.session-set-actions button:active {transform:scale(.94)}
+ .session-set-check[aria-pressed=true] svg {animation:canopy-tick .42s cubic-bezier(.16,.88,.3,1.25)}
+ .session-banner h1,.session-modal[open] {animation:canopy-reveal .25s ease-out}
+ @keyframes canopy-reveal {from{opacity:0;transform:translateY(6px)}}
+ @keyframes canopy-tick {from{transform:scale(.4) rotate(-25deg)}65%{transform:scale(1.23)}}
+}
