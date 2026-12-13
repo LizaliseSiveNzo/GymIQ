@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import CanopyLight from '../../shell/CanopyLight.jsx';
 import './morningDrills.css';
 
 const DRILLS = [
@@ -88,22 +89,27 @@ export default function MorningDrills() {
 }
 
 export function MorningDrillsCard({selected,loaded,picker,busy,notice,demo,daily,onTogglePicker,onToggle,onSave}) {
+  const [expanded,setExpanded]=useState(false);
+  const configured=selected.length>=3;
   return (
-    <section className="mf-card morning-drills">
-      <div className="section-heading">
-        <div><span className="morning-drills-eyebrow">A MOMENT FOR YOU</span><h2>Morning drills</h2></div>
-        {!demo && <button type="button" className="btn btn-ghost morning-drills-edit" aria-expanded={picker} onClick={onTogglePicker}>{selected.length ? `Edit · ${selected.length}` : 'Choose exercises'}</button>}
+    <section className="morning-drills">
+      <div className="canopy-workout drill-cover">
+        <div className="training-eyebrow">Daily routine</div>
+        <h2>Morning drills</h2>
+        <strong>{!loaded?'Loading…':configured?'3 drills · Rotates daily':'Choose at least 3 exercises'}</strong>
+        {loaded&&!demo&&<button type="button" className="btn btn-primary workout-next-button"
+          aria-expanded={configured&&!picker?expanded:picker}
+          onClick={configured&&!picker?()=>setExpanded(!expanded):onTogglePicker}>
+          <CanopyLight/>{picker?'Close picker':!configured?'Choose exercises':expanded?'Hide drills':'Start morning drills'}
+        </button>}
       </div>
-
-      {!loaded ? <p className="subtle">Loading…</p>
-        : selected.length < 3 ? <p className="subtle">Pick at least 3 floor or wall exercises and we'll rotate 3 of them for you every morning.</p>
-        : <>
-          <p className="subtle">Three to start your day — they rotate daily.</p>
+      {configured&&expanded&&!picker&&<>
           <div className="morning-drills-list">
             {daily.map((d) => (
               <div className="morning-drill" key={d.id}><img src={d.image} alt={d.name} className="drill-img" loading="lazy" /><strong>{d.name}</strong><span className="drill-cue">{d.cue}</span></div>
             ))}
           </div>
+          <button type="button" className="btn btn-ghost morning-drills-edit" onClick={onTogglePicker}>Edit exercises · {selected.length}</button>
         </>}
 
       {notice && <p className="subtle">{notice}</p>}
