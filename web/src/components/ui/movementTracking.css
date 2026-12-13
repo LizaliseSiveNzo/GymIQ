@@ -1,0 +1,193 @@
+/* Shared between the call and the movable workout companion. */
+.live-movement {
+  --tracker-ink: #143f31;
+  margin: 0 auto 12px;
+  max-width: 400px;
+  color: var(--tracker-ink);
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px #164c3620, 0 5px 16px #113e3010;
+  text-align: left;
+  font-size: 14px;
+}
+.live-movement summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.live-movement summary::-webkit-details-marker { display: none; }
+.live-movement summary svg { width: 21px; flex: none; }
+.live-movement summary small { margin-left: auto; font-size: 12px; color: #48665b; }
+.live-movement summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: translateY(2px) rotate(225deg);
+}
+.live-movement[open] summary::after { transform: translateY(-2px) rotate(45deg); }
+.movement-body { padding: 2px 12px 14px; }
+.live-screen .movement-body { max-height: calc(100dvh - 245px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+.movement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.live-movement button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 15px;
+  color: inherit;
+  background: #f0f5f2;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.movement-grid button { flex-direction: column; font-size: 12px; min-height: 74px; }
+.movement-grid svg { width: 28px; height: 28px; }
+.live-movement button[aria-pressed=true], .movement-actions button:last-child {
+  background: var(--tracker-ink);
+  box-shadow: 0 4px 10px #123b3022;
+  color: #fff;
+}
+.live-movement button:disabled { opacity: .48; cursor: default; }
+.live-movement :is(button, summary):focus-visible { outline: 3px solid #228161; outline-offset: 2px; }
+.movement-body p { margin: 12px 0 3px; font-size: 13px; font-weight: 600; }
+.movement-body > small { display: block; color: #52685e; font-size: 12px; line-height: 1.4; }
+.movement-sound, .live-rep-sound, .movement-actions { display: flex; align-items: center; gap: 8px; }
+.movement-sound { justify-content: space-between; min-height: 48px; font-size: 13px; font-weight: 650; }
+.movement-sound button { background: transparent; padding: 4px; }
+.live-rep-sound input { margin: 0; cursor: pointer; }
+.movement-actions { margin: 4px 0 12px; }
+.movement-actions button { flex: 1; }
+.floating-live-panel .live-movement { margin-top: 12px; }
+.floating-live-panel .movement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.floating-live-panel .live-movement summary { padding-inline: 10px; font-size: 13px; }
+.floating-live-panel .live-movement summary svg { display: none; }
+
+/* Leave room for the tracker above the call controls, including on short phones. */
+.live-screen.has-camera .live-bottom { padding-top: 6px; }
+.live-screen.has-camera .live-self-view:is(.is-expanded,.bottom-left,.bottom-right),
+.live-screen.has-camera .live-card { bottom: calc(222px + env(safe-area-inset-bottom)); }
+.live-screen.has-camera .live-caption { bottom: calc(226px + env(safe-area-inset-bottom)); z-index: 6; }
+.live-screen.is-camera-expanded .live-presence-wrap { pointer-events: none; }
+.live-screen.is-camera-expanded:has(.is-pose) .live-presence-wrap { visibility: hidden; }
+.live-screen .live-self-view.is-expanded { max-width: 660px; margin-inline: auto; }
+.live-screen .live-self-view.is-expanded .live-self-action,
+.floating-live-camera .live-camera-size {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff52;
+  background: #10251fe0;
+  color: white;
+}
+.live-camera-size svg { width: 19px; height: 19px; }
+.floating-live-camera .movement-controls {
+  position: absolute;
+  top: 10px;
+  right: 56px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ffffff52;
+  border-radius: 22px;
+  background: #10251fe0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.floating-live-camera.is-large, .floating-live.is-left .floating-live-camera.is-large {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 28px), 380px);
+  height: min(57dvh, 500px);
+  aspect-ratio: auto;
+  border-radius: 24px;
+  z-index: 2;
+}
+.floating-live .floating-live-panel { z-index: 4; }
+.live-self-view.is-pose, .floating-live-camera.is-pose {
+  --signal: #ff827d;
+  border: 3px solid var(--signal);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 17%, transparent), 0 12px 28px #102e2528;
+  background: #10231e;
+}
+.is-pose.is-loading { --signal: #c9d6d1; }
+.is-pose.is-tracking { --signal: #55e8a4; }
+.is-pose.is-rep { --signal: #58acff; }
+.live-self-view.is-pose video, .floating-live-camera.is-pose video { object-fit: contain; }
+.movement-trace { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.is-front .movement-trace { transform: scaleX(-1); }
+.movement-count, .movement-caption {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  padding: 10px 13px;
+  border-radius: 16px;
+  background: #0a201be8;
+  border: 1px solid #ffffff25;
+  color: #fff;
+  pointer-events: none;
+}
+.movement-count {
+  top: 12px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto;
+  gap: 4px 8px;
+  font-size: 10px;
+  letter-spacing: .1em;
+  font-weight: 800;
+}
+.movement-count strong { font-size: 32px; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.movement-guide { grid-column: 1 / -1; display: flex; gap: 4px; }
+.movement-guide i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff47; }
+.movement-guide .filled { background: #83f7bd; }
+.movement-caption { bottom: 12px; max-width: calc(100% - 78px); line-height: 1.25; }
+.movement-caption span { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.movement-caption span::before { content: ''; width: 8px; height: 8px; background: var(--signal); border-radius: 50%; }
+.movement-caption strong { display: block; margin-top: 3px; font-size: 15px; }
+.is-pose :is(.live-camera-flip,.floating-camera-flip) { bottom: 12px; right: 10px; }
+:is(.live-self-view:not(.is-expanded),.floating-live-camera:not(.is-large)) .movement-count {
+  top: 3px; left: 3px; padding: 5px 7px; border-radius: 10px; display: block;
+}
+:is(.live-self-view:not(.is-expanded),.floating-live-camera:not(.is-large)) .movement-count strong { font-size: 18px; }
+:is(.live-self-view:not(.is-expanded),.floating-live-camera:not(.is-large)) :is(.movement-caption,.movement-guide,.movement-count span) { display: none; }
+.floating-live-camera:not(.is-large) .live-camera-size { top: 3px; right: 3px; }
+@media (max-width: 370px) {
+  .live-movement summary { gap: 7px; padding-inline: 12px; font-size: 13px; }
+  .live-movement summary svg { display: none; }
+  .live-movement summary small { font-size: 11px; }
+}
+@media (max-height: 490px) {
+  .live-screen.has-camera .live-bottom { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px; padding-inline: 10px; }
+  .live-screen.has-camera .live-controls { grid-column: 2; grid-row: 1 / 3; gap: 2px; }
+  .live-screen.has-camera .live-movement { width: 100%; margin: 0; }
+  .live-screen.has-camera .live-transcript-button { margin: 0; }
+  .live-screen.has-camera .live-self-view.is-expanded { top: 10px; bottom: calc(116px + env(safe-area-inset-bottom)); left: 16%; right: 16%; }
+  .live-screen .movement-body { max-height: calc(100dvh - 148px - env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-movement button { transition: transform .16s ease, background-color .18s ease; }
+  .live-movement button:active { transform: scale(.96); }
+  .is-rep .movement-count strong { animation: movement-tick .34s ease-out; }
+  @keyframes movement-tick { 0% { transform: scale(.88); } 45% { transform: scale(1.13); } }
+}

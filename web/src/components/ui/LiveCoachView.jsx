@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import './geminiLiveCoach.css';
+import MovementTracking, { MovementOverlay } from './MovementTracking.jsx';
 
 const icons = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></>,
@@ -15,14 +16,11 @@ function Icon({name, off=false}){return <svg viewBox="0 0 24 24" fill="none" str
 function haptic(){try{navigator.vibrate?.(8);}catch{/* Optional feedback. */}}
 function Control({name,label,active,disabled,onClick,danger}){return <button type="button" className={`live-control${active?' is-active':''}${danger?' is-danger':''}`} aria-label={label} aria-pressed={danger?undefined:active} disabled={disabled} onClick={()=>{haptic();onClick();}}><span><Icon name={name} off={(name==='mic'||name==='camera')&&!active}/></span><small>{danger?'End':name==='mic'?'Mic':name==='camera'?'Camera':name==='captions'?'Captions':'Transcript'}</small></button>;}
 
-function MovementTracking({cameraAvailable,cameraEnabled,exercise='',view={status:'off',reps:0},onChange,sound=true,onSound,onTestSound}){
- if(!cameraEnabled)return null;
- const status=view.status==='loading'?'Starting movement tracking…':view.status==='error'?'Movement tracking unavailable. Check your connection and try again.':view.status==='tracking'?(view.reps>=3?`${view.reps} estimated reps · three-rep guide complete`:`Tracking · ${view.reps}/3 reps`):'Step back so your body is visible.';
- return <details className="live-movement"><summary>Movement tracking{exercise?` · ${view.status==='tracking'?`${Math.min(view.reps,3)}/3`:view.status==='loading'?'Starting':'Waiting'}`:''}</summary><p>For squats and push-ups. Start upright and complete three reps. The counter keeps going afterwards. Keep your whole body in frame with good lighting.</p><p>Reps are estimates; the coach sees occasional camera frames, not a continuous form assessment.</p><label>Exercise <select value={exercise} disabled={!cameraAvailable} onChange={e=>{onChange?.(e.target.value);if(e.target.value)e.currentTarget.closest('details').open=false;}}><option value="">Off</option><option value="Squat">Squat</option><option value="Push-Up">Push-up</option></select></label>{exercise&&<><label className="live-rep-sound"><span>Rep sounds</span><input type="checkbox" checked={sound} onChange={e=>onSound?.(e.target.checked)}/></label><p className="live-rep-status" role="status"><span className={`live-rep-dot${view.status==='tracking'?' is-tracking':''}`}/>{status}</p><small>Bell tones mark the bottom and completed reps.</small> {sound&&<button type="button" className="live-test-sound" onClick={onTestSound}>Test sound</button>}</>}</details>;
-}
-
-function RepCounter({reps=0}){
- return <div className="live-rep-counter" aria-label={`${reps} estimated reps`}><span>REPS</span><strong aria-hidden="true">{reps}</strong></div>;
+function trackingClass(exercise, view) {
+  if (!exercise) return '';
+  if (view?.status === 'loading') return ' is-pose is-loading';
+  if (view?.status !== 'tracking') return ' is-pose is-waiting';
+  return view.flash ? ' is-pose is-rep' : ' is-pose is-tracking';
 }
 
 function ProposalDetails({proposal}){
@@ -64,9 +62,21 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
    <span className="floating-live-presence" ref={presenceRef} aria-hidden="true"><span>G<span>IQ</span></span></span>{visible.length>0&&<span className="floating-live-count" aria-hidden="true">{visible.length}</span>}
   </button>
   <span className="floating-live-state" role="status">{stateLabel}</span>
-  <div className={`floating-live-camera${poseExercise?' is-pose '+(poseView?.flash?'is-rep':poseView?.status==='tracking'?'is-tracking':'is-waiting'):''}${largeCamera&&poseExercise?' is-large':''}${cameraFacing==='user'?' is-front':''}`} hidden={!cameraEnabled} aria-label="Camera preview">
+  <div className={`floating-live-camera${trackingClass(poseExercise, poseView)}${largeCamera&&poseExercise&&!open?' is-large':''}${cameraFacing==='user'?' is-front':''}`} hidden={!cameraEnabled} aria-label="Camera preview">
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
-   {poseExercise&&<><RepCounter reps={poseView?.reps ?? 0}/><span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span><button type="button" className="live-camera-size" onClick={()=>setLargeCamera(v=>!v)}>{largeCamera?'Minimise':'Enlarge'}</button></>}
+   {poseExercise && <>
+     <MovementOverlay exercise={poseExercise} view={poseView} />
+     {largeCamera && !open && (
+       <button type="button" className="movement-controls" aria-controls="floating-live-controls"
+         onClick={() => setOpen(true)}>Controls</button>
+     )}
+     <button type="button" className="live-camera-size" aria-label={largeCamera && !open ? 'Minimise camera' : 'Enlarge camera'}
+       onClick={() => { setLargeCamera(!largeCamera || open); setOpen(false); }}>
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+         <path d={largeCamera && !open ? 'M10 4v6H4m10 10v-6h6' : 'M4 10V4h6m10 10v6h-6'} />
+       </svg>
+     </button>
+   </>}
    {!cameraAvailable&&<span className="floating-camera-status">{cameraSwitching?'Switching camera…':'Starting camera…'}</span>}
    <button type="button" className="floating-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||cameraSwitching} onClick={onSwitchCamera}><Icon name="flip"/></button>
   </div>
@@ -97,17 +107,17 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
  useEffect(()=>{if(transcriptOpen)sheet.current?.querySelector('button')?.focus();},[transcriptOpen]);
  const active=visible[Math.min(cardIndex,visible.length-1)];
  const stateLabel=status==='reconnecting'?'Reconnecting…':status==='connecting'||status==='idle'?'Connecting…':status==='ended'?'Call ended':activity==='speaking'?'Speaking…':activity==='thinking'?'Thinking…':activity==='hearing'?'Listening to you…':'Listening…';
- function cameraDown(e){drag.current={x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture?.(e.pointerId);}
+ function cameraDown(e){if(e.target.closest('.live-self-action'))return;drag.current={x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture?.(e.pointerId);}
  function cameraMove(e){const d=drag.current;if(!d)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.abs(x)+Math.abs(y)>8)d.moved=true;if(d.moved&&camera.current){camera.current.dataset.dragging='true';camera.current.style.transform=expanded?`translateY(${Math.max(0,y)}px)`:`translate(${x}px, ${y}px)`;}}
  function cameraUp(e){const d=drag.current;if(!d)return;drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}if(expanded){if(!d.moved||e.clientY-d.y>65)setExpanded(false);return;}if(!d.moved){setExpanded(true);haptic();return;}const x=e.clientX<window.innerWidth/2?'left':'right',y=e.clientY<window.innerHeight/2?'top':'bottom';setCorner(`${y}-${x}`);haptic();}
  function swipeCardMove(e){if(!cardTouch.current||!cardRef.current)return;const dx=e.touches[0].clientX-cardTouch.current.x,dy=e.touches[0].clientY-cardTouch.current.y;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy))cardRef.current.style.transform=`translate(calc(-50% + ${dx}px), 0)`;else if(dy>12&&Math.abs(dy)>Math.abs(dx)&&cardRef.current.querySelector('.live-card-content')?.scrollTop===0)cardRef.current.style.transform=`translate(-50%, ${dy}px)`;}
  function swipeCardEnd(e){if(!cardTouch.current)return;const dx=e.changedTouches[0].clientX-cardTouch.current.x,dy=e.changedTouches[0].clientY-cardTouch.current.y,dismissible=cardTouch.current.dismissible;cardTouch.current=null;if(cardRef.current)cardRef.current.style.transform='';if(dismissible&&dy>65&&Math.abs(dy)>Math.abs(dx)){setDismissed(v=>[...v,active.key]);haptic();}else if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){setCardIndex(i=>Math.max(0,Math.min(visible.length-1,i+(dx<0?1:-1))));haptic();}}
- return <div ref={screen} className={`live-screen${closing?' is-closing':''}${expanded?' is-camera-expanded':''}${active?' has-card':''}`} role="dialog" aria-modal="true" aria-label="Live voice coach" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();if(transcriptOpen)setTranscriptOpen(false);else if(expanded)setExpanded(false);else onClose();}if(e.key==='Tab'){const container=transcriptOpen?sheet.current:screen.current;const targets=[...container.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!targets.length)return;const first=targets[0],last=targets[targets.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
+ return <div ref={screen} className={`live-screen${cameraEnabled?' has-camera':''}${closing?' is-closing':''}${expanded?' is-camera-expanded':''}${active?' has-card':''}`} role="dialog" aria-modal="true" aria-label="Live voice coach" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();if(transcriptOpen)setTranscriptOpen(false);else if(expanded)setExpanded(false);else onClose();}if(e.key==='Tab'){const container=transcriptOpen?sheet.current:screen.current;const targets=[...container.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!targets.length)return;const first=targets[0],last=targets[targets.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
   <div className="live-ambient" aria-hidden="true"/>
   <div className="live-top"><div><span className="live-brand">GYMIQ <b>LIVE</b></span>{status==='live'&&<span className="live-time">{unlimited?'Unlimited Live time':`${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left this month`}</span>}</div><button type="button" className="live-top-close" aria-label="End call" onClick={onClose}><Icon name="close"/></button></div>
-  <div ref={camera} className={`live-self-view ${corner}${expanded?' is-expanded':''}${cameraAvailable&&cameraEnabled?' has-video':''}${cameraFacing==='user'?' is-front':''}${poseExercise?' is-pose '+(poseView?.flash?'is-rep':poseView?.status==='tracking'?'is-tracking':'is-waiting'):''}`} onPointerDown={cameraDown} onPointerMove={cameraMove} onPointerUp={cameraUp} onPointerCancel={()=>{drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}}}>
+  <div ref={camera} className={`live-self-view ${corner}${expanded?' is-expanded':''}${cameraAvailable&&cameraEnabled?' has-video':''}${cameraFacing==='user'?' is-front':''}${trackingClass(poseExercise, poseView)}`} onPointerDown={cameraDown} onPointerMove={cameraMove} onPointerUp={cameraUp} onPointerCancel={()=>{drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}}}>
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
-   {poseExercise&&cameraEnabled&&<><RepCounter reps={poseView?.reps ?? 0}/><span className="live-rep-overlay" role="status">{poseView?.status==='tracking'?`Tracking · ${poseView.reps} reps`:'Not tracking · move into view'}</span></>}
+   {poseExercise && cameraEnabled && <MovementOverlay exercise={poseExercise} view={poseView} />}
    {(!cameraAvailable||!cameraEnabled)&&<div className="live-camera-placeholder"><Icon name="camera" off/><span>{cameraSwitching?'Switching camera…':!cameraEnabled?'Camera off':'Camera unavailable'}</span></div>}
    {expanded?<button type="button" className="live-self-action" onClick={()=>setExpanded(false)} aria-label="Minimise camera view">×</button>:<button type="button" className="live-self-expand" onClick={e=>{if(e.detail===0)setExpanded(true);}} aria-label="Expand camera view"/>}
    <button type="button" className="live-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} title={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||!cameraEnabled||cameraSwitching} onPointerDown={e=>e.stopPropagation()} onPointerMove={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onClick={()=>{haptic();onSwitchCamera?.();}}><Icon name="flip"/></button>
@@ -119,7 +129,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
   </section>}
   {captions&&caption&&!transcriptOpen&&<p className="live-caption" aria-live="polite">{caption}</p>}
   {error&&<div className="live-error" role="alert">{error.message}</div>}
-  <div className="live-bottom"><MovementTracking cameraEnabled={cameraEnabled} cameraAvailable={cameraAvailable} exercise={poseExercise} view={poseView} onChange={value=>{onPoseExercise?.(value);if(value)setExpanded(true);}} sound={poseSound} onSound={onPoseSound} onTestSound={onPoseTestSound}/><div className="live-controls"><Control name="mic" label={micAvailable===false?'Microphone unavailable':muted?'Unmute microphone':'Mute microphone'} active={!muted&&micAvailable!==false} disabled={status!=='live'||micAvailable===false} onClick={onMute}/><Control name="camera" label={cameraEnabled?'Turn camera off':'Turn camera on'} active={cameraEnabled&&cameraAvailable} disabled={cameraSwitching||(!cameraEnabled&&status!=='live')} onClick={onCamera}/><Control name="captions" label={captions?'Hide captions':'Show captions'} active={captions} onClick={()=>setCaptions(v=>!v)}/><Control name="end" label="End call" danger onClick={onClose}/></div><button type="button" className="live-transcript-button" onClick={()=>setTranscriptOpen(true)}><Icon name="transcript"/> View transcript</button></div>
+  <div className="live-bottom"><MovementTracking cameraEnabled={cameraEnabled} cameraAvailable={cameraAvailable} exercise={poseExercise} view={poseView} onChange={value=>{onPoseExercise?.(value);setExpanded(!!value);}} sound={poseSound} onSound={onPoseSound} onTestSound={onPoseTestSound}/><div className="live-controls"><Control name="mic" label={micAvailable===false?'Microphone unavailable':muted?'Unmute microphone':'Mute microphone'} active={!muted&&micAvailable!==false} disabled={status!=='live'||micAvailable===false} onClick={onMute}/><Control name="camera" label={cameraEnabled?'Turn camera off':'Turn camera on'} active={cameraEnabled&&cameraAvailable} disabled={cameraSwitching||(!cameraEnabled&&status!=='live')} onClick={onCamera}/><Control name="captions" label={captions?'Hide captions':'Show captions'} active={captions} onClick={()=>setCaptions(v=>!v)}/><Control name="end" label="End call" danger onClick={onClose}/></div><button type="button" className="live-transcript-button" onClick={()=>setTranscriptOpen(true)}><Icon name="transcript"/> View transcript</button></div>
   {transcriptOpen&&<div className="live-sheet-backdrop" onClick={()=>setTranscriptOpen(false)}><section ref={sheet} className="live-sheet" role="dialog" aria-modal="true" aria-label="Call transcript" onClick={e=>e.stopPropagation()} onTouchStart={e=>{sheetTouch.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(sheetTouch.current!=null&&e.changedTouches[0].clientY-sheetTouch.current>80)setTranscriptOpen(false);sheetTouch.current=null;}}><div className="live-sheet-grip"/><div className="live-sheet-header"><div><span className="live-sheet-kicker">THIS CALL</span><h2>Transcript</h2></div><button type="button" aria-label="Close transcript" onClick={()=>setTranscriptOpen(false)}><Icon name="close"/></button></div><div className="live-transcript-list">{transcript.length?transcript.map((turn,i)=><div key={i}><strong>{turn.speaker==='user'?'You':'Coach'}</strong><p>{turn.text}</p></div>):<p>Your conversation will appear here as you speak.</p>}</div><p className="live-sheet-note">Transcript is available during this call.</p></section></div>}
  </div>;
 }
