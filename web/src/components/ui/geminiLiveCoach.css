@@ -47,31 +47,6 @@
 .floating-live button:focus-visible{outline:2px solid var(--green-600);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.floating-live *{animation:none!important;transition:none!important}.floating-live-presence{transform:none}}
 
-.live-movement { margin: 8px auto; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, #e5eee8); color: var(--ink, #173b30); font-size: 13px; text-align: left; max-width: 340px; }
-.live-movement summary { cursor: pointer; font-weight: 700; }
-.live-movement p { margin: 8px 0; line-height: 1.35; }
-.live-movement label { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.live-movement select { max-width: 65%; padding: 6px 8px; border: 1px solid #b9c9bd; border-radius: 8px; background: white; color: #173b30; font: inherit; }
-.live-movement .live-rep-sound { margin-top: 10px; }
-.live-rep-status { display: flex; align-items: center; gap: 7px; font-weight: 700; }
-.live-rep-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #91a497; }
-.live-rep-dot.is-tracking { background: #188a55; box-shadow: 0 0 0 3px #188a5525; }
-.live-rep-overlay { position: absolute; left: 5px; bottom: 5px; z-index: 1; padding: 4px 6px; border-radius: 6px; background: #143b30e8; color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
-
-/* Large, clear movement feedback is independent of the coach's speech. */
-.live-self-view.is-pose,.floating-live-camera.is-pose{border:5px solid #d64545;transition:border-color .15s ease, box-shadow .15s ease}
-.live-self-view.is-pose.is-tracking,.floating-live-camera.is-pose.is-tracking{border-color:#20ab64}
-.live-self-view.is-pose.is-rep,.floating-live-camera.is-pose.is-rep{border-color:#268cff;box-shadow:0 0 0 5px #268cff55,0 12px 30px #0003}
-.floating-live-camera.is-large,.floating-live.is-left .floating-live-camera.is-large{position:fixed;top:calc(12vh + env(safe-area-inset-top));left:50%;right:auto;width:min(76vw,330px);height:min(48dvh,440px);aspect-ratio:auto;transform:translateX(-50%);border-radius:20px;z-index:2}
-.live-self-view.is-pose video,.floating-live-camera.is-pose video{object-fit:contain;background:#14201b}
-.live-rep-overlay{left:10px;bottom:10px;max-width:calc(100% - 65px);padding:7px 10px;background:#172b24ef;font-size:13px;line-height:1.25}
-.live-camera-size{position:absolute;z-index:3;top:8px;right:8px;padding:8px 11px;border:0;border-radius:20px;background:#172b24df;color:#fff;font-size:12px;font-weight:700}
-.live-test-sound{margin-left:8px;padding:5px 9px;border:1px solid #aebeb1;border-radius:8px;background:white;color:#173b30;font:inherit}
-
-.live-rep-counter{position:absolute;z-index:3;top:8px;left:8px;display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 11px;border-radius:12px;background:#172b24eF;color:#fff;pointer-events:none;box-shadow:0 2px 8px #0003}
-.live-rep-counter span{font-size:10px;font-weight:800;letter-spacing:.08em}
-.live-rep-counter strong{font-size:23px;line-height:1;font-variant-numeric:tabular-nums}
-
 /* A labelled on/off control for rep feedback. */
 .live-rep-sound input[type="checkbox"] { appearance:none; -webkit-appearance:none; position:relative; flex:none; width:52px; height:32px; margin:0; border:0; border-radius:999px; background:#d6ded7; cursor:pointer; transition:background-color .2s ease; }
 .live-rep-sound input[type="checkbox"]::before { content:""; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:#fff; box-shadow:0 2px 5px #0002; transition:transform .2s ease; }

@@ -6,6 +6,20 @@ import LiveCoachView, {FloatingLiveCoachView} from '../LiveCoachView.jsx';
 const props={status:'live',activity:'listening',cameraAvailable:false,cameraEnabled:false,micAvailable:true,muted:false,caption:'Private caption text',transcript:[{speaker:'user',text:'Private conversation'}],cards:[],error:null,timeLeft:70,videoRef:{current:null},presenceRef:{current:null},onMute:vi.fn(),onCamera:vi.fn(),onClose:vi.fn(),onApply:vi.fn()};
 
 describe('Live coach presentation',()=>{
+ it.each([LiveCoachView, FloatingLiveCoachView])('provides exercise selection, cues and sound in both views', View => {
+  const render = poseView => renderToStaticMarkup(createElement(View, {
+   ...props, initiallyOpen:true, cameraEnabled:true, cameraAvailable:true, poseExercise:'Shoulder Press', poseView,
+  }));
+  const html = render({status:'tracking', reps:2, phase:'down'});
+  for (const label of ['Squat','Push-up','Sit-up','Biceps curl','Shoulder press','Lateral raise','New set','Stop tracking','Rep sounds','Test sound']) {
+   expect(html).toContain(label);
+  }
+  expect(html).toContain('Return to the start');
+  expect(html).toContain('movement-trace');
+  expect(render({status:'waiting', reps:2})).toContain('Front view · both hands overhead');
+  expect(render({status:'error', reps:2})).toContain('Retry');
+  expect(render({status:'tracking', phase:'up', flash:true, reps:3})).toContain('Guide complete');
+ });
  it('shows the correct allowance for unlimited and standard accounts',()=>{
   const owner=renderToStaticMarkup(createElement(LiveCoachView,{...props,unlimited:true}));
   expect(owner).toContain('Unlimited Live time');expect(owner).not.toContain('left this month');

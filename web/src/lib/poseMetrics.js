@@ -33,84 +33,157 @@ export function fromVertical(a, b, frame = {}) {
   return (Math.atan2(Math.abs(dx), Math.abs(dy)) * 180) / Math.PI;
 }
 
-const vis = (lm, i) => {
-  const p=lm[i];
-  return p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x>=0 && p.x<=1 && p.y>=0 && p.y<=1 && (p.visibility ?? 0)>0.5 ? p : null;
-};
-// Pick whichever side (left/right) is more confidently visible.
-function sideAngle(lm, aI, bI, cI, aI2, bI2, cI2, frame) {
-  const l = angle(vis(lm, aI), vis(lm, bI), vis(lm, cI), frame);
-  const r = angle(vis(lm, aI2), vis(lm, bI2), vis(lm, cI2), frame);
-  if (l != null && r != null) return (l + r) / 2;
-  return l != null ? l : r;
+const sides = ['l', 'r'];
+const leg = ['Hip', 'Knee', 'Ankle'];
+const arm = ['Shoulder', 'Elbow', 'Wrist'];
+
+function visible(point) {
+  return point?.visibility > 0.5 && Number.isFinite(point.x) && Number.isFinite(point.y)
+    && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
 }
 
-// Per-exercise: how to read the "primary" angle that drives rep detection,
-// plus what a rep's bottom looks like. down/up thresholds gate the state machine.
+// Start and turn are camera thresholds for counting, not technique targets.
+// A return to the start position completes the rep.
 export const EXERCISE_DEFS = {
   Squat: {
-    label: 'Squat',
-    primary: (lm, frame) => sideAngle(lm, L.lHip, L.lKnee, L.lAnkle, L.rHip, L.rKnee, L.rAnkle, frame), // knee angle
-    torso: (lm, frame) => {
-      const sh = vis(lm, L.lShoulder) || vis(lm, L.rShoulder);
-      const hp = vis(lm, L.lHip) || vis(lm, L.rHip);
-      return fromVertical(sh, hp, frame);
-    },
-    down: 100, up: 155, // knee angle: bottom < 100°, standing > 155°
+    label: 'Squat', joints: leg, start: 155, turn: 100,
+    setup: 'Side view · hips to feet', ready: 'Start standing', returning: 'Return to standing',
   },
   'Push-Up': {
-    label: 'Push-Up',
-    primary: (lm, frame) => sideAngle(lm, L.lShoulder, L.lElbow, L.lWrist, L.rShoulder, L.rElbow, L.rWrist, frame), // elbow angle
-    torso: (lm, frame) => { // body line: shoulder-hip-knee straightness deviation from 180
-      const a = sideAngle(lm, L.lShoulder, L.lHip, L.lKnee, L.rShoulder, L.rHip, L.rKnee, frame);
-      return a == null ? null : Math.abs(180 - a);
-    },
-    down: 100, up: 155, // elbow angle: bottom < 100°, top > 155°
+    label: 'Push-up', joints: arm, start: 155, turn: 100,
+    setup: 'Side view · shoulders to hands', ready: 'Start with arms extended', returning: 'Return to the top',
+  },
+  'Sit-Up': {
+    label: 'Sit-up', joints: ['Shoulder', 'Hip'], start: 72, turn: 38,
+    setup: 'Side view · shoulders to hips', ready: 'Start lying back', returning: 'Return to the mat',
+    measure: ([shoulder, hip], frame) => fromVertical(shoulder, hip, frame),
+    valid: ([shoulder, hip]) => shoulder.y <= hip.y + 0.06,
+  },
+  'Biceps Curl': {
+    label: 'Biceps curl', joints: arm, start: 145, turn: 70,
+    setup: 'Side view · one arm in frame', ready: 'Start with arm lowered', returning: 'Lower to the start',
+    valid: ([shoulder, elbow]) => elbow.y > shoulder.y,
+  },
+  'Lateral Raise': {
+    label: 'Lateral raise', joints: ['Hip', 'Shoulder', 'Elbow'], both: true, start: 25, turn: 72,
+    setup: 'Front view · both elbows and hips', ready: 'Start with arms down', returning: 'Lower both arms',
+  },
+  'Shoulder Press': {
+    label: 'Shoulder press', joints: arm, both: true, start: 115, turn: 150,
+    setup: 'Front view · both hands overhead', ready: 'Start with elbows bent', returning: 'Return to the start',
+    valid: ([, elbow, wrist]) => wrist.y < elbow.y,
   },
 };
 
-// Streaming accumulator. Feed frames; it counts reps and records per-rep depth
-// (min primary angle) and torso reading at the bottom of each rep.
-export function createAnalyzer(exercise) {
-  const def = EXERCISE_DEFS[exercise] || EXERCISE_DEFS.Squat;
-  let state = 'unarmed';      // unarmed | up | down
-  let reps = 0;
-  let repMin = 999;           // min primary angle in the current descent
-  let repTorsoAtMin = null;
-  let repStart = 0;
+function readSide(def, landmarks, side, frame) {
+  const points = def.joints.map(joint => landmarks?.[L[side + joint]]);
+  if (!points.every(visible) || (def.valid && !def.valid(points))) return null;
+  if (points.length === 2 && points[0].x === points[1].x && points[0].y === points[1].y) return null;
+  const value = def.measure ? def.measure(points, frame) : angle(...points, frame);
+  if (!Number.isFinite(value)) return null;
+  return { side, points, value, confidence: Math.min(...points.map(p => p.visibility)) };
+}
+
+function readPose(def, landmarks, frame, lockedSide) {
+  const readings = (lockedSide ? [lockedSide] : sides)
+    .map(side => readSide(def, landmarks, side, frame)).filter(Boolean);
+  if (!readings.length || (def.both && readings.length < 2)) return null;
+  if (!def.both) {
+    // Stay on the same limb for the entire cycle, including on alternating curls.
+    const best = readings.reduce((a, b) => {
+      // When both arms are clear, favour the shoulder closest to the lens.
+      if (Math.abs(a.confidence - b.confidence) < 0.05 && Number.isFinite(a.points[0].z) && Number.isFinite(b.points[0].z)) {
+        return a.points[0].z <= b.points[0].z ? a : b;
+      }
+      return a.confidence >= b.confidence ? a : b;
+    });
+    return [best];
+  }
+  return readings;
+}
+
+function torsoAtTurn(exercise, landmarks, side, frame) {
+  if (exercise !== 'Squat' && exercise !== 'Push-Up') return null;
+  const [shoulder, hip, knee] = ['Shoulder', 'Hip', 'Knee'].map(joint => landmarks[L[side + joint]]);
+  if (!visible(shoulder) || !visible(hip)) return null;
+  if (exercise === 'Squat') return fromVertical(shoulder, hip, frame);
+  if (!visible(knee)) return null;
+  const alignment = angle(shoulder, hip, knee, frame);
+  return alignment == null ? null : Math.abs(180 - alignment);
+}
+
+export function createAnalyzer(exercise, { stableFrames = 1 } = {}) {
+  if (!Object.hasOwn(EXERCISE_DEFS, exercise)) throw new Error('Unsupported movement');
+  const def = EXERCISE_DEFS[exercise];
+  const rising = def.turn > def.start;
   const perRep = [];
   let frames = 0, tracked = 0;
+  let state = 'unarmed', side = null, streak = 0, repStart = 0;
+  let extreme = null, torso = null;
+
+  function invalidate() {
+    state = 'unarmed';
+    side = null;
+    streak = 0;
+    extreme = torso = null;
+  }
 
   return {
-    def,
-    push(lm, tSec, frame) {
-      frames += 1;
-      const p = def.primary(lm, frame);
-      if (p == null) return;
-      tracked += 1;
-      const torso = def.torso(lm, frame);
-      if (state === 'unarmed') { if (p > def.up) state = 'up'; return; }
-      if (state === 'up') {
-        if (p < def.down) { state = 'down'; repMin = p; repTorsoAtMin = torso; repStart = tSec; }
-      } else { // descending / at bottom
-        if (p < repMin) { repMin = p; repTorsoAtMin = torso; }
-        if (p > def.up) { // completed a rep
-          reps += 1;
-          perRep.push({ minAngle: Math.round(repMin), torso: repTorsoAtMin == null ? null : Math.round(repTorsoAtMin), dur: +(tSec - repStart).toFixed(2) });
-          state = 'up'; repMin = 999; repTorsoAtMin = null;
+    def: {
+      ...def,
+      primary: (landmarks, frame) => readPose(def, landmarks, frame)?.[0].value ?? null,
+    },
+    push(landmarks, seconds, frame) {
+      frames++;
+      const readings = readPose(def, landmarks, frame, side);
+      if (!readings) {
+        invalidate();
+        return null;
+      }
+      tracked++;
+      if (!def.both) side = readings[0].side;
+      const atStart = readings.every(r => rising ? r.value <= def.start : r.value >= def.start);
+      const atTurn = readings.every(r => rising ? r.value >= def.turn : r.value <= def.turn);
+      const reached = state === 'up' ? atTurn : atStart;
+      streak = reached ? streak + 1 : 0;
+
+      // 'up' and 'down' are the legacy start and turnaround states used by the bell.
+      const value = readings[0].value;
+      if (state === 'down' && (rising ? value > extreme : value < extreme)) {
+        extreme = value;
+        torso = torsoAtTurn(exercise, landmarks, side, frame);
+      }
+      if (streak >= stableFrames) {
+        streak = 0;
+        if (state === 'up') {
+          state = 'down';
+          repStart = seconds;
+          extreme = value;
+          torso = torsoAtTurn(exercise, landmarks, side, frame);
+        } else {
+          if (state === 'down') {
+            perRep.push({
+              [rising ? 'maxAngle' : 'minAngle']: Math.round(extreme),
+              torso: torso == null ? null : Math.round(torso),
+              dur: +(seconds - repStart).toFixed(2),
+            });
+          }
+          state = 'up';
         }
       }
+      return readings.map(reading => reading.points);
     },
-    live() { return { reps, state }; },
-    invalidate() { state='unarmed'; repMin=999; repTorsoAtMin=null; },
-    finish() {
-      return { reps, perRep, coverage: frames ? tracked / frames : 0 };
-    },
+    live: () => ({ reps: perRep.length, state }),
+    invalidate,
+    finish: () => ({ reps: perRep.length, perRep, coverage: frames ? tracked / frames : 0 }),
   };
 }
 
 // Turn measured reps into a 0–100 score + colour-coded coaching cues.
 export function scoreResult(exercise, res) {
+  if (exercise !== 'Squat' && exercise !== 'Push-Up') {
+    return { score: null, reps: res.reps, summary: 'Rep count only.', cues: [], metrics: res };
+  }
   const cues = [];
   let score = 100;
   if (!res.reps || res.perRep.length === 0) {
