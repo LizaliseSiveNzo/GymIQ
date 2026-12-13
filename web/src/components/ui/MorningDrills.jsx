@@ -1,3 +1,4 @@
+import exerciseImages from '../../lib/exerciseImages.json';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -5,23 +6,23 @@ import CanopyLight from '../../shell/CanopyLight.jsx';
 import './morningDrills.css';
 
 const DRILLS = [
-  { id: 'burpee', name: 'Burpee', cue: '8–12 reps', image: '/exercises/burpee.jpg' },
-  { id: 'plank', name: 'Forearm plank', cue: 'Hold 30–60s', image: '/exercises/plank.jpg' },
-  { id: 'sideplank', name: 'Side plank', cue: 'Hold 20–30s each side', image: '/exercises/side-plank.jpg' },
-  { id: 'plankupdown', name: 'Plank up-downs', cue: '10–15 reps', image: '/exercises/plank-updowns.jpg' },
-  { id: 'birddog', name: 'Bird dog', cue: '10 each side', image: '/exercises/bird-dog.jpg' },
-  { id: 'bicyclecrunch', name: 'Bicycle crunch', cue: '20–30 reps', image: '/exercises/bicycle-crunch.jpg' },
-  { id: 'crunch', name: 'Abdominal crunch', cue: '15–25 reps', image: '/exercises/crunch.jpg' },
-  { id: 'reversecrunch', name: 'Reverse crunch', cue: '10–15 reps', image: '/exercises/reverse-crunch.jpg' },
-  { id: 'russiantwist', name: 'Russian twist', cue: '20–30 reps', image: '/exercises/russian-twist.jpg' },
-  { id: 'reverselunge', name: 'Reverse lunge', cue: '10 each leg', image: '/exercises/reverse-lunge.jpg' },
+  { id: 'burpee', name: 'Burpee', cue: '8–12 reps', image: exerciseImages['596f9806-f757-4117-9411-d6b6462243c9'].thumbnail },
+  { id: 'plank', name: 'Forearm plank', cue: 'Hold 30–60s', image: exerciseImages['63e70471-f4f0-4472-9ec6-58a978fd4e6d'].thumbnail },
+  { id: 'sideplank', name: 'Side plank', cue: 'Hold 20–30s each side', image: exerciseImages['4483afda-0d6b-490c-a622-caeba3b50af2'].thumbnail },
+  { id: 'plankupdown', name: 'Plank up-downs', cue: '10–15 reps', image: exerciseImages['baf2faef-22d2-4f94-a042-5314359b85af'].thumbnail },
+  { id: 'birddog', name: 'Bird dog', cue: '10 each side', image: exerciseImages['1a8194d6-867e-40b8-a15d-0e993a598898'].thumbnail },
+  { id: 'bicyclecrunch', name: 'Bicycle crunch', cue: '20–30 reps', image: exerciseImages['7e67b87f-e616-4f94-9d81-50810c4100a8'].thumbnail },
+  { id: 'crunch', name: 'Abdominal crunch', cue: '15–25 reps', image: exerciseImages['6dd762af-c295-4fd5-bf33-b5dc8601e7ef'].thumbnail },
+  { id: 'reversecrunch', name: 'Reverse crunch', cue: '10–15 reps', image: exerciseImages['8f4eb1b3-9c31-4574-8018-2e70d1a478fa'].thumbnail },
+  { id: 'russiantwist', name: 'Russian twist', cue: '20–30 reps', image: exerciseImages['437866e7-5805-49a0-8f70-0490e72c72f3'].thumbnail },
+  { id: 'reverselunge', name: 'Reverse lunge', cue: '10 each leg', image: exerciseImages['289e789e-b93b-486c-abe4-88cf7f681024'].thumbnail },
   { id: 'calfraise', name: 'Standing calf raise', cue: '20–30 reps', image: '/exercises/calf-raise.jpg' },
-  { id: 'catcow', name: 'Cat-cow stretch', cue: '10 slow reps', image: '/exercises/cat-cow.jpg' },
+  { id: 'catcow', name: 'Cat-cow stretch', cue: '10 slow reps', image: exerciseImages['e42f95a9-fd2a-4441-a415-9cc4fc75851e'].thumbnail },
   { id: 'pushup', name: 'Push-up', cue: '10–20 reps', image: '/exercises/pushup.jpg' },
-  { id: 'squat', name: 'Bodyweight squat', cue: '15–25 reps', image: '/exercises/squat.jpg' },
+  { id: 'squat', name: 'Bodyweight squat', cue: '15–25 reps', image: exerciseImages['505e3bcb-f7f6-4f84-b83a-097507d13d85'].thumbnail },
   { id: 'wallsit', name: 'Wall sit', cue: 'Hold 30–60s', image: '/exercises/wallsit.jpg' },
   { id: 'wallpushup', name: 'Wall push-up', cue: '15–20 reps', image: '/exercises/wallpushup.jpg' },
-  { id: 'glutebridge', name: 'Glute bridge', cue: '15–20 reps', image: '/exercises/glutebridge.jpg' },
+  { id: 'glutebridge', name: 'Glute bridge', cue: '15–20 reps', image: exerciseImages['be9037c7-0c45-409e-abd1-0ae144d0d80b'].thumbnail },
   { id: 'mountainclimber', name: 'Mountain climber', cue: '30–45s', image: '/exercises/mountainclimber.jpg' },
   { id: 'deadbug', name: 'Dead bug', cue: '10 each side', image: '/exercises/deadbug.jpg' },
   { id: 'superman', name: 'Superman hold', cue: 'Hold 20–30s', image: '/exercises/superman.jpg' },
