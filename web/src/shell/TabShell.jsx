@@ -26,15 +26,15 @@ function TabIcon({ name }) {
     {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
   </svg>;
 }
-export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, coachDocked = false, headerAction, coachContext, children }) {
+export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, coachDocked = false, sessionHeader, headerAction, coachContext, children }) {
   const [timerOpen, setTimerOpen] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
   const [pageCoachContext,setPageCoachContext] = useState(null);
   return <TimerAccess.Provider value={{openTimer:()=>setTimerOpen(true),timerRunning}}><CoachPageContext.Provider value={setPageCoachContext}><div className={`mf-app${coachDocked ? ' has-workout-action' : ''}`}>
-    <header className="mf-header">
+    <header className={sessionHeader ? "mf-header session-canopy" : "mf-header"}>
       <CanopyLight/>
       <div className="mf-header-brand"><Link className="app-wordmark" to="/workout">GYM<span>IQ</span></Link><small className="app-version" title={`Build ${APP_BUILD}`}>v{APP_VERSION}</small></div>
-      {showKicker && <div className="mf-kicker">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
+      {sessionHeader || (showKicker && <div className="mf-kicker">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>)}
       <div className="canopy-tools">{headerAction || (active==='workout' ? <TrainingMenu/> : null)}<InstallPrompt/></div>
     </header>
     <main id="main-content" className="mf-content">{showTitle && <h1 className="mf-page-title">{title}</h1>}<LogSyncBanner/>{children}</main>
