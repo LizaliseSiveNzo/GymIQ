@@ -33,8 +33,8 @@ export default function FoodPicker({ foods, value, onChange, initialOpen = false
   const [expandedGroups, setExpandedGroups] = useState({});
   const selected = foods.find((f) => f.id === value);
   const searching = query.trim().length > 0;
-  const results = useMemo(() => (searching ? searchFoods(foods, query) : null), [foods, query, searching]);
-  const groups = useMemo(() => groupFoods(foods), [foods]);
+  const results = useMemo(() => open && searching ? searchFoods(foods, query) : [], [foods, open, query, searching]);
+  const groups = useMemo(() => open && !searching ? groupFoods(foods) : [], [foods, open, searching]);
 
   function pick(id) { onChange(id); setOpen(false); setQuery(''); }
 

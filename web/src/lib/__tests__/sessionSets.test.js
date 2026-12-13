@@ -1,7 +1,23 @@
 import {describe,it,expect,vi} from 'vitest';
+import {mergeSessionSets} from '../sessionSets.js';
 import {numberedSets,numberForWorkingRow,sessionSetRowCount,sessionSetTarget,canRemoveLastSetRow,parseSetDraft,upsertSessionSet,saveSetOnce,runSessionWrite,acceptSetTap} from '../sessionSets.js';
 const set=(n,id=`set-${n}`,extra={})=>({id,set_number:n,completed:true,set_type:'normal',weight:20,reps:6,...extra});
 describe('Essential session set entry',()=>{
+ it('merges offline sets by ID across exercises without changing the saved rows', () => {
+  const saved = {pe_a: [set(1)]};
+  const queued = [
+   {id:'set-1', payload:{exercise_name:'Old name'}},
+   {id:'set-2', payload:{programme_exercise_id:'a', set_number:2}},
+   {id:'set-2', payload:{programme_exercise_id:'a', set_number:2}},
+   {id:'set-3', payload:{exercise_name:'Squat', set_number:1}},
+  ];
+  expect(mergeSessionSets(saved, queued)).toEqual({
+   pe_a: [set(1), {...queued[1].payload, id:'set-2', _queued:true, completed:true, set_type:'normal'}],
+   nm_Squat: [{...queued[3].payload, id:'set-3', _queued:true, completed:true, set_type:'normal'}],
+  });
+  expect(saved.pe_a).toEqual([set(1)]);
+  expect(mergeSessionSets(saved, [])).toBe(saved);
+ });
  it('keeps out-of-order completed sets in their original row',()=>{const rows=numberedSets([set(3),set(1)]);expect(rows.get(1).id).toBe('set-1');expect(rows.has(2)).toBe(false);expect(rows.get(3).id).toBe('set-3');});
  it('undoing the first row does not move or lock later rows',()=>{const rows=numberedSets([set(2),set(3)]);expect(rows.has(1)).toBe(false);expect(rows.get(2).id).toBe('set-2');expect(numberForWorkingRow(1,[set(2),set(3)])).toBe(1);});
  it('does not mistake a warmup or incomplete row for a completed working set',()=>{const data=[set(1,'warmup',{set_type:'warmup'}),set(2),set(3,'incomplete',{completed:false})];const rows=numberedSets(data);expect(rows.size).toBe(1);expect(rows.get(1).id).toBe('set-2');expect(numberForWorkingRow(2,data)).toBe(3);});

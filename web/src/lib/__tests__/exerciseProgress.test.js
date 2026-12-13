@@ -2,6 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { buildExerciseProgress, previousFor, setDescription } from '../exerciseProgress.js';
 const set = (patch={}) => ({id:'set1',exercise_id:'bench',exercise_name:'Bench press',log_id:'old',completed_at:'2026-10-01T10:00:00Z',created_at:'2026-10-01T09:00:00Z',weight:50,reps:10,completed:true,set_type:'normal',set_number:1,...patch});
 describe('exercise records and repeat-session defaults',()=>{
+  it('groups interleaved logs per exercise and preserves the first set on a record tie', () => {
+    const rows = [
+      set({ id: 'later-set', set_number: 2 }),
+      set({ id: 'another-log', log_id: 'other' }),
+      set({ id: 'first-set' }),
+      set({ id: 'another-exercise', exercise_id: 'curl', exercise_name: 'Curl' }),
+    ];
+    const [bench, curl] = buildExerciseProgress(rows);
+    expect(bench.sessions.map(session => session.id)).toEqual(['old', 'other']);
+    expect(bench.last.sets.map(row => row.id)).toEqual(['first-set', 'later-set']);
+    expect(bench.lastBest.id).toBe('first-set');
+    expect(curl.last.sets).toEqual([rows[3]]);
+    expect(rows[0].id).toBe('later-set');
+  });
   it('keeps load and rep records as real paired performances',()=>{
     const [p]=buildExerciseProgress([set({weight:100,reps:3}),set({id:'s2',weight:40,reps:20})]);
     expect(p.bestWeight).toMatchObject({weight:100,reps:3});

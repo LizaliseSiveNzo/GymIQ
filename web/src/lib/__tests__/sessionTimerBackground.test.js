@@ -1,6 +1,12 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 const harness=vi.hoisted(()=>({effects:[]}));
-vi.mock('react',()=>({useRef:value=>({current:value}),useState:value=>[value,()=>{}],useCallback:fn=>fn,useEffect:fn=>harness.effects.push(fn)}));
+vi.mock('react',()=>({
+  useRef: value => ({current:value}),
+  useState: value => [typeof value === 'function' ? value() : value, () => {}],
+  useSyncExternalStore: (_, read) => read(),
+  useCallback: fn => fn,
+  useEffect: fn => harness.effects.push(fn),
+}));
 import useSessionTimer from '../../hooks/useSessionTimer.js';
 
 describe('workout background lifecycle',()=>{
@@ -17,6 +23,36 @@ describe('workout background lifecycle',()=>{
  });
  afterEach(()=>{cleanup.forEach(fn=>fn?.());vi.unstubAllGlobals();vi.useRealTimers();});
  const advanceSuspended=ms=>vi.setSystemTime(Date.now()+ms);
+ it('updates subscribers without serialising workout drafts on every tick', () => {
+  const writes = vi.spyOn(localStorage, 'setItem');
+  const listener = vi.fn();
+  const unsubscribe = timer.clock.subscribe(listener);
+  vi.advanceTimersByTime(60_000);
+  expect(listener).toHaveBeenCalledTimes(120);
+  expect(timer.clock.read().elapsedMs).toBe(60_000);
+  expect(writes).toHaveBeenCalledTimes(4);
+  expect(checkpoint).toHaveBeenCalledTimes(4);
+  unsubscribe();
+  vi.advanceTimersByTime(500);
+  expect(listener).toHaveBeenCalledTimes(120);
+ });
+ it('saves edits and rest changes immediately between checkpoints, and clears on finish', () => {
+  const saved = () => JSON.parse(store.get('workout-test'));
+  timer.changeRest(2);
+  expect(saved().restMs).toBe(2000);
+  vi.advanceTimersByTime(500);
+  timer.saveRecovery();
+  expect(saved()).toMatchObject({elapsedMs:500, restMs:1500, recovery:{activeIdx:2}});
+  timer.addRest(1);
+  expect(saved().restMs).toBe(2500);
+  vi.advanceTimersByTime(2500);
+  expect(restEnd).toHaveBeenCalledTimes(1);
+  expect(saved().restMs).toBe(0);
+  timer.complete();
+  vi.advanceTimersByTime(20_000);
+  expect(store.has('workout-test')).toBe(false);
+  expect(timer.isPaused()).toBe(true);
+ });
  it('keeps running on lock/app switch and catches up after suspended ticks',()=>{
   timer.changeRest(90);
   document.visibilityState='hidden';document.dispatchEvent(new Event('visibilitychange'));

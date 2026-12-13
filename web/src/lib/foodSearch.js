@@ -66,32 +66,53 @@ function searchTerms(text) {
 
 const processed = /\b(chips?|crisps?|fries|fried|cake|pie|biscuits?|cookies?|candy|candied|battered|breaded|juice|sauce)\b/;
 
-// Rank foods by how well they match the query.
+// The picker and voice commands pass immutable catalogues. Build the index
+// on first search, and let it go when a filtered catalogue is discarded.
+const searchIndexes = new WeakMap();
+
+function searchIndex(foods) {
+  if (!searchIndexes.has(foods)) {
+    searchIndexes.set(foods, foods.map(food => {
+      const name = searchTerms(food.name);
+      return {
+        food,
+        name,
+        baseName: name.split(/\s*[·,]/, 1)[0].trim(),
+        synonyms: (food.synonyms || []).map(searchTerms),
+        category: normalizeFood(foodCategory(food)),
+        processed: processed.test(name),
+      };
+    }));
+  }
+  return searchIndexes.get(foods);
+}
+
+function matchScore({ name, synonyms, category }, query, tokens) {
+  if (name === query) return 100;
+  if (synonyms.includes(query)) return 90;
+  if (name.startsWith(query)) return 80;
+  if (name.includes(query) || synonyms.some(s => s.includes(query))) return 60;
+  const matchesToken = token => name.includes(token) || category.includes(token)
+    || synonyms.some(s => s.includes(token));
+  return tokens.every(matchesToken) ? 40 : -1;
+}
+
 export function searchFoods(foods, query, limit = 40) {
   const q = searchTerms(query);
   if (!q) return [];
   const tokens = q.split(' ').filter(Boolean);
+  const wantsProcessed = processed.test(q);
   const scored = [];
-  for (const f of foods) {
-    const name = searchTerms(f.name);
-    const syn = (f.synonyms || []).map(searchTerms);
-    const cat = normalizeFood(foodCategory(f));
-    let score = -1;
-    if (name === q) score = 100;
-    else if (syn.includes(q)) score = 90;
-    else if (name.startsWith(q)) score = 80;
-    else if (name.includes(q) || syn.some((s) => s.startsWith(q) || s.includes(q))) score = 60;
-    else if (tokens.every((t) => name.includes(t) || syn.some((s) => s.includes(t)) || cat.includes(t))) score = 40;
-    if (score >= 0) {
-      // An exact basic food before the preparation separator should win over
-      // processed variants, without hiding those variants from search.
-      if (tokens.length === 1 && name.split(/\s*[·,]/)[0].trim() === q) score += 15;
-      if (!processed.test(q) && processed.test(name)) score -= 30;
-      // In South African usage plain "mince" commonly means beef. Keep all
-      // alternatives and their raw/cooked labels available for review.
-      if (q === 'mince' && /\bbeef\b/.test(name)) score += 8;
-      scored.push({ food: f, score });
-    }
+  for (const entry of searchIndex(foods)) {
+    let score = matchScore(entry, q, tokens);
+    if (score < 0) continue;
+
+    // Prefer the basic ingredient while keeping processed variants available.
+    if (tokens.length === 1 && entry.baseName === q) score += 15;
+    if (!wantsProcessed && entry.processed) score -= 30;
+    // In South African usage plain "mince" commonly means beef.
+    if (q === 'mince' && /\bbeef\b/.test(entry.name)) score += 8;
+    scored.push({ food: entry.food, score });
   }
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit).map((x) => x.food);

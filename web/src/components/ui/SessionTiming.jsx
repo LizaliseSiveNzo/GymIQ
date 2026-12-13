@@ -1,6 +1,13 @@
+import { useSyncExternalStore } from 'react';
 import { formatSessionTime } from '../../lib/sessionClock.js';
 
-export default function SessionTiming({ clock, soundOn, restComplete, onPause, onResume, onAddRest, onSkipRest, onSoundToggle, onTestBell }) {
+export function SessionDuration({ timer }) {
+  const clock = useSyncExternalStore(timer.subscribe, timer.read);
+  return formatSessionTime(clock.elapsedMs / 1000);
+}
+
+export default function SessionTiming({ timer, soundOn, restComplete, onPause, onResume, onAddRest, onSkipRest, onSoundToggle, onTestBell }) {
+  const clock = useSyncExternalStore(timer.subscribe, timer.read);
   return <section className="session-timing" aria-label="Session timers">
     <div className="session-timing__row">
       <div><span className="session-timing__label">Active time</span><strong aria-label="Active workout time">{formatSessionTime(clock.elapsedMs / 1000)}</strong></div>

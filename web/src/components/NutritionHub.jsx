@@ -1,8 +1,8 @@
-import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
 import {readView,saveView} from '../lib/deviceCache.js';
 import foods from '../../../supabase/functions/_shared/nutrition/foods.json';
-import { RECIPES, SLOTS, WEEKLY_PLANS, calorieGuide, mealTotals, localDay, periodSummary, eligibleRecipes, planMatchesDiet } from '../../../supabase/functions/_shared/nutrition/planner.js';
+import { SLOTS, calorieGuide, mealTotals, localDay, periodSummary, eligibleRecipes } from '../../../supabase/functions/_shared/nutrition/planner.js';
 import './nutrition.css';
 import {useLogSync} from '../context/LogSyncContext.jsx';
 import {dailyNutrients} from '../lib/dailyNutrients.js';
@@ -12,6 +12,7 @@ import AddFoodSheet from './ui/AddFoodSheet.jsx';
 import {isLiveCoachOpen} from '../lib/liveCoachPresence.js';
 import FoodImage from './ui/FoodImage.jsx';
 import NutritionOverview from './ui/NutritionOverview.jsx';
+import NutritionPlan from './ui/NutritionPlan.jsx';
 import MealEditor from './ui/MealEditor.jsx';
 import CorrectionForm,{parseCorrectedProductMacros} from './ui/CorrectionForm.jsx';
 import MealScanSheet from './ui/MealScanSheet.jsx';
@@ -301,15 +302,17 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
     await refresh();setNotice('Food entry removed. Totals updated.');
   });}
   const update=(key,value)=>setSettings(s=>({...s,[key]:value}));
-  let preview=null;
-  try{if(settings.gym_basis==='planned')preview=calorieGuide(settings);}catch{/* show validation on save */}
-  const preferences=goal?.settings||{diet:'regular',excludes:[]};
-  const presets=eligibleRecipes(foods,preferences.diet,preferences.excludes);
-  const planCompatible=!plan||planMatchesDiet(plan.plan,foods,preferences.diet,preferences.excludes);
+  const preview = useMemo(() => {
+    if (settings.gym_basis !== 'planned') return null;
+    try { return calorieGuide(settings); }
+    catch { return null; } // Show validation on save.
+  }, [settings]);
+  const { diet, excludes } = goal?.settings || {};
+  const presets = useMemo(() => eligibleRecipes(foods, diet, excludes), [diet, excludes]);
   const dayData=days.find(d=>d.day===day);
   const periodStart=period==='day'?day:period==='week'?startOfWeek(day):day.slice(0,7)+'-01';
-  const summary=periodSummary(days,periodStart,day);
-  const dayMacros=dailyNutrients(entries,foods);
+  const summary = useMemo(() => periodSummary(days, periodStart, day), [days, periodStart, day]);
+  const dayMacros = useMemo(() => dailyNutrients(entries, foods), [entries]);
   const guideKcal=Number(dayData?.target)||0;
   const macroTargets={protein:guideKcal?Math.round(guideKcal*0.25/4):0,carbs:guideKcal?Math.round(guideKcal*0.45/4):0,fat:guideKcal?Math.round(guideKcal*0.30/9):0};
   const guideKnown=summary.guideDays===summary.days&&summary.guideDays>0;
@@ -345,14 +348,13 @@ export default function NutritionHub({userId,section='home',onSectionChange=()=>
       <p className="subtle">Gym calories are rough estimates and include rest periods in recorded session time. Save again after your weight or routine changes. New goals take effect today, without rewriting earlier days.</p>
       <button className="btn btn-primary" disabled={busy||day!==today}>Save monthly goal</button>{day!==today&&<p className="subtle">Switch to today to change your goal.</p>}
     </form></section>}
-    {show('plan')&&<section className="mf-card nutrition-plan-section"><div className="section-heading"><h2>Meal plan</h2></div>
-      {goal&&day===today&&<><div className="launch-actions"><button className="btn btn-primary" disabled={busy} onClick={()=>generate(true)}>Build with AI</button><button className="btn btn-secondary" disabled={busy} onClick={()=>generate(false)}>Build basic plan</button></div></>}
-      {!plan&&goal?.settings?.default_plan&&day===today&&<button className="btn btn-secondary" disabled={busy} onClick={()=>applyPreset(goal.settings.default_plan)} style={{marginTop:12}}>Use your default plan</button>}
-      <details className="mf-card" style={{marginTop:12}}><summary>Weekly plans</summary><p className="subtle">A complete day of meals to apply as-is, or set as your repeating daily default so you don't have to think about your food plan.</p>{WEEKLY_PLANS.map(preset=>{const totalKcal=SLOTS.reduce((n,slot)=>{try{return n+mealTotals(preset.meals[slot].items,foods).kcal;}catch{return n;}},0);const isDefault=goal?.settings?.default_plan===preset.id;return <div className="mf-card" key={preset.id} style={{marginTop:8}}><div className="row between"><strong>{preset.name}</strong>{isDefault&&<span className="badge badge-neutral">Your default</span>}</div><p className="subtle" style={{margin:'4px 0'}}>{preset.description}</p><p className="subtle">≈ {format(totalKcal)} kcal/day</p><ul style={{fontSize:13,margin:'6px 0'}}>{SLOTS.map(slot=><li key={slot}><b>{slot}</b>: {preset.meals[slot].name} — {preset.meals[slot].items.map(i=>i.grams+'g').join(' + ')}</li>)}</ul><div className="launch-actions"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>applyPreset(preset.id)}>Use today</button><button className="btn btn-secondary" disabled={busy||day!==today} onClick={()=>setDefaultPlan(preset.id)}>{isDefault?'Keep as default':'Set as daily default'}</button></div></div>;})}</details>
-      {plan&&!planCompatible&&<p className="nutrition-notice">This saved plan does not match your meal preference. Rebuild today’s plan for the updated choices. Your logged food stays unchanged.</p>}
-      {plan&&planCompatible&&<>{goal?.result?.target!=null&&plan.target!==goal.result.target&&<p className="subtle">Your guide has changed; rebuild the plan.</p>}<div className="nutrition-plan-grid">{plan.plan.map((m,index)=><Fragment key={m.slot}><article className="nutrition-meal"><div className="nutrition-meal-heading"><span className="nutrition-eyebrow">{m.slot}</span><button className="btn btn-ghost nutrition-shuffle-one" aria-label={`Shuffle ${m.slot}`} disabled={busy||day!==today} onClick={()=>shuffle(m.slot)}>↻ Shuffle</button></div><h3>{m.name}</h3><strong>{format(m.kcal)} <small>kcal</small></strong><p className="subtle">{format(m.protein)} g protein · {format(m.carbs)} g carbs · {format(m.fat)} g fat</p><div className="nutrition-meal-thumbs">{m.items.map((i,n)=><FoodImage key={n} foodId={i.food_id}/>)}</div><details open><summary>Ingredients & portions</summary><ul>{m.items.map((i,n)=><li className="nutrition-food-row" key={n}><FoodImage foodId={i.food_id}/><span>{format(i.grams)} g {foods.find(f=>f.id===i.food_id)?.name}</span></li>)}</ul>{m.preparation&&<p>{m.preparation}</p>}</details><div className="nutrition-plan-actions"><button type="button" className="btn btn-primary" disabled={busy} onClick={()=>openPlanReview(m)}>Log meal</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>useQuick(m)}>Adjust</button></div></article>{index===1&&<div className="nutrition-shuffle-center"><button className="btn btn-primary" disabled={busy||day!==today} onClick={()=>shuffle('all')}>↻ Shuffle all meals</button></div>}</Fragment>)}</div></>}
-      {!plan&&!goal&&<p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
-    </section>}
+    {show('plan') && (
+      <NutritionPlan
+        goal={goal} plan={plan} isToday={day === today} busy={busy}
+        onGenerate={generate} onApply={applyPreset} onSetDefault={setDefaultPlan}
+        onShuffle={shuffle} onReview={openPlanReview} onAdjust={useQuick}
+      />
+    )}
     {nutrientEntry&&<DiaryNutrientsDialog data={diaryNutrients(nutrientEntry,foods)} onClose={()=>setNutrientEntry(null)}/>}
     {addFoodOpen&&<AddFoodSheet day={day} feedback={addFeedback} onClose={()=>{if(!busy)setAddFoodOpen(false);}} onSearch={()=>{setAddFoodOpen(false);openAddFood();}} onCamera={()=>selectFoodPhoto(photoInput)} onGallery={()=>selectFoodPhoto(galleryInput)} onVoice={()=>{setAddFoodOpen(false);if(isLiveCoachOpen()){setError('End your Live coach session before using voice commands.');return;}setQuickVoiceOpen(true);}} recentContent={<><QuickMeals recent={recent} favourites={favourites} saved={saved} day={day} busy={busy} onUse={meal=>{setAddFoodOpen(false);useQuick(meal);}} onLog={logQuick} onRemove={removeFavourite}/></>}/>}
     {quickVoiceOpen&&<Suspense fallback={<p role="status">Opening voice?</p>}><QuickCommand defaultDay={day} onClose={()=>setQuickVoiceOpen(false)}/></Suspense>}

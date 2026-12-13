@@ -27,6 +27,15 @@ describe('foodCategory', () => {
 });
 
 describe('searchFoods', () => {
+  it('keeps filtered catalogues independent and returns the original records in tie order', () => {
+    const raw = { id: '1', name: 'Peas · raw', synonyms: ['green peas'] };
+    const cooked = { id: '2', name: 'Peas · cooked', synonyms: ['green peas'] };
+    const all = [raw, cooked];
+    expect(searchFoods(all, 'green peas', 1)).toEqual([raw]);
+    expect(searchFoods([cooked], 'green peas')).toEqual([cooked]);
+    expect(searchFoods(all, 'peas')[1]).toBe(cooked);
+    expect(searchFoods([{ ...raw, name: 'Lentils', synonyms: [] }], 'peas')).toEqual([]);
+  });
   it('ranks exact matches first', () => {
     expect(searchFoods(foods, 'banana')[0].id).toBe('2');
   });
