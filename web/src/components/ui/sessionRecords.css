@@ -1,0 +1,11 @@
+.session-records {
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  --text-muted: #52695c;
+  --surface-2: #f3f7ef;
+  --border: #dfe9d9;
+}
+.session-records .records-note { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; }
+.session-records .related-record { border-bottom: 1px solid var(--border); padding: 4px 0; }
+.session-records .related-record[open] { padding-bottom: 14px; }
+.session-records .insight-done { position: sticky; bottom: 0; }

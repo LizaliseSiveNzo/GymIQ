@@ -12,6 +12,7 @@ import ExercisePicker from '../../components/ui/ExercisePicker.jsx';
 import ProgressionCoach from '../../components/ui/ProgressionCoach.jsx';
 import ExerciseIllustration from '../../components/ui/ExerciseIllustration.jsx';
 import {SessionExerciseInsight} from '../../components/ui/ExerciseInsight.jsx';
+import SessionRecords from '../../components/ui/SessionRecords.jsx';
 import {reportClientIssue} from '../../lib/clientIssues.js';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -601,7 +602,7 @@ export default function SessionPlayer() {
       {active&&<div className="session-refs">
         <ExerciseIllustration key={active.key} exerciseId={active.exerciseId} name={active.name} variant="button" icon={<SessionIcon name="image"/>}/>
         <SessionExerciseInsight item={active} icon={<SessionIcon name="search"/>}/>
-        <Link to="/workout/stats" aria-label="View exercise records"><SessionIcon name="chart"/>Records</Link>
+        <SessionRecords key={`records:${active.key}:${targetKey(active)}`} item={active} progress={progress} historyStatus={historyStatus} icon={<SessionIcon name="chart"/>} />
       </div>}
       <SessionReadinessDialog open={!readinessChecked} readiness={readiness} busy={readinessBusy} error={errText} onChoose={updateReadiness} onDismiss={()=>setReadinessChecked(true)} />
       {swapItem&&<section className="mf-card session-swap-panel" aria-label="Exercise replacement"><div className="row between"><h3>Replace {swapItem.name}</h3><button type="button" className="btn btn-ghost" disabled={swapBusy} onClick={()=>setSwapItem(null)}>Cancel replacement</button></div><p className="subtle">Choose any exercise to replace it with. This session only; your base programme and previous records stay intact. Use the equipment filter for the kit available today.</p>{swapBusy?<p role="status">Saving replacement…</p>:<ExercisePicker mode="pick" pickLabel="Use instead" availableEquipment={availableEquipment} addedIds={plan.map(p=>p.exerciseId)} onPick={replaceExercise}/>}</section>}
