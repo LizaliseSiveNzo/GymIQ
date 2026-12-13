@@ -1,0 +1,90 @@
+/* Shared shell only. The content, navigation order and route logic live in TabShell. */
+.mf-app {
+  --canopy-moss: #1e482c;
+  --canopy-sun: #e4fa9b;
+  --canopy-bottom: calc(12px + env(safe-area-inset-bottom));
+  --canopy-dock: 64px;
+  --canopy-action: calc(var(--canopy-bottom) + var(--canopy-dock) + 12px);
+  --canopy-shadow: 0 12px 40px #17361c26, 0 1px 5px #213b1d12;
+}
+.mf-app .mf-header {
+  position:relative; box-sizing:border-box; width:100%;
+  display:grid; grid-template-columns: auto 1fr; gap:20px 4px; align-items:center;
+  padding:calc(15px + env(safe-area-inset-top)) clamp(13px,5vw,24px) 18px;
+  border-radius:0 0 25px 25px; margin-bottom:12px;
+  color:white; background:#163622;
+  background-image:linear-gradient(90deg,#062312b8,#071d1129 78%),linear-gradient(0deg,#0c240fd6,transparent 70%),url('/canopy.webp');
+  background-size:cover; background-position:50% 8%;
+}
+.mf-app .mf-header-brand {position:relative; gap:6px; min-height:43px; align-items:center}
+.mf-app .mf-header .app-wordmark {
+  font-size:clamp(25px,7.6vw,31px); font-weight:850; letter-spacing:-.07em;
+  color:#fff; margin:0; line-height:1; text-shadow:0 2px 6px #0e20195e;
+}
+.mf-header .app-wordmark > span:first-child {color:var(--canopy-sun)}
+.mf-header .app-version {font-size:10px; color:#f6fff1; margin-top:8px}
+.mf-app .mf-header .mf-kicker {
+  grid-column:1/-1; position:relative; text-align:center; text-transform:uppercase;
+  color:#fff; text-shadow:0 1px 4px #0a190c; font-size:12px; font-weight:750;
+  margin:0; line-height:1.55; letter-spacing:.11em;
+}
+.canopy-tools {grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap}
+.mf-app .canopy-tools :is(.training-tools,.bank-tools)>summary,
+.mf-app .canopy-tools > button.btn {
+  background:#102e1eca; color:#fff; border:1px solid #ffffff66; border-radius:24px;
+  font-weight:700; font-size:13px; padding:0 13px; min-height:42px; gap:6px;
+  box-shadow:inset 0 1px 2px #ffffff18;
+}
+.mf-app .canopy-tools summary svg { color:inherit; width:18px }
+.mf-app .canopy-tools :is(.training-tools,.bank-tools)[open] {z-index:62}
+.mf-app .canopy-tools :is(.training-tools-panel,.bank-tools-panel) {
+  position:fixed; z-index:63; top:calc(72px + env(safe-area-inset-top));
+  right:max(14px,calc((100vw - 680px)/2)); width:min(298px,calc(100vw - 28px));
+  max-height:calc(100dvh - var(--canopy-action) - 85px - env(safe-area-inset-top));
+  background:#fcfdf7; color:var(--ink); padding:10px 12px;
+  box-shadow:var(--canopy-shadow); border:1px solid #dde7d8; border-radius:24px;
+  transform-origin:top right;
+}
+.mf-app .canopy-tools :is(.training-tools-panel,.bank-tools-panel) :is(a,button) {
+  padding:10px 12px; min-height:44px; font-weight:650; border-radius:14px;
+}
+.mf-app .canopy-tools :is(.training-tools-panel,.bank-tools-panel) :is(a,button):hover {background:#e8f0da}
+@media (max-width:365px) {
+  .mf-app .canopy-tools :is(.training-tools,.bank-tools)>summary {padding:0 10px}
+  .canopy-tools summary span {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+}
+.canopy-light {
+  position:absolute; pointer-events:none; inset:auto 0 14px; width:100%; height:70px;
+  fill:none; stroke:#f5ffc2; stroke-width:.6; stroke-opacity:.14;
+  mask-image:linear-gradient(90deg,black,transparent 46%,#0007 65%,black);
+}
+.canopy-light path:nth-child(5n+1) {stroke-dasharray:13 87; stroke:#fff8ba; stroke-opacity:.92; stroke-width:1}
+.canopy-light path:nth-child(6) {stroke-dashoffset:35}
+.canopy-light path:last-child {stroke-dashoffset:66}
+.mf-app :is(.workout-next-button,.workout-sticky-action>.btn,.timer-btn,.mf-tab,.canopy-tools summary) {position:relative}
+.mf-app .training-page .training-up-next .workout-next-button,
+.mf-app .workout-sticky-action>.btn-primary {
+  background:var(--canopy-moss); color:white; border:0; min-height:52px; border-radius:18px;
+  box-shadow:0 6px 16px #17391b26,inset 0 1px 3px #c5ef9080;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .canopy-light path:nth-child(5n+1) {animation:canopy-flow 9s linear infinite}
+  .canopy-light path:nth-child(6) {animation-delay:-3s}
+  .canopy-light path:last-child {animation-delay:-6s}
+  .canopy-tools details[open] nav {animation:canopy-unfold .23s ease-out}
+  /* Two fine highlights glide along the rim on release. No canvas or idle RAF loop. */
+  .mf-app :is(.workout-next-button,.workout-sticky-action>.btn,.timer-btn,.mf-tab,.canopy-tools summary,.coach-fab,.coach-launcher-menu>button,.floating-live-actions button)::after {
+    content:""; display:block; pointer-events:none; position:absolute; inset:-1px;
+    box-sizing:border-box; border-radius:inherit; padding:2px; opacity:0;
+    background:linear-gradient(112deg,transparent 32%,#c4f45a 43%,#fffed2 47%,#d6f886 51%,transparent 60%) 0% 50% / 350% 100%;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+    transition:background-position .78s ease-out,opacity .75s .06s;
+  }
+  .mf-app :is(.workout-next-button,.workout-sticky-action>.btn,.timer-btn,.mf-tab,.canopy-tools summary,.coach-fab,.coach-launcher-menu>button,.floating-live-actions button):active::after {
+    opacity:1; background-position:80% 50%; transition:none;
+  }
+  .mf-app:has(.floating-live,.live-screen,.timer-screen) .mf-header .canopy-light path {animation-play-state:paused}
+}
+@keyframes canopy-flow {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes canopy-unfold {from{opacity:0;scale:.94; translate:0 -4px}}

@@ -99,6 +99,14 @@ describe('floating Live coach during a workout',()=>{
   const cameraButton=html.match(/<button[^>]*aria-label="Turn camera off"[^>]*>/)?.[0];
   expect(cameraButton).toBeTruthy();expect(cameraButton).not.toContain('disabled');
  });
+ it('keeps call actions available while the workout panel is collapsed',()=>{
+  const html=renderToStaticMarkup(createElement(FloatingLiveCoachView,{...props,cameraEnabled:true,cameraAvailable:true}));
+  expect(html).toContain('aria-label="Live call controls"');
+  for(const name of ['Mute microphone','Turn camera off','End call','Switch to rear camera']) {
+   expect(html).toContain('aria-label="'+name+'"');
+  }
+  expect(html).not.toContain('id="floating-live-controls"');
+  expect(html).not.toContain('Private conversation');
+ });
 });
-
 

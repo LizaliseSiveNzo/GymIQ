@@ -32,37 +32,53 @@ function ProposalDetails({proposal}){
 
 // Non-modal companion for active sessions. Only the bubble, preview and open
 // controls receive pointer events; the workout remains usable underneath.
+// Keep the preview movable independently of the call controls and workout actions.
+function previewPosition(x, y, width, height) {
+  return {
+    left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
+    top: Math.max(8, Math.min(y, window.innerHeight - height - 157)),
+    right: 'auto',
+  };
+}
+
 export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise,initiallyOpen=false}){
- const [open,setOpen]=useState(initiallyOpen),[position,setPosition]=useState(null),[dismissed,setDismissed]=useState([]),[largeCamera,setLargeCamera]=useState(false);
- const bubble=useRef(null),drag=useRef(null),suppressClick=useRef(false),panel=useRef(null);
+ const [open,setOpen]=useState(initiallyOpen);
+ const [position,setPosition]=useState(null);
+ const [dismissed,setDismissed]=useState([]);
+ const [largeCamera,setLargeCamera]=useState(false);
+ const expanded=largeCamera && !!poseExercise && !open;
+ const bubble=useRef(null), drag=useRef(null);
  const visible=cards.filter(card=>!dismissed.includes(card.key));
  const stateLabel=status==='reconnecting'?'Reconnecting':status==='connecting'||status==='idle'?'Connecting':status==='ended'?'Call ended':activity==='speaking'?'Speaking':activity==='thinking'?'Thinking':activity==='hearing'?'Hearing you':'Listening';
- const isLeft=position ? position.x<(typeof window==='undefined'?0:window.innerWidth/2) : false;
- const isLower=position && typeof window!=='undefined' && position.y>(window.innerHeight-(cameraEnabled?156:100))/2;
- const positionStyle=position?{left:position.x,top:position.y,right:'auto','--floating-room-above':`${Math.max(80,position.y-12)}px`,'--floating-room-below':`${Math.max(80,window.innerHeight-position.y-(cameraEnabled?156:100))}px`}:undefined;
  useEffect(()=>{if(error)setOpen(true);},[error]);
- useEffect(()=>{if(!position)return;const clamp=()=>setPosition(p=>p?{x:Math.min(Math.max(8,p.x),Math.max(8,window.innerWidth-72)),y:Math.min(Math.max(8,p.y),Math.max(8,window.innerHeight-180))}:p);window.addEventListener('resize',clamp);return()=>window.removeEventListener('resize',clamp);},[!!position]);
+ useEffect(()=>{
+   function resetPreview(){drag.current=null;setPosition(null)}
+   window.addEventListener('resize',resetPreview);
+   return ()=>window.removeEventListener('resize',resetPreview);
+ },[]);
  function pointerDown(e){
-  if(e.button!==undefined&&e.button!==0)return;
-  suppressClick.current=false;
-  const rect=bubble.current.getBoundingClientRect();
-  drag.current={x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,moved:false};
-  e.currentTarget.setPointerCapture?.(e.pointerId);
+   if(expanded||e.button!==0||e.target.closest('button'))return;
+   const box=e.currentTarget.getBoundingClientRect();
+   drag.current={id:e.pointerId,x:e.clientX-box.left,y:e.clientY-box.top,width:box.width,height:box.height};
+   e.currentTarget.setPointerCapture?.(e.pointerId);
  }
  function pointerMove(e){
-  const d=drag.current;if(!d)return;
-  const dx=e.clientX-d.x,dy=e.clientY-d.y;
-  if(Math.abs(dx)+Math.abs(dy)>8)d.moved=true;
-  if(d.moved)setPosition({x:Math.min(Math.max(8,d.left+dx),Math.max(8,window.innerWidth-72)),y:Math.min(Math.max(8,d.top+dy),Math.max(8,window.innerHeight-180))});
+   const d=drag.current;
+   if(d&&d.id===e.pointerId)setPosition(previewPosition(e.clientX-d.x,e.clientY-d.y,d.width,d.height));
  }
- function pointerUp(){if(drag.current?.moved){suppressClick.current=true;haptic();}drag.current=null;}
- function toggle(){if(suppressClick.current){suppressClick.current=false;return;}haptic();setOpen(v=>!v);}
- return <section className={`floating-live${closing?' is-closing':''}${isLeft?' is-left':''}${isLower?' is-lower':''}${cameraEnabled?' has-camera':''}`} aria-label="Live coach during workout" style={positionStyle} onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();setOpen(false);bubble.current?.focus();}}}>
-  <button type="button" ref={bubble} className={`floating-live-bubble is-${activity}`} aria-label={`Live coach: ${stateLabel}${visible.length?`, ${visible.length} update${visible.length===1?'':'s'}`:''}`} aria-expanded={open} aria-controls="floating-live-controls" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{drag.current=null;}} onClick={toggle}>
-   <span className="floating-live-presence" ref={presenceRef} aria-hidden="true"><span>G<span>IQ</span></span></span>{visible.length>0&&<span className="floating-live-count" aria-hidden="true">{visible.length}</span>}
-  </button>
-  <span className="floating-live-state" role="status">{stateLabel}</span>
-  <div className={`floating-live-camera${trackingClass(poseExercise, poseView)}${largeCamera&&poseExercise&&!open?' is-large':''}${cameraFacing==='user'?' is-front':''}`} hidden={!cameraEnabled} aria-label="Camera preview">
+ function endDrag(){drag.current=null}
+ function changeCamera(){
+   setPosition(null);
+   setLargeCamera(false);
+   onCamera();
+ }
+ function collapse(){setOpen(false);bubble.current?.focus({preventScroll:true})}
+ return <section className={`floating-live${closing?' is-closing':''}`} aria-label="Live coach during workout"
+   onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();collapse();}}}>
+  <div className={`floating-live-camera${trackingClass(poseExercise, poseView)}${expanded?' is-large':''}${cameraFacing==='user'?' is-front':''}`} hidden={!cameraEnabled} aria-label="Camera preview"
+    style={expanded ? undefined : position}
+    onPointerDown={pointerDown} onPointerMove={pointerMove}
+    onPointerUp={endDrag} onPointerCancel={endDrag}>
    <video ref={videoRef} autoPlay playsInline muted aria-label="Your camera preview" />
    {poseExercise && <>
      <MovementOverlay exercise={poseExercise} view={poseView} />
@@ -80,15 +96,23 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
    {!cameraAvailable&&<span className="floating-camera-status">{cameraSwitching?'Switching camera…':'Starting camera…'}</span>}
    <button type="button" className="floating-camera-flip" aria-label={cameraFacing==='user'?'Switch to rear camera':'Switch to front camera'} disabled={status!=='live'||!cameraAvailable||cameraSwitching} onClick={onSwitchCamera}><Icon name="flip"/></button>
   </div>
-  {open&&<div ref={panel} id="floating-live-controls" className="floating-live-panel">
-   <div className="floating-live-heading"><div><strong>Coach Live</strong><small>{stateLabel}{status==='live'?(unlimited?' · Unlimited Live time':` · ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left`):''}</small></div><button type="button" className="floating-live-collapse" aria-label="Minimise coach controls" onClick={()=>setOpen(false)}><Icon name="close"/></button></div>
-   <p className="floating-live-drag-hint">Drag the coach to move it.</p>
-   {error&&<p className="floating-live-error" role="alert">{error.message}</p>}
-   <div className="floating-live-actions">
+  <div className="floating-live-actions" role="group" aria-label="Live call controls">
+   <button type="button" ref={bubble} className={`floating-live-bubble is-${activity}`}
+     aria-label={`Live coach: ${stateLabel}. ${open?'Hide':'Show'} controls${visible.length?', '+visible.length+' updates':''}`}
+     aria-expanded={open} aria-controls={open?'floating-live-controls':undefined}
+     onClick={()=>{haptic();setOpen(v=>!v)}}>
+     <span className="floating-live-presence" ref={presenceRef} aria-hidden="true"><span>G<span>IQ</span></span></span>
+     <span className="floating-live-state" role="status">{stateLabel}</span>
+     {visible.length>0&&<span className="floating-live-count" aria-hidden="true">{visible.length}</span>}
+   </button>
     <button type="button" aria-label={micAvailable===false?'Microphone unavailable':muted?'Unmute microphone':'Mute microphone'} aria-pressed={!muted&&micAvailable!==false} disabled={status!=='live'||micAvailable===false} onClick={onMute}><Icon name="mic" off={muted||micAvailable===false}/><span>{muted?'Unmute':'Mute'}</span></button>
-    <button type="button" aria-label={cameraEnabled?'Turn camera off':'Turn camera on'} aria-pressed={cameraEnabled&&cameraAvailable} disabled={cameraSwitching||(!cameraEnabled&&status!=='live')} onClick={onCamera}><Icon name="camera" off={!cameraEnabled}/><span>{cameraEnabled?'Camera off':'Camera on'}</span></button>
+    <button type="button" aria-label={cameraEnabled?'Turn camera off':'Turn camera on'} aria-pressed={cameraEnabled&&cameraAvailable} disabled={cameraSwitching||(!cameraEnabled&&status!=='live')} onClick={changeCamera}><Icon name="camera" off={!cameraEnabled}/><span>{cameraEnabled?'Camera off':'Camera on'}</span></button>
     <button type="button" className="floating-live-end" aria-label="End call" onClick={onClose}><Icon name="end"/><span>End</span></button>
-   </div>
+  </div>
+  {open&&<div id="floating-live-controls" className="floating-live-panel">
+   <div className="floating-live-heading"><div><strong>Coach Live</strong><small>{stateLabel}{status==='live'?(unlimited?' · Unlimited Live time':` · ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left`):''}</small></div><button type="button" className="floating-live-collapse" aria-label="Minimise coach controls" onClick={collapse}><Icon name="close"/></button></div>
+   {cameraEnabled&&<p className="floating-live-drag-hint">Drag the camera preview to move it.</p>}
+   {error&&<p className="floating-live-error" role="alert">{error.message}</p>}
    <MovementTracking cameraEnabled={cameraEnabled} cameraAvailable={cameraAvailable} exercise={poseExercise} view={poseView} onChange={value=>{onPoseExercise?.(value);setLargeCamera(!!value);if(value)setOpen(false);}} sound={poseSound} onSound={onPoseSound} onTestSound={onPoseTestSound}/>
    {visible.map(card=><article className="floating-live-card" key={card.key}><div><strong>{card.title}</strong><button type="button" aria-label="Dismiss card" onClick={()=>setDismissed(v=>[...v,card.key])}><Icon name="close"/></button></div><p>{card.summary}</p>{card.kind==='proposal'&&<ProposalDetails proposal={card.proposal}/>}{card.kind==='proposal'&&card.proposal.kind==='workout'&&card.proposal.status==='draft'&&<><p>This replaces your entire training programme. Your workout history stays saved.</p><details className="live-workout-review"><summary>Review every workout</summary>{(card.proposal.payload?.generated?.days||[]).map((day,i)=><div key={`${day.label}-${i}`}><strong>{day.label} · {day.name}</strong><ul>{(day.exercises||[]).map((exercise,j)=><li key={`${exercise.exerciseId}-${j}`}>{exercise.name} · {exercise.sets} × {exercise.repMin}–{exercise.repMax}</li>)}</ul></div>)}</details></>}{card.kind==='proposal'&&card.proposal.status==='draft'&&<div className="floating-card-actions"><button type="button" onClick={()=>onApply(card.proposal,false)}>{card.proposal.kind==='workout'?'Replace programme':card.proposal.kind==='log_food'?'Confirm & log':'Confirm change'}</button><button type="button" onClick={()=>onApply(card.proposal,true)}>Discard</button></div>}</article>)}
    {!!caption&&<p className="floating-live-caption">{caption}</p>}

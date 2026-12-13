@@ -1,7 +1,7 @@
 .timer-screen {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: 260;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -9,14 +9,15 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: #f6f9f3;
   color: var(--ink);
 }
 .timer-glow {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 75% 42% at 50% 44%, rgba(113,153,119,.12), transparent 75%);
+  background: linear-gradient(180deg,#f6f9f3 5%,#f6f9f3a6 44%,#f6f9f3 91%), url('/canopy.webp') center / cover;
+  opacity: .24;
 }
 .timer-header {
   position: relative;
@@ -71,41 +72,52 @@
 }
 .timer-segmented button.on { background: var(--green-600); color: var(--on-accent); box-shadow: var(--shadow-sm); }
 .timer-dial-wrap { position: relative; z-index: 1; display: grid; flex: 1 0 auto; place-items: center; width: 100%; padding: 20px 0 12px; }
-.timer-dial-face { position: relative; width: min(78vw, 350px, 42dvh); min-width: 220px; aspect-ratio: 1; }
-.timer-dial { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
-.dial-tick { stroke: #c4d2cc; stroke-width: 1.5; stroke-linecap: round; }
-.dial-tick.major { stroke: var(--green-600); stroke-width: 2.4; }
-.dial-inner { fill: #fff; stroke: var(--border); stroke-width: 2; }
-.dial-arc { fill: none; stroke: var(--green-600); stroke-width: 3; stroke-linecap: round; }
-.dial-knob { fill: var(--green-600); stroke: var(--bg); stroke-width: 1.5; }
+.timer-dial-face {
+  position:relative; width:min(79vw,360px,43dvh); min-width:220px;
+  container-type:inline-size; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#1e482c 58%,#102d20 76%);
+  box-shadow:inset 0 0 0 2px #ffffff50,0 0 0 5px #fff,0 0 0 6px #bdd2ab,
+             0 15px 34px #162b182a,0 0 45px #bedf7e80;
+}
+.timer-dial {display:block; width:100%; height:100%; overflow:visible; touch-action:none; cursor:grab}
+.timer-dial:active {cursor:grabbing}
+.dial-tick {stroke:#99ad89; stroke-width:1; stroke-linecap:round}
+.dial-tick.major {stroke:#f3ffd0; stroke-width:1.9}
+.dial-orbit {stroke:#daeeaf80; stroke-width:.8; fill:none; stroke-dasharray:1.4 3.155}
+.dial-inner {fill:#133522; stroke:#57775a; stroke-width:2}
+.dial-arc {fill:none; stroke:#ddfc85; stroke-width:3; stroke-linecap:round; filter:drop-shadow(0 0 3px #dbff7488)}
+.dial-knob {fill:#ffffec; stroke:#d4fc5e; stroke-width:1.7}
+.dial-halo {fill:#d4fc5e38; stroke:#e7ffa8; stroke-width:.5}
+.timer-dial-wrap.is-running .dial-halo {animation:timer-heartbeat 2.4s ease-in-out infinite}
+@keyframes timer-heartbeat {50% {opacity:.35}}
 .timer-display {
   position: absolute;
-  inset: 23%;
+  inset: 21%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: clamp(5px,3cqw,10px);
   text-align: center;
   pointer-events: none;
 }
-.timer-display-label { color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: .13em; line-height: 1.3; white-space: nowrap; }
+.timer-display-label { color: #e4fa9b; font-size: clamp(9px,3.8cqw,12px); font-weight: 800; letter-spacing: .13em; line-height: 1.3; white-space: nowrap; }
 .timer-readout, .timer-manual {
   box-sizing: border-box;
   max-width: 100%;
-  color: var(--ink);
+  color: #fffff7;
   font-family: var(--font-display, sans-serif);
-  font-size: clamp(36px, 11vw, 54px);
+  font-size: 17cqw;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.035em;
   line-height: 1.08;
   white-space: nowrap;
 }
-.timer-readout-stopwatch { font-size: clamp(27px, 7.6vw, 38px); letter-spacing: -.045em; }
+.timer-readout-stopwatch { font-size: 11cqw; letter-spacing: -.045em; }
 .timer-readout-button { padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; }
-.timer-manual { width: 5.3ch; padding: 3px; border: 1px solid var(--green-600); border-radius: 8px; background: transparent; text-align: center; pointer-events: auto; }
-.timer-display-status { color: var(--text-muted); font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.timer-manual { width: 5.3ch; padding: 3px; border: 1px solid #d5f688; border-radius: 8px; background: transparent; text-align: center; pointer-events: auto; }
+.timer-display-status { color: #d3e2cf; font-size: clamp(10px,4cqw,13px); line-height: 1.3; white-space: nowrap; }
 .timer-hint { position: relative; z-index: 1; max-width: 340px; min-height: 38px; margin: 0 0 8px; color: var(--text-muted); font-size: 13px; line-height: 1.45; text-align: center; }
 .timer-timesup { position: relative; z-index: 1; margin: 0 0 8px; color: var(--green-700); font-size: 15px; font-weight: 800; }
 .timer-laps { position: relative; z-index: 1; display: grid; gap: 4px; width: min(100%, 360px); max-height: 120px; overflow-y: auto; overscroll-behavior: contain; margin: 0 0 12px; }
@@ -122,18 +134,23 @@
 .timer-btn.primary { background: var(--green-600); color: var(--on-accent); }
 .timer-screen button:focus-visible, .timer-manual:focus-visible { outline: 3px solid var(--green-600); outline-offset: 3px; }
 .timer-dial-wrap.is-up .dial-inner { animation: timer-complete 1.2s ease-in-out 2; }
-@keyframes timer-complete { 50% { fill: #e8f2e7; } }
+@keyframes timer-complete { 50% { fill: #31592a; } }
 @media (max-height: 640px) {
   .timer-segmented { margin-top: 14px; }
   .timer-dial-wrap { padding: 12px 0 8px; }
   .timer-dial-face { width: min(70vw, 290px, 39dvh); min-width: 190px; }
   .timer-display { gap: 5px; }
-  .timer-display-label { font-size: 9px; }
-  .timer-readout, .timer-manual { font-size: clamp(32px, 9vw, 46px); }
-  .timer-readout-stopwatch { font-size: clamp(25px, 7vw, 34px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .timer-screen *, .timer-screen *::before, .timer-screen *::after { animation: none !important; transition: none !important; }
 }
 
-.timer-btn { border-radius:999px; }
+.timer-btn {border-radius:999px}
+.timer-btn.primary,.timer-segmented button.on {background:#1e482c; color:white; box-shadow:0 6px 16px #17391b26,inset 0 1px 3px #c5ef9080}
+.timer-btn.secondary,.timer-close {background:#ffffff; box-shadow:0 3px 12px #16352010}
+.timer-screen .timer-display :focus-visible {outline-color:#dafa85}
+.timer-segmented {background:#e5edde}
+@supports not (width:1cqw) {
+  .timer-readout,.timer-manual {font-size:32px}
+  .timer-readout-stopwatch {font-size:21px}
+}

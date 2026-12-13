@@ -1,5 +1,19 @@
-.mf-app .mf-tabbar.has-insight{grid-template-columns:1fr 1fr 50px 1fr 1fr}.mf-app .mf-tabbar.has-insight .mf-tab:nth-child(3){grid-column:4}.mf-app .mf-tabbar.has-insight .mf-tab:nth-child(4){grid-column:5}.mf-app .mf-tabbar.has-insight .mf-tab{font-size:10px;min-width:0}.mf-app .mf-tabbar.has-insight .mf-tab .ic svg{width:20px;height:20px}@media(max-width:350px){.mf-app .mf-tabbar.has-insight{grid-template-columns:1fr 1fr 44px 1fr 1fr}.mf-app .mf-tabbar.has-insight .mf-tab{font-size:9px}}
-
-/* Full-circle coach fills the centre opening without covering workout actions. */
-.mf-app .coach-fab,.mf-app.has-workout-action .coach-fab{bottom:calc(44px + env(safe-area-inset-bottom));width:50px;height:50px;padding:0;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#193c31;box-shadow:0 0 20px rgba(165,215,57,.32);font-size:13px}.mf-app .coach-fab::before{display:none}.mf-app .coach-fab:focus-visible{border-radius:50%}
-
+.mf-app .mf-tabbar.has-insight {
+  --coach-slot:clamp(54px,17vw,66px);
+  grid-template-columns:1fr 1.06fr var(--coach-slot) 1fr 1fr;
+  box-sizing:border-box; bottom:var(--canopy-bottom); left:3.5vw; right:3.5vw;
+  border-radius:40px; height:var(--canopy-dock); padding:5px; background:#fffffc;
+  box-shadow:0 6px 22px #172e1426,0 0 0 1px #192e1510,0 0 18px #dafa8830;
+}
+.mf-tabbar.has-insight .mf-tab:nth-child(3){grid-column:4}
+.mf-tabbar.has-insight .mf-tab:nth-child(4){grid-column:5}
+.mf-tabbar.has-insight .mf-tab {
+  color:#56695c; font-size:11px; font-weight:650; min-width:0;
+  height:100%; gap:4px; border-radius:30px; letter-spacing:-.02em;
+}
+.mf-tabbar.has-insight .mf-tab.active {color:#193e20; background:#e7f2db; font-weight:800}
+.mf-tabbar.has-insight .mf-tab .ic svg {width:21px;height:21px}
+.mf-app .mf-tabbar .mf-tab.active::after {width:auto; height:auto}
+@media (max-width:345px) {
+  .mf-tabbar.has-insight .mf-tab {font-size:10px}
+}

@@ -218,7 +218,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
     const major = i % 5 === 0;
     const a = polar(110, 110, major ? 92 : 99, i * 6);
     const b = polar(110, 110, 105, i * 6);
-    return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, major, key: i };
+    return <line key={i} className={major ? 'dial-tick major' : 'dial-tick'} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
   }), []);
 
   const fastest = laps.length > 1 ? Math.min(...laps.map((l) => l.lapMs)) : null;
@@ -237,11 +237,13 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
 
       <div className={`timer-dial-wrap ${tRunning || swRunning ? 'is-running' : ''} ${timesUp ? 'is-up' : ''}`}>
         <div className="timer-dial-face"><svg className="timer-dial" viewBox="0 0 220 220" ref={dialRef} aria-hidden="true"
-          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-          {ticks.map((t) => <line key={t.key} className={`dial-tick ${t.major ? 'major' : ''}`} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />)}
+          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onLostPointerCapture={onPointerUp}>
+          {ticks}
+          <circle className="dial-orbit" cx="110" cy="110" r="87" />
           <circle className="dial-inner" cx="110" cy="110" r="78" />
           <path className="dial-arc" d={arcPath(110, 110, 78, handAngle)} />
-          {handAngle > 0 && <circle className="dial-knob" cx={handEnd.x} cy={handEnd.y} r="4" />}
+          <circle className="dial-halo" cx={handEnd.x} cy={handEnd.y} r="8" />
+          <circle className="dial-knob" cx={handEnd.x} cy={handEnd.y} r="4" />
         </svg>
         <div className="timer-display"><span className="timer-display-label">{mode === 'timer' ? 'TIME REMAINING' : 'ELAPSED TIME'}</span>
           {manual ? (
