@@ -4,6 +4,8 @@ import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import {mealTotals} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import {FOOD_INSIGHTS} from '../../lib/foodInsight.js';
 import {supabase} from '../../lib/supabaseClient.js';
+import FoodImage from './FoodImage.jsx';
+import foodImages from '../../lib/foodImages.json';
 import './foodInsight.css';
 import './insightResults.css';
 const foodById=Object.fromEntries(foods.map(f=>[f.id,f]));
@@ -11,16 +13,34 @@ export function foodInsightMatches(query){
  const q=query.trim().toLowerCase();
  return FOOD_INSIGHTS.flatMap(dish=>dish.versions.map(recipe=>({dish,recipe}))).filter(({dish,recipe})=>!q||[dish.name,...dish.aliases,recipe.name,...recipe.items.map(i=>foodById[i.food_id]?.name||'')].join(' ').toLowerCase().includes(q));
 }
-export function FoodInsightList({query,onSelect,onQueryChange}){
- const found=foodInsightMatches(query);
- return <><div className="food-quick-search"><span>TRY</span>{['Chicken','Lasagna','Mince'].map(term=><button type="button" key={term} onClick={()=>onQueryChange(term)}>{term}</button>)}</div><div className="insight-list-heading"><h2>{query.trim()?'Meal ideas':'Explore meals'}</h2><span>{found.length} {found.length===1?'idea':'ideas'}</span></div>{found.length?<div className="insight-results">{found.map(({dish,recipe})=>{const t=mealTotals(recipe.items,foods);return <button type="button" className="insight-result food-insight-result" key={recipe.id} onClick={()=>onSelect({dish,recipe})}><span className="food-insight-icon" aria-hidden="true">⌁</span><span><strong>{recipe.name}</strong><small>{recipe.items.slice(0,3).map(i=>foodById[i.food_id]?.name?.split(' · ')[0]).filter(Boolean).join(' · ')}</small><small>{Math.round(t.kcal)} kcal · {Math.round(t.protein)} g protein</small></span><b>›</b></button>})}</div>:<p>No meal ideas found. Try chicken, mince, rice or potato.</p>}</>;
+export function mealCard({recipe}) {
+ const totals=mealTotals(recipe.items,foods);
+ return {
+   kind:'meal', id:recipe.id, title:recipe.name, recipe,
+   label:recipe.slot[0].toUpperCase()+recipe.slot.slice(1),
+   cover:'/discover/nutrition.webp', foodId:recipe.items.find(i=>foodImages[i.food_id])?.food_id,
+   meta:Math.round(totals.kcal)+' kcal · '+Math.round(totals.protein)+' g protein'
+ };
 }
-export function FoodInsightGuide({dish:selection,onClose}){
- const {recipe}=selection;const t=mealTotals(recipe.items,foods),allergens=[...new Set(recipe.items.flatMap(i=>foodById[i.food_id]?.allergens||[]))];
+export function FoodInsightGuide({item,saveButton}){
+ const {recipe}=item;
+ const allergens=[...new Set(recipe.items.flatMap(i=>foodById[i.food_id]?.allergens||[]))];
  const [result,setResult]=useState(null),[status,setStatus]=useState('loading'),[attempt,setAttempt]=useState(0);
  useEffect(()=>{let mounted=true;setStatus('loading');setResult(null);(async()=>{try{const {data,error}=await supabase.functions.invoke('food-insight-search',{body:{recipe_id:recipe.id}});if(error||!Array.isArray(data?.videos)||!Array.isArray(data?.sources))throw Error();if(mounted){setResult(data);setStatus('ready')}}catch{if(mounted)setStatus('error')}})();return()=>{mounted=false}},[recipe.id,attempt]);
  const videos=(result?.videos||[]).filter(v=>/^[A-Za-z0-9_-]{11}$/.test(v.id)&&typeof v.title==='string');
  const sources=(result?.sources||[]).filter(s=>{try{const u=new URL(s.url);return u.protocol==='https:'&&typeof s.title==='string'}catch{return false}});
- return <><button type="button" className="insight-back" onClick={onClose}>← Search results</button><article className="food-idea"><span className="insight-eyebrow">MEAL IDEA</span><h2>{recipe.name}</h2><p className="food-idea-tags">{recipe.items.slice(0,3).map(i=>foodById[i.food_id]?.name?.split(' · ')[0]).filter(Boolean).join(' · ')}</p><div className="food-idea-stats"><div><span>ESTIMATED</span><strong>{Math.round(t.kcal)}<small> kcal</small></strong></div><div><span>PROTEIN</span><strong>{Math.round(t.protein)}<small> g</small></strong></div><div><span>PORTION</span><strong>1<small> meal</small></strong></div></div><div className="food-idea-heading"><h3>Ingredients</h3><span>EXAMPLE PORTIONS</span></div><ul className="food-idea-ingredients">{recipe.items.map(i=><li key={i.food_id}><span>{foodById[i.food_id]?.name||'Unknown ingredient'}</span><strong>{i.grams} g</strong></li>)}</ul><details className="food-preparation"><summary>How to prepare <span aria-hidden="true">＋</span></summary><p>{recipe.preparation}</p>{allergens.length>0&&<p>Listed allergens: {allergens.join(', ')}. Check labels and preparation for other allergens and cross-contact.</p>}</details><Link className="food-insight-use" to={`/bank?section=builder&insight=${encodeURIComponent(recipe.id)}`}>Use in meal builder</Link><p className="food-idea-note">Estimates use the ingredients and portions above. Adjust them in the meal builder to match what you eat.</p>
- <section className="food-external"><span className="insight-eyebrow">MORE IDEAS</span><h3>Watch the recipe</h3>{status==='loading'&&<p role="status">Finding recipes and videos…</p>}{status==='error'&&<p role="status">Recipe search is temporarily unavailable. <button type="button" onClick={()=>setAttempt(n=>n+1)}>Try again</button></p>}{status==='ready'&&videos.length===0&&<p>No videos found for this meal yet.</p>}{videos.length>0&&<div className="insight-video-rail" tabIndex="0" aria-label="Recipe video examples">{videos.map(v=><a key={v.id} className="insight-video-card" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"><span className="insight-video-image"><img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/><span aria-hidden="true">▶</span></span><strong>{v.title}</strong><small>YouTube</small></a>)}</div>}{sources.length>0&&<><h3>Explore recipes</h3><div className="food-sources">{sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer"><strong>{s.title}</strong><small>{s.site}</small></a>)}</div></>}{result?.partial&&<p>Some results are temporarily unavailable.</p>}<p className="food-idea-note">External recipes and videos may use different ingredients and portions. Their nutrition can differ from this meal idea. Results are not reviewed by GymIQ.</p></section></article></>;
+ return <article className="food-idea">
+ <strong>{item.meta}</strong>
+ <div className="gi-ingredients">{recipe.items.map(i=><span key={i.food_id}>
+   {foodImages[i.food_id] && <FoodImage foodId={i.food_id}/>}{i.grams} g {foodById[i.food_id]?.name||'Unknown ingredient'}
+ </span>)}</div>
+ <h3>Preparation</h3>
+ <p>{recipe.preparation}</p>
+ {allergens.length>0&&<p>Listed allergens: {allergens.join(', ')}. Check labels and preparation for other allergens and cross-contact.</p>}
+ <div className="gi-actions">
+   <Link to={`/bank?section=builder&insight=${encodeURIComponent(recipe.id)}`}>＋ Send to meal builder</Link>
+   {saveButton}
+ </div>
+ <p className="food-idea-note">Estimates use the ingredients and portions above. Adjust them in the meal builder to match what you eat.</p>
+ <section className="food-external"><span className="insight-eyebrow">MORE IDEAS</span><h3>Watch the recipe</h3>{status==='loading'&&<p role="status">Finding recipes and videos…</p>}{status==='error'&&<p role="status">Recipe search is temporarily unavailable. <button type="button" onClick={()=>setAttempt(n=>n+1)}>Try again</button></p>}{status==='ready'&&videos.length===0&&<p>No videos found for this meal yet.</p>}{videos.length>0&&<div className="insight-video-rail" tabIndex="0" aria-label="Recipe video examples">{videos.map(v=><a key={v.id} className="insight-video-card" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"><span className="insight-video-image"><img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/><span aria-hidden="true">▶</span></span><strong>{v.title}</strong><small>YouTube</small></a>)}</div>}{sources.length>0&&<><h3>Explore recipes</h3><div className="food-sources">{sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer"><strong>{s.title}</strong><small>{s.site}</small></a>)}</div></>}{result?.partial&&<p>Some results are temporarily unavailable.</p>}<p className="food-idea-note">External recipes and videos may use different ingredients and portions. Their nutrition can differ from this meal idea. Results are not reviewed by GymIQ.</p></section></article>;
 }

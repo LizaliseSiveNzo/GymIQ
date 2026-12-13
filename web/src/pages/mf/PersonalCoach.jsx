@@ -47,7 +47,11 @@ export default function PersonalCoach(){
  const location=useLocation();
  const [access,setAccess]=useState(null);
  const [accessAttempt,setAccessAttempt]=useState(0);
- const [turns,setTurns]=useState([]),[proposals,setProposals]=useState([]),[message,setMessage]=useState('');
+ const [turns,setTurns]=useState([]),[proposals,setProposals]=useState([]);
+ const [message,setMessage]=useState(()=>{
+  const name=location.state?.insightExercise;
+  return typeof name==='string' ? `Can you help me with my form for ${name.slice(0,120)}?` : '';
+ });
  const [listening,setListening]=useState(false),[readingId,setReadingId]=useState(null);
  const [aiSharing,setAiSharing]=useState(getAiConsent);
  const [voices,setVoices]=useState([]),[voiceUri,setVoiceUri]=useState('');
