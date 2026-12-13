@@ -1,52 +1,69 @@
-.coach-fab {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px);
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--green-600, #27785d);
-  color: var(--on-accent, #fff);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
-  line-height: 1;
-  text-decoration: none;
-  border: 0;
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-  z-index: 40;
-  transform: translateX(-50%);
-  transition: transform .12s ease;
+.coach-fab,.coach-launcher-options {
+  position:fixed; z-index:51; display:grid; place-items:center;
+  padding:0; border:0; border-radius:50%; cursor:pointer;
 }
-.coach-fab:active { transform: translateX(-50%) scale(.92); }
-.coach-fab:focus-visible { outline: 2px solid var(--green-600); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .coach-fab { transition: none; } }
-.coach-launcher-menu { position:fixed; z-index:41; left:50%; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 86px); transform:translateX(-50%); width:min(270px,calc(100vw - 32px)); padding:8px; border:1px solid var(--border); border-radius:15px; background:var(--surface); box-shadow:var(--shadow-lg); }
-.coach-launcher-menu button,.coach-launcher-menu a { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; box-sizing:border-box; padding:11px 12px; border:0; border-radius:9px; background:transparent; color:var(--ink); font:inherit; font-size:.85rem; font-weight:700; text-decoration:none; text-align:left; cursor:pointer; }
-.coach-launcher-menu button:hover,.coach-launcher-menu a:hover { background:var(--surface-2); }
-.coach-launcher-menu span { color:var(--green-600); }
-.coach-launcher-loading { position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:var(--bg); color:var(--ink); }
-
-/* Leave the primary workout action unobstructed while the coach peeks above it. */
-.workout-sticky-action { position:fixed; z-index:40; left:50%; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); transform:translateX(-50%); box-sizing:border-box; width:min(100%,720px); padding:0 16px; }
-.has-workout-action .coach-fab { z-index:39; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 54px); animation:coach-dock-in .3s ease-out; }
-.has-workout-action .coach-launcher-menu { bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 120px); }
-@keyframes coach-dock-in { from { opacity:0; transform:translate(-50%,8px) scale(.96); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .has-workout-action .coach-fab { animation:none; } }
-
-
-.coach-launcher-hint { display:block; padding:7px 12px; color:var(--text-muted,#52685b); font-size:.72rem; }
-.coach-launcher-options { position:fixed; z-index:41; left:calc(50% + 35px); bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); width:32px; height:32px; border:1px solid var(--border,#d6e1d9); border-radius:50%; background:var(--surface,#fff); color:var(--ink,#193c31); font-size:18px; line-height:1; cursor:pointer; box-shadow:var(--shadow-md); }
-
-/* The coach sits flush above the centre of the floating dock. */
-.coach-fab, .has-workout-action .coach-fab { position:fixed; z-index:51; bottom:calc(70px + env(safe-area-inset-bottom)); width:64px; height:44px; padding:0 0 7px; border:0; border-radius:0; background:transparent; color:#fff; font-family:var(--font-display); font-size:14px; font-weight:850; letter-spacing:-.06em; box-shadow:none; align-items:flex-end; isolation:isolate; animation:none; }
-.coach-fab::before { content:""; position:absolute; z-index:-1; left:0; right:0; bottom:0; height:34px; border-radius:64px 64px 0 0; background:var(--green-600); box-shadow:0 -4px 10px rgba(25,60,49,.10); }
-.coach-fab > span > span { color:var(--field-lime); }
-.coach-fab:focus-visible { outline:3px solid var(--info); outline-offset:2px; border-radius:36px 36px 0 0; }
-.coach-fab:active { transform:translateX(-50%) scale(.97); }
-.coach-launcher-menu, .has-workout-action .coach-launcher-menu { bottom:calc(120px + env(safe-area-inset-bottom)); }
-.coach-launcher-options { left:calc(50% + 36px); bottom:calc(78px + env(safe-area-inset-bottom)); }
-.workout-sticky-action { bottom:calc(124px + env(safe-area-inset-bottom)); }
-@media (prefers-reduced-motion:reduce) { .coach-fab:active { transform:translateX(-50%); } }
+.coach-fab {
+  left:50%; bottom:calc(var(--canopy-bottom) + var(--canopy-dock) / 2);
+  transform:translate(-50%,50%); touch-action:manipulation; user-select:none;
+  -webkit-touch-callout:none; width:clamp(52px,16.5vw,64px); aspect-ratio:1;
+  background:#173f28; color:#fff; font-family:var(--font-display);
+  font-size:clamp(19px,6vw,23px); font-weight:850; letter-spacing:-.07em;
+  box-shadow:0 4px 14px #2c65123b,0 0 15px #dfff7396,inset 0 0 10px #d9ff7955;
+}
+.coach-fab>span>span {color:var(--canopy-sun)}
+.mf-app .coach-fab::before {
+  content:""; position:absolute; inset:1px; border-radius:inherit;
+  border:1.5px solid #e6ff8480; border-top-color:#fff8bc; border-left-color:#d4fc5e;
+  box-shadow:0 0 5px #cbed5077;
+}
+.coach-launcher-menu {
+  z-index:65; position:fixed; bottom:calc(var(--canopy-action) + 6px);
+  left:50%; transform:translateX(-50%); transform-origin:50% 108%;
+  width:min(366px,calc(100vw - 32px)); padding:10px; box-sizing:border-box;
+  max-height:calc(100dvh - var(--canopy-action) - 24px - env(safe-area-inset-top));
+  overflow-y:auto; overscroll-behavior:contain;
+}
+.mf-app .coach-launcher .coach-launcher-menu {
+  border-radius:28px; background:#fafcf3; border:1px solid #e1eadc;
+  box-shadow:0 16px 46px #09231445,0 1px 18px #dafa8536;
+}
+.coach-launcher .coach-launcher-menu :is(button,a) {
+  display:flex; position:relative; align-items:center; gap:12px;
+  min-height:62px; width:100%; padding:10px 12px; box-sizing:border-box;
+  background:transparent; color:var(--ink); font:inherit; font-size:15px; font-weight:750;
+  border:none; text-decoration:none; text-align:left; cursor:pointer;
+}
+.coach-launcher-menu :is(button,a):hover {background:#e8f0da}
+.coach-glyph {flex:none; width:40px; height:40px; padding:10px; box-sizing:border-box; border-radius:14px; background:#e6efda; color:#415f2a}
+.coach-glyph.next {margin-left:auto; background:none; padding:0; width:18px; height:18px}
+.mf-app .coach-launcher .coach-launcher-menu .coach-live-choice {
+  background:var(--canopy-moss); color:white; border-radius:20px; min-height:68px; overflow:hidden;
+}
+.coach-live-choice .canopy-light {bottom:0; opacity:.72}
+.coach-live-choice .coach-glyph {border-radius:50%; background:#dfef9240; color:var(--canopy-sun)}
+.coach-signal {margin-left:auto; display:flex; gap:3px; align-items:center; padding-right:4px}
+.coach-signal i {height:10px; width:3px; border-radius:3px; background:var(--canopy-sun)}
+.coach-signal i:nth-child(even) {height:18px; animation-delay:-.4s}
+.coach-signal i:nth-child(3){height:27px; animation-delay:-.8s}
+.coach-launcher-hint {display:block; text-align:center; font-size:11px; color:#526448; padding:7px 0}
+.coach-launcher-loading {position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:var(--bg); color:var(--ink)}
+.workout-sticky-action {
+  position:fixed; z-index:40; left:50%; transform:translateX(-50%);
+  bottom:var(--canopy-action); box-sizing:border-box; width:min(100%,720px); padding:0 16px;
+}
+.mf-app:has(.coach-launcher-options) .workout-sticky-action {padding-right:70px}
+.coach-launcher-options {
+  bottom:calc(var(--canopy-action) + 4px); right:max(16px,calc(50vw - 344px));
+  height:44px; width:44px; font-size:22px; background:white;
+  box-shadow:0 2px 9px #132f1e20; color:var(--ink);
+}
+.coach-launcher :focus-visible {outline:3px solid var(--info);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference) {
+  .coach-fab {transition:transform .28s cubic-bezier(.16,1.65,.4,1)}
+  .coach-fab:active {transform:translate(-50%,50%) scale(.94)}
+  .coach-fab::before {animation:coach-orbit 7s linear infinite}
+  .coach-launcher-menu {animation:canopy-unfold .3s cubic-bezier(.2,.87,.23,1.08)}
+  .coach-signal i {animation:coach-wave 1.15s ease-in-out infinite alternate}
+}
+@keyframes coach-wave {from {transform:scaleY(.35)}}
+@keyframes coach-orbit {to {transform:rotate(360deg)}}
