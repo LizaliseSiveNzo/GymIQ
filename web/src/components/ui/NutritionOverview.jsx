@@ -1,36 +1,66 @@
+import {weekOf} from '../../lib/mealSchedule.js';
+import CanopyLight from '../../shell/CanopyLight.jsx';
 import './foodOverview.css';
+import './foodCanopy.css';
 
 const format = value => Math.round(Number(value) || 0).toLocaleString();
-const addDays = (day, offset) => {
-  const date = new Date(`${day}T12:00:00`);
-  date.setDate(date.getDate() + offset);
-  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-};
+const shortDay = date => new Date(date+'T12:00:00').toLocaleDateString('en-ZA',{weekday:'short'});
+const stamp = date => new Date(date+'T12:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
 
-export default function NutritionOverview({day, today, datePicker, weekStartDay, currentWeekStart, weekEnd, dateLabel, shiftWeek, busy, period, setPeriod, summary, guideKnown, dayMacros, macroTargets}) {
-  const periodName = period === 'day' ? 'Daily' : period === 'week' ? 'Week' : 'Month';
-  const macros = [['Protein', dayMacros.protein, macroTargets.protein], ['Carbs', dayMacros.carbs, macroTargets.carbs], ['Fat', dayMacros.fat, macroTargets.fat]];
-  const weekDays=Array.from({length:7},(_,i)=>addDays(weekStartDay,i));
-  const pct=guideKnown&&summary.guide>0?Math.round(summary.logged/summary.guide*100):null;
-  return <section className="nutrition-overview" aria-labelledby="nutrition-overview-title">
-    <nav className="nutrition-week-nav" aria-label="Food week">
-      <button type="button" className="nutrition-week-arrow" aria-label="Previous week" disabled={busy} onClick={()=>shiftWeek(-7)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg></button>
-      <div><strong>{weekStartDay===currentWeekStart?'This week':'Selected week'}</strong><span>{dateLabel(weekStartDay)} – {dateLabel(weekEnd)}</span></div>
-      <button type="button" className="nutrition-week-arrow" aria-label="Next week" disabled={busy||weekStartDay>=currentWeekStart} onClick={()=>shiftWeek(7)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button>
-    </nav>
-    <div className="nutrition-balance">
-      <div className="nutrition-balance-header"><h1 id="nutrition-overview-title">Calorie Overview</h1></div>
-      <div className="nutrition-week-calendar">
-        <div className="nutrition-week-days" aria-hidden="true">{weekDays.map((date,i)=><div className={`nutrition-week-day${date===day?' is-selected':''}`} key={date}><span>{['M','T','W','T','F','S','S'][i]}</span><strong>{Number(date.slice(-2))}</strong><small>{date===day?'•':' '}</small></div>)}</div>
-        {datePicker}
+export default function NutritionOverview({day,today,days,busy,period,setPeriod,summary,guideKnown,dayMacros,macroTargets,onDate,onPlan,onAdd}){
+  const progress=guideKnown&&summary.guide>0?Math.min(1,summary.logged/summary.guide):0;
+  const left=summary.guide-summary.logged;
+  const logged=format(summary.logged);
+  return <section className="fuel-bank" aria-label="Calorie overview">
+    <div className="fuel-heading">
+      <h1>Calorie view</h1>
+      <select aria-label="Food summary period" value={period} onChange={event=>setPeriod(event.target.value)}>
+        <option value="day">Day</option><option value="week">Week to date</option><option value="month">Month to date</option>
+      </select>
+    </div>
+    <div className="fuel-week">
+      {weekOf(day).map(date=>{
+        const complete=days.some(record=>record.day===date&&record.complete);
+        const future=date>today;
+        return <button type="button" key={date} aria-pressed={day===date} disabled={busy}
+          aria-label={shortDay(date)+' '+stamp(date)+(future?', plan meals':complete?', complete':'')}
+          onClick={()=>future?onPlan(date):onDate(date)}>
+          {shortDay(date)}<b>{Number(date.slice(-2))}</b>{complete&&<i aria-hidden="true">✓</i>}
+        </button>
+      })}
+    </div>
+    <div className="fuel-calendar-actions">
+      <button disabled={busy} onClick={()=>onPlan(day)} type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/>
+        </svg>Meal plan · {stamp(day)}
+      </button>
+      {day!==today&&<button type="button" disabled={busy} onClick={()=>onDate(today)}>Today</button>}
+    </div>
+    <div className="fuel-summary">
+      <div className="fuel-dial">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          {Array.from({length:60},(_,i)=><path key={i} d={i%5?'M60 1v2':'M60 1v4'} stroke={i%5?'#ccd9c5':'#708b69'} transform={'rotate('+i*6+' 60 60)'}/>)}
+          <circle cx="60" cy="60" r="49" stroke="#e4edda" strokeWidth="8"/>
+          <circle cx="60" cy="60" r="49" pathLength="100" stroke="var(--canopy-moss)" strokeWidth="8" strokeLinecap="round" strokeDasharray="100" strokeDashoffset={100-progress*100} transform="rotate(-90 60 60)"/>
+          {progress>0&&<circle cx="60" cy="11" r="4.3" fill="var(--canopy-sun)" stroke="#305d30" strokeWidth="2" transform={'rotate('+360*progress+' 60 60)'}/>}
+        </svg>
+        <span>Logged</span><strong style={{fontSize:'min('+Math.min(7.4,39/logged.length)+'cqw, 32px)'}}>{logged}</strong><span>kcal</span>
       </div>
-      <div className="nutrition-periods" role="group" aria-label="Food summary period">{['day','week','month'].map(p=><button type="button" className={period===p?'is-active':''} aria-pressed={period===p} key={p} onClick={()=>setPeriod(p)}>{p==='day'?'Day':p==='week'?'Week to date':'Month to date'}</button>)}</div>
-      <div className="nutrition-numbers"><div><span>Food logged</span><strong>{format(summary.logged)}<small> kcal</small></strong></div><div><span>{periodName} guide{!guideKnown&&summary.guideDays>0?` · ${summary.guideDays} known days`:''}</span><strong>{summary.guideDays?format(summary.guide):'—'}<small>{summary.guideDays?' kcal':''}</small></strong></div></div>
-      {pct!==null&&<><div className="nutrition-meter nutrition-calorie-meter" role="meter" aria-label={`${periodName} calories logged against guide`} aria-valuemin={0} aria-valuemax={summary.guide} aria-valuenow={Math.min(summary.logged,summary.guide)}><span style={{width:`${Math.min(100,pct)}%`}}/></div><div className="nutrition-guide-difference"><span>{format(Math.abs(summary.guide-summary.logged))} kcal {summary.logged>summary.guide?'above':'between food and'} guide</span><span>{pct}%</span></div></>}
-      <div className="nutrition-macros"><div className="nutrition-macros-heading"><h2>Daily nutrients</h2></div>
-        <div className="nutrition-macro-grid">{macros.map(([label,value,target])=><div className="nutrition-macro" key={label}><div className="nutrition-macro-label"><strong>{label}</strong><span>{format(value)}{target>0?` / ${format(target)}`:''} g</span></div>{target>0&&<div className="nutrition-meter" role="meter" aria-label={`${label} against suggested daily target`} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(value,target)}><span style={{width:`${Math.min(100,value/target*100)}%`}}/></div>}</div>)}</div>
+      <div className="fuel-macros">
+        {period!=='day'&&<small>Daily · {stamp(day)}</small>}
+        {['protein','carbs','fat'].map(key=>{
+          const grams=dayMacros[key],target=macroTargets[key];
+          return <div key={key}><span>{key}<b>{format(grams)} g</b></span>
+            {target>0&&<meter min="0" max={target} value={Math.min(grams,target)} aria-label={key+' · '+format(grams)+' of '+target+' g'}/>}
+          </div>
+        })}
       </div>
     </div>
+    <div className="fuel-balance"><span>Guide · {summary.guideDays?format(summary.guide)+' kcal':'—'}</span>
+      {guideKnown?<b>{format(Math.abs(left))} kcal {left<0?'above guide':'remaining'}</b>:<b>{summary.guideDays?summary.guideDays+' days with a guide':'No guide set'}</b>}
+    </div>
+    <button type="button" className="btn btn-primary fuel-add" disabled={busy} onClick={onAdd}><CanopyLight/><span aria-hidden="true">＋</span> Add food</button>
   </section>;
 }
 

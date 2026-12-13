@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
     }
     const membership=await scoped.rpc('has_active_membership');
     if(membership.error||membership.data!==true)return json({error:'This feature is only for paid users.'},403);
-    if(!['plan','shuffle','preset','default'].includes(body.action))return json({error:'Invalid action'},400);
+    if(!['draft','plan','shuffle','preset','default'].includes(body.action))return json({error:'Invalid action'},400);
     const goal=await scoped.from('nutrition_goals').select('settings,result').eq('user_id',user.id).single();
     if(goal.error||!goal.data)return json({error:'Save your monthly goal first.'},400);
     const {settings,result}=goal.data;
@@ -101,6 +101,8 @@ Deno.serve(async(req:Request)=>{
     }else if(body.consent===true)reason='not_configured';
     let plan;
     try{plan=buildPlan(Number(result.target),foods,settings.diet,settings.excludes,selection);}catch(e){return json({error:(e as Error).message},400);}
+    // Calendar users review the draft and choose its recurrence separately.
+    if(body.action==='draft')return json({plan,source,reason,target:result.target});
     const saved=await db.from('nutrition_meal_plans').upsert({user_id:user.id,day:today,source,plan,target:result.target,created_at:new Date().toISOString()},{onConflict:'user_id,day'});
     if(saved.error)throw Error('Plan save failed');
     return json({plan,source,reason,target:result.target});

@@ -3,7 +3,7 @@
  * GymIQ — proprietary and confidential. See LICENSE.
  */
 
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import NutritionHub from '../../components/NutritionHub.jsx';
@@ -20,7 +20,8 @@ export default function BankTab() {
   const access=useMembership(profile?.id);
   const [search,setSearch]=useSearchParams();
   const section=resolveBankSection(search);
-  useEffect(()=>{window.scrollTo({top:0});rememberBankSection(section);},[section]);
+  const [dateSlot,setDateSlot]=useState(null);
+  useEffect(()=>{window.scrollTo({top:0});rememberBankSection(section==='plan'?'home':section);},[section]);
   const navigateSection=next=>{if(next!==section)setSearch({section:next});};
   const insightRecipeId=search.get('insight');
   const clearInsight=()=>{const next=new URLSearchParams(search);next.delete('insight');setSearch(next,{replace:true});};
@@ -28,9 +29,9 @@ export default function BankTab() {
     return <TabShell active="bank" title="Calorie Bank"><div className="mf-card">Loading…</div></TabShell>;
   }
   return (
-    <TabShell active="bank" title="Calorie Bank" headerAction={<BankMenu section={section}/>}>
+    <TabShell active="bank" title="Calorie Bank" dateSlot={section==='home'?setDateSlot:null} headerAction={<BankMenu section={section}/>}>
       {section!=='home'&&<button className="btn btn-ghost bank-section-back" onClick={()=>navigateSection('home')}>← Calorie overview</button>}
-      {PREMIUM_BANK_SECTIONS.includes(section)&&!access.premium?(access.checking?<p role="status">Checking premium access…</p>:<PremiumPaywall feature="meal planning and food insights"/>):<NutritionHub userId={profile.id} section={section} onSectionChange={navigateSection} insightRecipeId={insightRecipeId} onInsightConsumed={clearInsight}/>}
+      {PREMIUM_BANK_SECTIONS.includes(section)&&!access.premium?(access.checking?<p role="status">Checking premium access…</p>:<PremiumPaywall feature="meal planning and food insights"/>):<NutritionHub dateSlot={dateSlot} key={profile.id} userId={profile.id} section={section} onSectionChange={navigateSection} insightRecipeId={insightRecipeId} onInsightConsumed={clearInsight}/>}
     </TabShell>
   );
 }

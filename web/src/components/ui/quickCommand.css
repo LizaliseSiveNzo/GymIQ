@@ -12,6 +12,20 @@
 .quick-command-mic.is-listening { box-shadow:0 0 0 8px #60856d24,0 4px 18px #193c3133; animation:quick-command-pulse 2s ease-in-out infinite; }
 @keyframes quick-command-pulse { 50% { box-shadow:0 0 0 13px #60856d1a,0 4px 18px #193c3133; } }
 @media (prefers-reduced-motion:reduce) { .quick-command-mic.is-listening { animation:none; } }
+.quick-command[open]{border-radius:28px;background:#fcfdf8;color:#183522;box-shadow:0 12px 48px #102e1f40}
+.quick-command::backdrop{backdrop-filter:blur(7px)}
+.quick-command .quick-command-actions{position:relative;isolation:isolate;margin:16px 0}
+.quick-command .quick-command-mic{color:white;background:#193f27;font:900 23px/1 Arial,sans-serif;letter-spacing:-1.6px;box-shadow:0 0 0 4px #dceeb9,0 0 30px #a5de4799,inset 0 2px 6px #cdf68055}
+.quick-command-mic span span{color:#e4fa9b}
+.command-signal{pointer-events:none;position:absolute;inset:0 0 auto;z-index:-1;height:66px;display:flex;align-items:center;justify-content:space-between;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.command-signal i{background:#80a458;width:3px;border-radius:4px;transform:scaleY(.5);opacity:.56}
+.quick-command .quick-command-primary{background:#1e482c;border-radius:16px;box-shadow:inset 0 1px 3px #c5ef9080,0 6px 16px #163c201f}
+.quick-command .quick-command-option.selected{background:#edf5df;border-color:#94b574}
+.quick-command textarea,.quick-command input[type="number"],.quick-command select{font-size:16px;border-radius:14px}
+@media(prefers-reduced-motion:no-preference){
+ .command-signal:has(+.is-listening) i{animation:command-wave .68s ease-in-out infinite alternate}
+ @keyframes command-wave{to{transform:scaleY(1.42);opacity:1}}
+}
 .quick-command-privacy { display:block; margin-bottom:6px; color:var(--text-muted,#52685b); text-align:center; }
 .quick-command-primary { width:100%; min-height:48px; margin-top:12px; border:0; border-radius:12px; background:var(--green-600,#193c31); color:white; font:inherit; font-weight:700; cursor:pointer; }
 .quick-command button:disabled { opacity:.5; cursor:not-allowed; }

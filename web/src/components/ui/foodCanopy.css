@@ -1,0 +1,83 @@
+/* Calorie Bank shares its canopy, light and dock with Training. */
+.mf-app:has(.nutrition-hub--home) .mf-kicker{margin:0}
+.fuel-date{display:inline-flex;align-items:center;position:relative;cursor:pointer;min-height:40px;margin:-10px auto}
+.fuel-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fuel-date:focus-within{outline:2px solid var(--canopy-sun);outline-offset:3px}
+.fuel-bank,.meal-calendar{container-type:inline-size;color:#173725;min-width:0}
+.fuel-bank{background:#fffffd;border-radius:26px;padding:15px clamp(13px,4vw,22px) 17px;isolation:isolate;position:relative;box-shadow:0 6px 19px #122c0e0a,inset 0 0 0 1px #e1eadc}
+.fuel-bank:before{content:"";position:absolute;inset:0;border-radius:inherit;background:url(/canopy.webp) center top /cover;opacity:.085;mask-image:linear-gradient(210deg,black,transparent 42%);z-index:-1}
+.fuel-heading,.calendar-title,.meal-summary,.fuel-balance,.fuel-calendar-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mf-app .fuel-heading h1,.mf-app .calendar-title h1{font-size:clamp(19px,6.6cqw,24px);letter-spacing:-.05em;color:inherit;margin:0;font-weight:800}
+.mf-app .fuel-heading select{appearance:auto;field-sizing:content;min-height:39px;max-width:48%;width:auto;background:#edf4e5;color:#305534;font:inherit;font-size:12px;font-weight:750;border:none;border-radius:22px;padding:0 10px}
+.fuel-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:9px -5px 0}
+.mf-app .fuel-week button,.fuel-calendar-actions button{background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;border:none;font:inherit;color:#50654d;font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.mf-app .fuel-week button{position:relative;flex-direction:column;min-height:61px;border-radius:17px}
+.fuel-week b{display:grid;place-items:center;aspect-ratio:1;width:min(11cqw,32px);border-radius:50%;background:#f2f5ee;font-size:15px;color:#29442f}
+.fuel-week button i{border-radius:50%;position:absolute;bottom:2px;left:54%;width:15px;height:15px;background:#31613e;color:white;font:700 11px/15px system-ui;box-shadow:0 0 0 1px white}
+.mf-app .fuel-week button[aria-pressed=true]{color:#28452a;background:#e8f4d0;box-shadow:inset 0 0 0 1px #c6de92,0 4px 12px #a5cd3d23}
+.fuel-week [aria-pressed=true] b{background:#d6ee91}
+.fuel-calendar-actions button{min-height:42px;color:var(--canopy-moss);font-size:13px;font-weight:750}
+.fuel-calendar-actions button:first-child:after{content:'›';font-size:17px}
+.fuel-summary{display:flex;align-items:center;gap:6cqw;padding:14px 0;border-block:1px solid #e8eee4}
+.fuel-dial{position:relative;aspect-ratio:1;width:min(43%,158px);border-radius:50%;display:grid;place-content:center;text-align:center;gap:2px;background:#f8fbf2;color:#193e26;box-shadow:0 0 15px #8abe2b20}
+.fuel-dial svg{width:100%;height:100%;position:absolute;inset:0;fill:none}
+.fuel-dial svg circle:nth-of-type(2){filter:drop-shadow(0 1px 3px #a2dc50aa)}
+.fuel-dial strong{letter-spacing:-.055em;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.fuel-dial span,.fuel-macros small{font-size:11px;color:#587455;font-weight:750}
+.fuel-macros{flex:1;display:grid;gap:clamp(8px,3cqw,13px)}
+.fuel-macros span{display:flex;justify-content:space-between;color:#50634f;font-size:13px;font-weight:650;text-transform:capitalize}
+.fuel-macros b{color:#19321f;font-weight:800;font-variant-numeric:tabular-nums;text-transform:none}
+.fuel-macros meter{display:block;width:100%;height:7px;appearance:none;background:#ebefe6;border-radius:8px;overflow:hidden;border:0;margin-top:5px;--macro:#306542}
+.fuel-macros div:nth-of-type(2) meter{--macro:#a6c554}
+.fuel-macros div:last-child meter{--macro:#e5ad5c}
+.fuel-macros meter::-webkit-meter-bar{border:0;background:#ebefe6;height:7px}
+.fuel-macros meter::-webkit-meter-optimum-value{background:var(--macro);border-radius:8px}
+.fuel-macros meter::-moz-meter-bar{background:var(--macro);border-radius:8px}
+.fuel-balance{padding:13px 0 15px;font-size:12px;color:#57705a}
+.fuel-balance b{color:#204829}
+.mf-app .nutrition-hub .btn.btn-primary,.mf-app .nutrition-hub .nutrition-save-day,.mf-app .nutrition-hub .nutrition-plan-section .btn.btn-primary{
+  border:none;color:white;background:var(--canopy-moss);box-shadow:0 5px 14px #17391b23,inset 0 1px 3px #c5ef9080;border-radius:16px;
+}
+.mf-app .nutrition-hub .fuel-add{position:relative;overflow:hidden;min-height:51px;display:flex;width:100%;align-items:center;gap:6px;justify-content:center;font-size:16px;font-weight:800}
+.fuel-add .canopy-light,.meal-landscape .canopy-light{inset:0;height:100%}
+.mf-app .nutrition-hub--home .nutrition-diary-section{margin:0;padding:19px 2px 0;box-shadow:none}
+.mf-app .nutrition-hub--home .nutrition-diary-heading{margin:0 0 5px}
+.nutrition-diary-heading small{color:#59705e;font-weight:650}
+.mf-app .nutrition-hub--home .diary-entry{margin:0;box-shadow:none;background:none;border:0;border-radius:0;align-items:center;border-bottom:1px solid #e1e9dd;flex-wrap:nowrap}
+.mf-app .nutrition-hub--home .diary-entry-details{padding:9px 0;gap:10px;flex:1;min-width:0;width:auto}
+.mf-app .nutrition-hub--home .diary-entry-media,.mf-app .nutrition-hub--home .diary-entry-media .food-image{width:47px;height:47px;min-height:0;flex:0 0 47px;border-radius:15px;background:#ecf2e4}
+.mf-app .nutrition-hub--home .diary-entry-placeholder{min-height:47px}
+.mf-app .nutrition-hub--home .diary-entry .diary-entry-actions{display:grid;width:auto;gap:1px;flex:none;padding:0 0 0 6px}
+.mf-app .nutrition-hub--home .diary-entry-actions .btn{min-height:32px;background:transparent;padding:0 5px}
+.mf-app .nutrition-hub--home .diary-entry-kcal{margin:0;padding:0;text-align:right}
+.mf-app .nutrition-hub--home .nutrition-save-day{margin-top:16px}
+.meal-calendar{padding-top:2px}
+.mf-app .calendar-title input{display:block;width:auto;min-width:0;max-width:100%;padding:8px 10px;background:white;border-radius:15px;font-size:14px}
+.meal-calendar .fuel-week{margin-bottom:16px}
+.meal-landscape{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(90deg,#0c281ef5, #163f28bb 45%, transparent 90%),url('/discover/nutrition.webp') center 40% /cover;color:white;min-height:156px;display:grid;align-content:center;gap:9px;border-radius:24px;padding:20px}
+.meal-landscape p,.meal-landscape h2{color:white;max-width:65%;margin:0}
+.meal-landscape p{font-size:13px}
+.meal-landscape h2{font-size:24px;line-height:1.1;letter-spacing:-.04em}
+.meal-summary,.meal-repeat{background:#e8f2de;padding:13px 15px;border-radius:16px;font-size:14px;margin:12px 0}
+.meal-repeat label{display:grid;gap:9px;margin-bottom:12px}
+.meal-repeat select{width:100%}
+.meal-repeat p{margin:0 0 10px}
+.mf-app .meal-calendar .nutrition-plan-section{padding:0;margin:0;border:0;box-shadow:none}
+.mf-app .meal-calendar .nutrition-plan-grid{display:flex;flex-direction:column}
+.mf-app .meal-calendar .nutrition-shuffle-center{order:1}
+.mf-app .meal-calendar .nutrition-plan-actions{justify-content:flex-start}
+.meal-calendar .meal-links{margin:12px 0}
+.mf-app .add-food-sheet{border-radius:28px;background:#fcfdf8}
+.mf-app .add-food-sheet-icon{background:#eaf2df;color:var(--canopy-moss)}
+.mf-app .add-food-sheet-option{padding:12px 0}
+.mf-app .add-food-sheet::backdrop{backdrop-filter:blur(6px)}
+@media(prefers-reduced-motion:no-preference){
+ .fuel-dial circle{transition:stroke-dashoffset .6s ease-out}
+ .fuel-week button{transition:transform .23s cubic-bezier(.15,1.65,.4,1),box-shadow .3s}
+ .fuel-week button:active{transform:scale(.94)}
+}
+@container(max-width:290px){
+ .mf-app .fuel-heading select{padding-inline:6px}
+ .fuel-macros span{font-size:12px}
+ .fuel-balance{font-size:11px}
+}
