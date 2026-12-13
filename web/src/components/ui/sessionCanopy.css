@@ -17,12 +17,16 @@
 }
 .session-canopy>.canopy-light {bottom:25%}
 .mf-app .session-canopy:has(.training-tools[open]) {z-index:61}
-/* Reserve space for both fixed controls even when the keyboard shortens the screen. */
+/* Scroll underneath the floating controls, with enough room to bring the last row above them. */
 .mf-app.has-workout-action:has(.session-canopy) {
-  min-height:0;height:max(165px,calc(100dvh - var(--canopy-action) - 62px));
-  padding-bottom:0;overflow-y:auto;scroll-padding-bottom:12px;scrollbar-width:thin;
+  --session-clearance:calc(var(--canopy-action) + 74px);
+  min-height:0;height:100dvh;overflow-y:auto;scrollbar-width:thin;
+  padding-bottom:var(--session-clearance);scroll-padding-bottom:var(--session-clearance);
 }
-.mf-app.has-workout-action:has(.session-canopy) .mf-content {padding-bottom:12px}
+.mf-app.has-workout-action:has(.session-canopy) .mf-content {padding-bottom:0}
+.mf-app:has(.session-canopy) .workout-sticky-action {pointer-events:none}
+.mf-app:has(.session-canopy) .workout-sticky-action > button {pointer-events:auto}
+.mf-app:has(.session-canopy) .workout-sticky-action > .btn-primary:disabled {background:#8da397;opacity:1}
 .mf-app.has-workout-action:has(.session-canopy) .session-cancel-button {margin:0 0 8px}
 .session-banner {grid-column:1/-1;min-width:0;position:relative;text-shadow:0 1px 5px #0f2415}
 .session-workout-name {display:flex;align-items:center;gap:7px;letter-spacing:.11em;text-transform:uppercase;color:#edffb9;font-size:11px;font-weight:800;overflow-wrap:anywhere}
@@ -53,7 +57,9 @@
 .exercise-rail small {color:inherit;font-size:11px}
 .session-refs {display:flex;align-items:center;justify-content:space-around;margin:0 0 5px}
 .mf-app .session-refs>.exercise-illustration--button {flex:1;min-width:0;margin:0;background:none;border:0;padding:0}
-.mf-app .session-refs :is(.exercise-illustration__toggle,.insight-session-button,a) {
+/* The Insight dialog also contains links. Only style the toolbar's own Records link. */
+.mf-app .session-refs > :is(.insight-session-button,a),
+.mf-app .session-refs > .exercise-illustration--button > .exercise-illustration__toggle {
   display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;margin:0;padding:0;
   background:none;border:none;box-shadow:none;color:#45604c;min-height:44px;font:inherit;font-size:13px;
   font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer
