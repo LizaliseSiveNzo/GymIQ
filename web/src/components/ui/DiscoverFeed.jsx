@@ -53,6 +53,7 @@ export default function DiscoverFeed(props) {
 
   const items = (feed?.stories||[]).filter(s=>validStory(s) && (filter==='all'||s.topic===filter)).map(storyCard);
   return <section className="gi-discover">
+    <p><a href="/insights">Browse public Insights ↗</a></p>
     <div className="gi-topics" role="group" aria-label="Filter stories">
       {['all',...TOPICS].map(topic=><button type="button" key={topic} aria-pressed={filter===topic}
         onClick={()=>setFilter(topic)}>{label(topic)}</button>)}
@@ -74,7 +75,7 @@ export default function DiscoverFeed(props) {
 export function DiscoverStory({story,saveButton}) {
   const [message,setMessage] = useState('');
   async function share() {
-    const url = 'https://www.gym-iq.co.za/discover/share/'+story.id;
+    const url = 'https://www.gym-iq.co.za/insights/'+story.id;
     try {
       if (navigator.share) return await navigator.share({title:story.title,url});
       await navigator.clipboard.writeText(url);

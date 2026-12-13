@@ -32,7 +32,7 @@ export default function Landing() {
     <div className="launch-site">
       <nav className="launch-nav" aria-label="Website navigation">
         <Link to="/" className="app-wordmark">GYM<span>IQ</span></Link>
-        <div className="row"><Link to="/login" className="btn btn-ghost">Sign in</Link><Link to="/login?mode=register" className="btn btn-primary">Get started ↗</Link></div>
+        <div className="row"><a href="/insights" className="btn btn-ghost">Insights</a><Link to="/login" className="btn btn-ghost">Sign in</Link><Link to="/login?mode=register" className="btn btn-primary">Get started ↗</Link></div>
       </nav>
       <main>
         <section className="launch-hero">

@@ -1,0 +1,3 @@
+# Public Insights
+
+Public `/insights`, `/insights/:id` and legacy `/discover/share/:id` are rendered by Vercel with HTML content type. Both Vercel root configurations are supported. Deploy `discover-public` with JWT verification disabled (public GET-only, fixed story fields); do not change table grants or existing Discover refresh authorization. Public reads do not trigger AI. The feed shows the latest 60 reviewed stories; older article links remain accessible. Existing authenticated Discover refresh behavior is unchanged. Signup links use existing `ref=insights` attribution. Test in an incognito browser, check HTTP status and content type, verify Facebook/WhatsApp previews and signup, and verify in-app Discover and PWA navigation before merging.

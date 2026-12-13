@@ -1,4 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/discover/share/:id", "destination": "https://brnshmmsyfitmotauaud.supabase.co/functions/v1/discover-share?id=:id" },{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/insights",
+      "destination": "/api/public-insights"
+    },
+    {
+      "source": "/insights/:id",
+      "destination": "/api/public-insights?storyId=:id"
+    },
+    {
+      "source": "/discover/share/:id",
+      "destination": "/api/public-insights?storyId=:id"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }
