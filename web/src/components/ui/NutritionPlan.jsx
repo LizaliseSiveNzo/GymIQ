@@ -23,7 +23,7 @@ function WeeklyPlans({ defaultPlan, disabled, onApply, onSetDefault }) {
   return (
     <details className="mf-card" style={{ marginTop: 12 }} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Weekly plans</summary>
-      <p className="subtle">A complete day of meals to apply as-is, or set as your repeating daily default so you don't have to think about your food plan.</p>
+      <p className="subtle">Choose a preset to review its meals.</p>
       {plans.map(preset => {
         const isDefault = preset.id === defaultPlan;
         return (
@@ -41,10 +41,10 @@ function WeeklyPlans({ defaultPlan, disabled, onApply, onSetDefault }) {
               })}
             </ul>
             <div className="launch-actions">
-              <button className="btn btn-primary" disabled={disabled} onClick={() => onApply(preset.id)}>Use today</button>
-              <button className="btn btn-secondary" disabled={disabled} onClick={() => onSetDefault(preset.id)}>
+              <button className="btn btn-primary" disabled={disabled} onClick={() => onApply(preset.id)}>Use preset</button>
+              {onSetDefault&&<button className="btn btn-secondary" disabled={disabled} onClick={() => onSetDefault(preset.id)}>
                 {isDefault ? 'Keep as default' : 'Set as daily default'}
-              </button>
+              </button>}
             </div>
           </div>
         );
@@ -53,7 +53,7 @@ function WeeklyPlans({ defaultPlan, disabled, onApply, onSetDefault }) {
   );
 }
 
-function PlannedMeal({ meal, busy, canShuffle, onShuffle, onReview, onAdjust }) {
+function PlannedMeal({ meal, busy, canShuffle, onShuffle, onReview, onAdjust, allowLog }) {
   return (
     <article className="nutrition-meal">
       <div className="nutrition-meal-heading">
@@ -67,7 +67,7 @@ function PlannedMeal({ meal, busy, canShuffle, onShuffle, onReview, onAdjust }) 
       <div className="nutrition-meal-thumbs">
         {meal.items.map((item, index) => <FoodImage key={index} foodId={item.food_id} />)}
       </div>
-      <details open>
+      <details>
         <summary>Ingredients & portions</summary>
         <ul>
           {meal.items.map((item, index) => (
@@ -80,15 +80,15 @@ function PlannedMeal({ meal, busy, canShuffle, onShuffle, onReview, onAdjust }) 
         {meal.preparation && <p>{meal.preparation}</p>}
       </details>
       <div className="nutrition-plan-actions">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onReview(meal)}>Log meal</button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onAdjust(meal)}>Adjust</button>
+        {allowLog&&<button type="button" className="btn btn-primary" disabled={busy} onClick={() => onReview(meal)}>Log meal</button>}
+        {onAdjust&&<button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onAdjust(meal)}>Adjust</button>}
       </div>
     </article>
   );
 }
 
 export default function NutritionPlan({
-  goal, plan, isToday, busy, onGenerate, onApply, onSetDefault, onShuffle, onReview, onAdjust,
+  goal, plan, isToday, calendar, allowLog=true, busy, onGenerate, onApply, onSetDefault, onShuffle, onReview, onAdjust,
 }) {
   const { diet, excludes, default_plan: defaultPlan } = goal?.settings || {};
   const compatible = useMemo(() => !plan || planMatchesDiet(plan.plan, foods, diet, excludes),
@@ -98,7 +98,7 @@ export default function NutritionPlan({
 
   return (
     <section className="mf-card nutrition-plan-section">
-      <div className="section-heading"><h2>Meal plan</h2></div>
+      {!calendar&&<div className="section-heading"><h2>Meal plan</h2></div>}
       {goal && isToday && (
         <div className="launch-actions">
           <button className="btn btn-primary" disabled={busy} onClick={() => onGenerate(true)}>Build with AI</button>
@@ -110,9 +110,9 @@ export default function NutritionPlan({
           Use your default plan
         </button>
       )}
-      <WeeklyPlans defaultPlan={defaultPlan} disabled={!canChangePlan} onApply={onApply} onSetDefault={onSetDefault} />
+      {isToday&&<WeeklyPlans defaultPlan={defaultPlan} disabled={!canChangePlan} onApply={onApply} onSetDefault={onSetDefault} />}
       {!compatible && (
-        <p className="nutrition-notice">This saved plan does not match your meal preference. Rebuild today’s plan for the updated choices. Your logged food stays unchanged.</p>
+        <p className="nutrition-notice">This saved plan does not match your meal preference. Rebuild the plan for the updated choices. Your logged food stays unchanged.</p>
       )}
       {plan && compatible && (
         <>
@@ -120,8 +120,8 @@ export default function NutritionPlan({
           <div className="nutrition-plan-grid">
             {plan.plan.map((meal, index) => (
               <Fragment key={meal.slot}>
-                <PlannedMeal meal={meal} busy={busy} canShuffle={canChangePlan}
-                  onShuffle={onShuffle} onReview={onReview} onAdjust={onAdjust} />
+                <PlannedMeal meal={meal} busy={busy} canShuffle={canChangePlan&&!!goal} allowLog={allowLog}
+                  onShuffle={onShuffle} onReview={onReview} onAdjust={isToday?onAdjust:null} />
                 {index === 1 && (
                   <div className="nutrition-shuffle-center">
                     <button className="btn btn-primary" disabled={!canChangePlan} onClick={() => onShuffle('all')}>
@@ -134,7 +134,7 @@ export default function NutritionPlan({
           </div>
         </>
       )}
-      {!plan && !goal && <p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
+      {!calendar && !plan && !goal && <p className="subtle">Save your goal above to generate a plan. The meal builder below works without a goal.</p>}
     </section>
   );
 }

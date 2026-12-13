@@ -10,6 +10,12 @@ const goal = { settings: { diet: 'regular' }, result: { target: 2200 } };
 const render = props => renderToStaticMarkup(createElement(NutritionPlan, { goal, plan, isToday: true, ...props }));
 
 describe('Meal plan display', () => {
+  it('lets users edit a future plan without logging food in advance', () => {
+    const html = render({ calendar:true, allowLog:false, onAdjust:()=>{} });
+    expect(html).toContain('Build with AI');
+    expect(html.match(/>Adjust</g)).toHaveLength(4);
+    expect(html).not.toContain('Log meal');
+  });
   it('shows the saved meals and defers the closed weekly list', () => {
     const html = render();
     expect(html).toContain('Weekly plans');
