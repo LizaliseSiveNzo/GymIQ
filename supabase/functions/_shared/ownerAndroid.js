@@ -1,6 +1,5 @@
 // The destination is derived exclusively from the authenticated user. Never
 // accept a user id, storage path or redirect from the browser.
-const file = 'GymIQ-Health-0.1.0-test.apk';
 const bucket = 'gymiq-owner-builds';
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -22,6 +21,13 @@ export async function serveInstaller(req, authenticate, admin) {
       .select('enabled').eq('user_id', user.id).maybeSingle();
     if (access.error) return fail(503);
     if (access.data?.enabled !== true) return fail(403);
+    // Cached Account pages have the original checksum and send an empty object.
+    const payload = await req.json().catch(() => null);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return fail(400);
+    if (payload.version !== undefined && payload.version !== '0.2.0-test') return fail(400);
+    const file = payload.version === '0.2.0-test'
+      ? 'GymIQ-Health-0.2.0-test.apk'
+      : 'GymIQ-Health-0.1.0-test.apk';
     const result = await db.storage.from(bucket).download(user.id + '/' + file);
     if (result.error || !result.data) return fail(503);
     return new Response(result.data, {
