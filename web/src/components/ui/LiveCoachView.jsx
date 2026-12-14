@@ -1,4 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
+import {dailyScene} from '../../lib/insightScenes.js';
+import {sceneStyle} from '../../lib/scenes.js';
 import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import './geminiLiveCoach.css';
 import CoachHalo from './CoachHalo.jsx';
@@ -124,6 +126,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
 
 export default function LiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise}){
  const [captions,setCaptions]=useState(false),[transcriptOpen,setTranscriptOpen]=useState(false),[expanded,setExpanded]=useState(false),[corner,setCorner]=useState('top-left'),[cardIndex,setCardIndex]=useState(0),[dismissed,setDismissed]=useState([]);
+ const [ambientScene]=useState(()=>dailyScene('live'));
  const drag=useRef(null),cardTouch=useRef(null),sheetTouch=useRef(null),camera=useRef(null),cardRef=useRef(null),lastCards=useRef(0),screen=useRef(null),sheet=useRef(null);
  const visible=cards.filter(card=>!dismissed.includes(card.key));
  useEffect(()=>{if(cards.length>lastCards.current)setCardIndex(0);lastCards.current=cards.length;},[cards.length]);
@@ -145,7 +148,7 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
  function swipeCardMove(e){if(!cardTouch.current||!cardRef.current)return;const dx=e.touches[0].clientX-cardTouch.current.x,dy=e.touches[0].clientY-cardTouch.current.y;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy))cardRef.current.style.transform=`translate(calc(-50% + ${dx}px), 0)`;else if(dy>12&&Math.abs(dy)>Math.abs(dx)&&cardRef.current.querySelector('.live-card-content')?.scrollTop===0)cardRef.current.style.transform=`translate(-50%, ${dy}px)`;}
  function swipeCardEnd(e){if(!cardTouch.current)return;const dx=e.changedTouches[0].clientX-cardTouch.current.x,dy=e.changedTouches[0].clientY-cardTouch.current.y,dismissible=cardTouch.current.dismissible;cardTouch.current=null;if(cardRef.current)cardRef.current.style.transform='';if(dismissible&&dy>65&&Math.abs(dy)>Math.abs(dx)){setDismissed(v=>[...v,active.key]);haptic();}else if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){setCardIndex(i=>Math.max(0,Math.min(visible.length-1,i+(dx<0?1:-1))));haptic();}}
  return <div ref={screen} className={`live-screen${cameraEnabled?' has-camera':''}${closing?' is-closing':''}${expanded?' is-camera-expanded':''}${active?' has-card':''}`} role="dialog" aria-modal="true" aria-label="Live voice coach" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();if(transcriptOpen)setTranscriptOpen(false);else if(expanded)setExpanded(false);else onClose();}if(e.key==='Tab'){const container=transcriptOpen?sheet.current:screen.current;const targets=[...container.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!targets.length)return;const first=targets[0],last=targets[targets.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
-  <div className="live-ambient" aria-hidden="true"/>
+  <div className="live-ambient" style={sceneStyle(ambientScene)} aria-hidden="true"/>
   <div className="live-top"><div><span className="live-brand">GYM<span>IQ</span> <b>LIVE</b></span>{status==='live'&&<span className="live-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>{unlimited?'Unlimited Live time':`${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left this month`}</span>}</div><button type="button" className="live-top-close" aria-label="End call" onClick={onClose}><Icon name="close"/></button></div>
   <div className="live-stage">
   <div hidden={!cameraEnabled} ref={camera} className={`live-self-view ${corner}${expanded?' is-expanded':''}${cameraAvailable&&cameraEnabled?' has-video':''}${cameraFacing==='user'?' is-front':''}${trackingClass(poseExercise, poseView)}`} onPointerDown={cameraDown} onPointerMove={cameraMove} onPointerUp={cameraUp} onPointerCancel={()=>{drag.current=null;if(camera.current){camera.current.style.transform='';delete camera.current.dataset.dragging;}}}>

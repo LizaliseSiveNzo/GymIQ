@@ -90,6 +90,8 @@ export function foodScene(section, day) {
 }
 
 const focus = {
+  'form-study':28, 'garden-kitchen':20, 'bio-lab':23, 'coach-terrace':21,
+  'coach-garden':22, 'mobility-grove':33, 'mobility-falls':33, 'voice-grove':50, 'voice-falls':50,
   core:50, obliques:40, chest:20, back:8, squat:12, arms:6, shoulders:25,
   full:3, hinge:9, lunge:9, triceps:4, cardio:15, hiit:15, mobility:17,
   drills:4, rest:10, bowl:52, breakfast:54, prep:53,

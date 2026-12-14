@@ -2,6 +2,7 @@ import {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {exerciseScene, sceneUrl} from '../../lib/scenes.js';
+import {dailyPick, dailyScene} from '../../lib/insightScenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import {InsightGuide, useInsightCatalog} from '../../components/ui/ExerciseInsight.jsx';
 import {FoodInsightGuide, foodInsightMatches, mealCard} from '../../components/ui/FoodInsight.jsx';
@@ -14,7 +15,7 @@ import './insightCanopy.css';
 const tabs = [['exercise','Workouts'], ['meal','Food'], ['story','Discover']];
 const meals = foodInsightMatches('').map(mealCard);
 const mealTerms = ['Chicken','Lasagna','Mince','Rice','Potato'];
-const featuredCurl = /^dumbbell biceps? curl$/i;
+
 const muscleTerms = ['Chest','Biceps','Shoulders','Back','Triceps','Quads','Glutes'];
 
 function exerciseCards(data) {
@@ -41,8 +42,8 @@ function Library({food, exercises, ...actions}) {
     if (food) return term ? foodInsightMatches(term).map(mealCard) : meals;
     return exercises.filter(item=>item.search.includes(term));
   },[term,food,exercises]);
-  const featured = term ? null : food ? items.find(item=>item.id==='rice-lighter') :
-    items.find(item=>featuredCurl.test(item.title));
+  const featured = term ? null : dailyPick(items);
+
   return <>
     <div className="gi-find">
       <Icon name="search"/>
@@ -107,7 +108,7 @@ function InsightPage({userId}) {
   const savedButton = <button type="button" className="gi-saved" aria-haspopup="dialog" onClick={()=>setShowSaved(true)}>
     <Icon name="bookmark"/>Saved{saved.length>0 && <span>{saved.length}</span>}
   </button>;
-  return <TabShell active="insight" title="Insight" showKicker={false}
+  return <TabShell scene={dailyScene(tabs[tab][0])} active="insight" title="Insight" showKicker={false}
     headerTitle={<h1 className="insight-title">Insight</h1>} headerAction={savedButton}>
     <div className="insight-page">
       <div className="gi-tabs" role="group" aria-label="Insight category" style={{'--at':tab}}>

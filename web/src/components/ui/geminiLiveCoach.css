@@ -172,7 +172,7 @@
 .live-ambient {
   position:absolute; inset:0; z-index:-1; pointer-events:none;
   background:linear-gradient(180deg,#061c15b5,#0d271751 20%,#082115ac 43%,#061d15ec 68%,#081e16),
-    linear-gradient(75deg,#03180e55,transparent),url('/canopy.webp') 44% center /cover;
+    linear-gradient(75deg,#03180e55,transparent),var(--gym-scene,url('/canopy.webp')) center 38% /cover;
 }
 .live-top,.live-top>div,.live-time {display:flex; align-items:center; gap:10px}
 .live-top {width:min(100%,760px); margin-inline:auto; padding:calc(18px + env(safe-area-inset-top)) 18px 8px; color:white}

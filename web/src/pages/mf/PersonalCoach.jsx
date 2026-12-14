@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import CanopyLight from '../../shell/CanopyLight.jsx';
+import {dailyScene, proposalScene} from '../../lib/insightScenes.js';
+import {sceneStyle} from '../../lib/scenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {supabase} from '../../lib/supabaseClient.js';
@@ -31,7 +33,7 @@ function CoachMark(){
 
 function Proposal({action,busy,onAction,onAdjust}){
  const {payload:p,kind}=action;
- return <article className="coach-proposal" data-kind={kind}><div className="section-heading"><span className="coach-type">{({workout:"Training programme",meal:"Saved meal",meal_plan:"Meal plan",log_food:"Food diary"})[kind]}</span><h3>{kind==='workout'?p.name:kind==='meal_plan'?'Your custom day':p.name}</h3><span className="badge badge-neutral">{action.status}</span></div>
+ return <article className="coach-proposal" style={sceneStyle(proposalScene(action))} data-kind={kind}><div className="section-heading"><span className="coach-type">{({workout:"Training programme",meal:"Saved meal",meal_plan:"Meal plan",log_food:"Food diary"})[kind]}</span><h3>{kind==='workout'?p.name:kind==='meal_plan'?'Your custom day':p.name}</h3><span className="badge badge-neutral">{action.status}</span></div>
   {kind==='workout'?<><p>{p.generated.daysPerWeek} training days · {7-p.generated.daysPerWeek} rest days · {p.generated.sessionMinutes} min/session</p><details><summary>Review every workout</summary>{p.generated.days.map(d=><div key={d.label}><h4>{d.label} · {d.name}</h4><ul>{d.exercises.map(e=><li key={e.exerciseId}>{e.name} · {e.sets} × {e.repMin}–{e.repMax} · {e.restSeconds}s rest</li>)}</ul></div>)}</details><p className="subtle">Replaces your active programme. Completed workouts and PRs stay in your history. Session load defaults remain yours to review.</p></>:kind==='meal_plan'?<><p>{p.day} · {Math.round(p.meals.reduce((n,m)=>n+m.kcal,0))} kcal · guide {p.target} kcal</p><details><summary>Review ingredients & portions</summary>{p.meals.map(m=><MealPreview key={m.slot} meal={m}/>)}</details><p className="subtle">Replaces this day’s plan. Meals count as intake only when logged.</p></>:kind==='log_food'?<><MealPreview meal={p} showName={false}/><p className="subtle">Logs this to your food diary for {p.day}.</p></>:<><MealPreview meal={p} showName={false}/><p className="subtle">Saves to your meals in Meal builder. Does not log food.</p></>}
   {action.status==='draft'&&<div className="coach-actions"><button className="btn btn-primary" disabled={busy} onClick={()=>onAction(action,false)}>{kind==='workout'?'Apply programme':kind==='meal_plan'?'Apply daily plan':kind==='log_food'?'Log to diary':'Save meal'}</button><button className="btn btn-secondary" disabled={busy} onClick={()=>onAction(action,true)}>Discard</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>onAdjust(`For the ${kind==='workout'?'programme':kind==='meal_plan'?'plan for '+p.day:'meal'} ${p.name||''}, please change `)}>Ask for changes</button></div>}
   {action.status==='applied'&&<Link className="btn btn-secondary" to={kind==='workout'?'/workout':`/bank?section=${kind==='meal_plan'?'plan':kind==='log_food'?'diary':'builder'}`}>{kind==='workout'?'Open training':'Open Calorie Bank'} ↗</Link>}
@@ -171,7 +173,7 @@ export default function PersonalCoach(){
   stopReading();setLiveContext(context);setVoiceOpen(true);
  }
  const activity=listening?'listening':readingId?'reading':busy==='chat'?'thinking':'idle';
- return <TabShell title="Chat Coach" showKicker={false} showCoachFab={false}
+ return <TabShell scene={dailyScene('chat')} title="Chat Coach" showKicker={false} showCoachFab={false}
   headerTitle={<h1 className="coach-title">Chat Coach</h1>}
   headerAction={<>
    {premium&&access?.enabled&&<button type="button" className="coach-live-btn" disabled={!!busy} onClick={()=>openLive(null)} aria-label="Start Live Coach">{liveIcon}Live</button>}
