@@ -180,6 +180,7 @@ export default function PersonalCoach(){
    <button type="button" className="coach-settings-btn" onClick={()=>setSettingsOpen(true)} aria-label="Coach settings">{gearIcon}</button>
   </>}><div className="coach-page" data-activity={activity}>
   {!access?<p role="status">Opening your coach…</p>:!access.enabled?<div className="mf-card" role="alert"><p>{access.unavailable?'Could not check coach access. Please check your connection and try again.':'Your personal coach isn’t available for this account.'}</p><button type="button" className="btn btn-secondary" onClick={()=>{setAccess(null);setAccessAttempt(n=>n+1);}}>Try again</button></div>:<>
+   {premium&&<Link className="coach-adaptive-entry" to="/coach/adaptive">Adaptive Coach <span>Review my training →</span></Link>}
    {premium&&<CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'} onTalk={()=>openLive({kind:'checkin'})}/>}
    {readingId&&<button type="button" className="btn btn-secondary coach-stop" onClick={stopReading}>■ Stop reading</button>}
    <div className="coach-workspace">

@@ -30,6 +30,7 @@ const TrainingPatterns = lazy(() => import('./pages/mf/TrainingPatterns.jsx'));
 const Readiness = lazy(() => import('./pages/mf/Readiness.jsx'));
 const WeeklyReport = lazy(() => import('./pages/mf/WeeklyReport.jsx'));
 const Analytics = lazy(() => import('./pages/mf/TrainingAnalytics.jsx'));
+const AdaptiveCoach = lazy(() => import('./pages/mf/AdaptiveCoach.jsx'));
 const PersonalCoach = lazy(() => import('./pages/mf/PersonalCoach.jsx'));
 const Tour = lazy(() => import('./pages/mf/Tour.jsx'));
 const OwnerDashboard = lazy(() => import('./pages/mf/OwnerDashboard.jsx'));
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="/more" element={secure(<Account />)} />
       <Route path="/insight" element={secure(<Insight />)} />
       <Route path="/owner" element={secure(<OwnerDashboard />)} />
+      <Route path="/coach/adaptive" element={secure(<AdaptiveCoach />,true)} />
       <Route path="/coach" element={secure(<PersonalCoach />,true)} />
       <Route path="/tour" element={secure(<Tour />)} />
       <Route path="/exercises" element={secure(<Exercises />)} />
