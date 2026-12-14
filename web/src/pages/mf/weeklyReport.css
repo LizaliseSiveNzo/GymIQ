@@ -57,3 +57,4 @@
  .mf-app .wr-action a{position:absolute;right:20px;top:50%;transform:translateY(-50%);margin:0;max-width:170px}
 }
 @media(max-width:360px){.wr-box,.wr-action{padding:15px}.wr-picture{padding-inline:14px}.wr-tag{font-size:10px}.wr-stats span{font-size:11px}}
+.mf-app .wr a.wr-share{display:block;padding:12px 14px;margin:0 12px 12px;border-radius:18px;background:#ecf6df;text-align:center}
