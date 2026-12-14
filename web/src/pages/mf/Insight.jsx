@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
+import {exerciseScene, sceneUrl} from '../../lib/scenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import {InsightGuide, useInsightCatalog} from '../../components/ui/ExerciseInsight.jsx';
 import {FoodInsightGuide, foodInsightMatches, mealCard} from '../../components/ui/FoodInsight.jsx';
@@ -26,7 +27,7 @@ function exerciseCards(data) {
     const secondary = Object.keys(secondary_muscle_fraction||{}).map(id=>muscles.get(id));
     return {
       kind:'exercise', id, title, meta, exercise, label:'Form guide',
-      image:images[id]?.thumbnail, cover:featuredCurl.test(title) ? '/discover/strength.webp' : '/canopy.webp',
+      image:images[id]?.thumbnail, cover:sceneUrl(exerciseScene(exercise)),
       search:[title,meta,...secondary].join(' ').toLowerCase()
     };
   });

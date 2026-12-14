@@ -4,6 +4,7 @@ import {requestAiConsent} from '../../lib/aiConsent.js';
 import {checkedPlan, EVERY_DAY, resolveSchedule, weekday, weekOf} from '../../lib/mealSchedule.js';
 import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import {buildPlan, buildPresetPlan, shufflePlan, WEEKLY_PLANS, eligibleRecipes, mealTotals} from '../../../../supabase/functions/_shared/nutrition/planner.js';
+import {foodScene, sceneStyle} from '../../lib/scenes.js';
 import NutritionPlan from './NutritionPlan.jsx';
 import MealEditor from './MealEditor.jsx';
 import CanopyLight from '../../shell/CanopyLight.jsx';
@@ -121,7 +122,7 @@ export default function MealCalendar({userId,goal,day,today,dated,onDate,onRevie
       day={pretty(day)} estimate={estimate} busy={locked} onPatch={patch=>setEdit(m=>({...m,...patch}))} onSave={applyMeal} onCancel={()=>{setEdit(null);setError('')}}/>:
     <>
       {current&&!display&&<p role="status">Check your saved meals and dietary preferences. This plan needs rebuilding.</p>}
-      {!display&&canEdit&&<div className="meal-landscape"><CanopyLight/><h2>Plan your meals</h2><p>Start with one day. Personalise any weekday later.</p>
+      {!display&&canEdit&&<div className="meal-landscape" style={sceneStyle(foodScene('home',day))}><CanopyLight/><h2>Plan your meals</h2><p>Start with one day. Personalise any weekday later.</p>
         {!goal&&<button className="btn btn-primary" onClick={onGoals}>Set a calorie guide</button>}
       </div>}
       {display&&<div className="meal-summary"><strong>{draft?'Review your plan':current===loaded.dated?'For this date':active.custom?'Every '+name:'Every day'}</strong>

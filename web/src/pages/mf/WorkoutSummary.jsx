@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {workoutScene} from '../../lib/scenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -73,7 +74,7 @@ export default function WorkoutSummary() {
   if (day === null) return <TabShell active="workout" title="Workout"><div className="mf-card"><h4>{error || 'Workout not found'}</h4><a className="btn btn-secondary" href="/workout">Back to Workout</a></div></TabShell>;
 
   return (
-    <TabShell active="workout" title={day.name || `Workout ${day.label || ''}`} coachDocked>
+    <TabShell active="workout" scene={workoutScene(day,rows)} title={day.name || `Workout ${day.label || ''}`} coachDocked>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
         <h3 style={{ margin: 0 }}>{rows.length} exercises</h3>
         <button className="btn btn-ghost" style={{ minHeight: 30 }} onClick={() => navigate(past?`/workout?week=${selectedWeek}`:'/workout')}>← Back</button>

@@ -4,6 +4,7 @@ import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import {mealTotals} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import {FOOD_INSIGHTS} from '../../lib/foodInsight.js';
 import {supabase} from '../../lib/supabaseClient.js';
+import {sceneUrl} from '../../lib/scenes.js';
 import FoodImage from './FoodImage.jsx';
 import foodImages from '../../lib/foodImages.json';
 import './foodInsight.css';
@@ -18,7 +19,7 @@ export function mealCard({recipe}) {
  return {
    kind:'meal', id:recipe.id, title:recipe.name, recipe,
    label:recipe.slot[0].toUpperCase()+recipe.slot.slice(1),
-   cover:'/discover/nutrition.webp', foodId:recipe.items.find(i=>foodImages[i.food_id])?.food_id,
+   cover:sceneUrl(recipe.slot==='breakfast'?'breakfast':recipe.slot==='snack'?'prep':'bowl'), foodId:recipe.items.find(i=>foodImages[i.food_id])?.food_id,
    meta:Math.round(totals.kcal)+' kcal · '+Math.round(totals.protein)+' g protein'
  };
 }

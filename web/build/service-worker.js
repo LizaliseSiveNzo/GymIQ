@@ -19,7 +19,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{try{const saved=await(await caches.open(SHELL)).match(url.pathname==='/'?'/index.html':'/app.html');if(saved)return saved;}catch{/* Device cache failure must not block an online screen. */}return fetch(req);})());return;
  }
  if(url.search)return;
- const isAsset=/^\/assets\/[\w.-]+\.(js|css)$/.test(url.pathname)||/^\/exercises\/[\w-]+\.webp$/.test(url.pathname)||['/app-icon.svg','/manifest.webmanifest'].includes(url.pathname);
+ const isAsset=/^\/assets\/[\w.-]+\.(js|css)$/.test(url.pathname)||/^\/(?:exercises|scenes)\/[\w-]+\.webp$/.test(url.pathname)||['/app-icon.svg','/manifest.webmanifest'].includes(url.pathname);
  if(!isAsset)return;
  event.respondWith((async()=>{
   let cache;

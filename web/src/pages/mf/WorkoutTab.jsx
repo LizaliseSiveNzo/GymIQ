@@ -1,3 +1,4 @@
+import {workoutScene, trainingScene, sceneStyle} from '../../lib/scenes.js';
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams,useNavigate} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
@@ -62,7 +63,7 @@ export function TrainingWeekOverview({today,past,calendarDays,days,completed,res
     </div>
    </div>
   </section>
-  {!past&&next&&!fromDevice&&<section className="canopy-workout training-up-next">
+  {!past&&next&&!fromDevice&&<section className="canopy-workout training-up-next" style={sceneStyle(workoutScene(next,list))}>
    <div className="training-eyebrow">{plan?.resting?'Rest today · ':''}Up next{later?' · '+dateLabel(plan.nextDate):''}</div>
    <h2>{displayName(next)}</h2>
    <strong>{list.length} exercises{minutes>0?'  ·  '+minutes+' min':''}</strong>
@@ -106,7 +107,8 @@ function ProgrammeWorkoutTab({premium=false}){
  const availableRestDates=calendarDays.filter(({date,status})=>date>=today&&!['workout','planned_rest','in_progress'].includes(status)).map(({date})=>date);
  const selectedRestDate=availableRestDates.includes(plannedRestDate)?plannedRestDate:availableRestDates[0];
  const isLoaded=data?.week_start===week;
- return <TabShell active="workout" title="Your training">
+ const scene=isLoaded&&!past ? trainingScene({days,exercises:data.exercises,sessions,plan,today}) : null;
+ return <TabShell active="workout" title="Your training" scene={scene}>
   <div className="training-page">
   <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost week-arrow" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg></button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost week-arrow" aria-label="Next week" disabled={busy||(!past&&!canPlan)} onClick={()=>past?setWeek(addDays(week,7)):openPlanner(null,true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button></nav>
   {past&&<button className="btn btn-secondary training-return-week" disabled={busy} onClick={()=>setWeek(current)}>Return to this week</button>}

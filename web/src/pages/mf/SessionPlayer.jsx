@@ -7,6 +7,7 @@ import {hasPremium} from '../../lib/premium.js';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {exerciseScene, workoutScene} from '../../lib/scenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import ExercisePicker from '../../components/ui/ExercisePicker.jsx';
 import ProgressionCoach from '../../components/ui/ProgressionCoach.jsx';
@@ -78,6 +79,11 @@ export default function SessionPlayer() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showFinish, setShowFinish] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  // Presentation metadata stays outside the saved session plan and its concurrency checks.
+  const [musclesById,setMusclesById]=useState({});
+  function rememberMuscle(ex) {
+    if(ex?.id && ex.primary_muscle_id) setMusclesById(previous=>({...previous,[ex.id]:ex.primary_muscle_id}));
+  }
   const [sessionTitle,setSessionTitle]=useState(isFree?'Freestyle workout':'Your workout');
   const [activeIdx, setActiveIdx] = useState(0);
   const [extraRows, setExtraRows] = useState({}); // key → extra set rows beyond target
@@ -193,9 +199,13 @@ export default function SessionPlayer() {
         let items = [];
         if (!isFree&&!Array.isArray(log.session_plan)) {
           const pes = await supabase.from('programme_exercises')
-            .select('id,exercise_id,name,target_sets,target_reps,target_rir,rest_seconds,exercises(laterality,equipment_ids)')
+            .select('id,exercise_id,name,target_sets,target_reps,target_rir,rest_seconds,exercises(laterality,equipment_ids,primary_muscle_id)')
             .eq('day_id', dayId).is('retired_on',null).order('sort_order');
           if (pes.error) throw pes.error;
+          if(cancelled)return;
+          setMusclesById(Object.fromEntries([...(pes.data||[]),...(weekly?.extras||[])]
+            .filter(pe=>pe.exercise_id && pe.exercises?.primary_muscle_id)
+            .map(pe=>[pe.exercise_id,pe.exercises.primary_muscle_id])));
           items = [...(pes.data||[]),...(weekly?.extras||[]).filter(e=>e.day_id===dayId&&!weekly.sessions.some(session=>session.id!==log.id&&(session.sets||[]).some(set=>exerciseIdentity(set)===exerciseIdentity(e))))].map((pe) => {
             const [repMin, repMax] = String(pe.target_reps || '8-12').split('-').map((v) => parseInt(v, 10));
             return {
@@ -354,7 +364,7 @@ export default function SessionPlayer() {
     if(coachEditBusyRef.current){setErrText('Wait for the coach to finish updating your workout.');return;}
     if(swapBusy)return;setSwapBusy(true);setErrText('');
     const updated=[...plan,{key:keyFor(null,ex.name),peId:null,exerciseId:ex.id,name:ex.name,laterality:ex.laterality,equipmentIds:ex.equipment_ids||[],scheme:{...DEFAULT_SCHEME}}];
-    try{const {data,error}=await supabase.rpc('save_coach_session_plan',{p_log:logIdRef.current,p_expected:savedPlanRef.current,p_plan:updated});if(error)throw error;savedPlanRef.current=data;setPlan(data);setPickerOpen(false);}
+    try{const {data,error}=await supabase.rpc('save_coach_session_plan',{p_log:logIdRef.current,p_expected:savedPlanRef.current,p_plan:updated});if(error)throw error;savedPlanRef.current=data;rememberMuscle(ex);setPlan(data);setPickerOpen(false);}
     catch(e){setErrText(e.message||'Could not save the exercise.');}finally{setSwapBusy(false);}
   }
 
@@ -385,7 +395,7 @@ export default function SessionPlayer() {
       savedPlanRef.current=data;
       delete drafts.current[`rows_${item.key}`];delete drafts.current[`rows_${replacement.key}`];
       setExtraRows(rows=>{const next={...rows};delete next[item.key];return next;});
-      setPlan(data);setSwapItem(null);timer.saveRecovery();forceRender();
+      rememberMuscle(ex);setPlan(data);setSwapItem(null);timer.saveRecovery();forceRender();
       return {status:'updated',previous:item.name,exercise:ex.name,scope:'current workout only'};
     }finally{setSwapBusy(false);}
   }
@@ -501,7 +511,7 @@ export default function SessionPlayer() {
       const snapshot=liveWorkoutRef.current;
       let exercise=null;
       if(args?.action==='add'||args?.action==='replace'){
-        const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',args.exercise_id).maybeSingle();
+        const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids,primary_muscle_id').eq('id',args.exercise_id).maybeSingle();
         if(result.error||!result.data)throw Error('That exercise is not available in your library.');
         exercise=result.data;
       }
@@ -518,7 +528,7 @@ export default function SessionPlayer() {
     replaceCurrentExercise:async (exerciseId,isActive=()=>true)=>{
       const snapshot=liveWorkoutRef.current,item=snapshot?.active;
       if(!item||typeof exerciseId!=='string')throw Error('Choose a replacement for the current exercise.');
-      const {data:ex,error}=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',exerciseId).maybeSingle();
+      const {data:ex,error}=await supabase.from('exercises').select('id,name,laterality,equipment_ids,primary_muscle_id').eq('id',exerciseId).maybeSingle();
       if(error||!ex)throw Error('That exercise is not available in your library.');
       const latest=liveWorkoutRef.current;
       validateCoachSessionSwap(snapshot,latest,ex,pendingSets.current.size);
@@ -534,7 +544,7 @@ export default function SessionPlayer() {
         let ex=null;
         if(args?.action==='add'||args?.action==='replace'){
           if(typeof args.exercise_id!=='string')throw Error('Choose an exercise from the library.');
-          const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids').eq('id',args.exercise_id).maybeSingle();
+          const result=await supabase.from('exercises').select('id,name,laterality,equipment_ids,primary_muscle_id').eq('id',args.exercise_id).maybeSingle();
           if(result.error||!result.data)throw Error('That exercise is not available in your library.');
           ex=result.data;
         }
@@ -559,7 +569,7 @@ export default function SessionPlayer() {
         // Update the snapshot immediately so back-to-back tool calls cannot use an old plan.
         const currentKey=args.action==='replace'&&change.item?.key===latest.active?.key?change.next.key:latest.active?.key;
         liveWorkoutRef.current={...latest,plan:data,active:data.find(row=>row.key===currentKey)||data.find(row=>!excludedKeys.includes(row.key))||null};
-        setPlan(data);timer.saveRecovery();forceRender();
+        rememberMuscle(ex);setPlan(data);timer.saveRecovery();forceRender();
         return {status:'updated',message:change.description+'. This change applies to the current workout only; logged sets were kept.',scope:'current workout only',exercise:change.next?.name||change.item?.name,targets:change.next?.scheme};
       } finally {coachEditBusyRef.current=false;setSwapBusy(false);}
     }};
@@ -577,6 +587,8 @@ export default function SessionPlayer() {
           setSoundOn(enabled); setSoundUnavailable(false);
         }} onTestBell={testBell} />
   );
+  const scene=exerciseScene(active,musclesById[active?.exerciseId])
+    || workoutScene({name:sessionTitle},includedPlan);
   const banner=active&&(
     <SessionBanner title={sessionTitle} active={active} index={includedPlan.indexOf(active)} count={includedPlan.length}
       timer={timer} onPause={pauseSession} onResume={resumeSession}>
@@ -589,7 +601,7 @@ export default function SessionPlayer() {
     </SessionBanner>
   );
   return (
-    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext} coachDocked={plan.length > 0} sessionHeader={banner}>
+    <TabShell active="workout" title={isFree ? 'Freestyle workout' : 'Your session'} coachContext={coachContext} coachDocked={plan.length > 0} sessionHeader={banner} scene={scene}>
       {errText && <div className="inline-error" role="alert">{errText}</div>}
       {!active&&<div className="session-empty-clock"><SessionDuration timer={timer.clock}/>
         <button type="button" className="btn btn-ghost" onClick={timer.paused?resumeSession:pauseSession}>{timer.paused?'Resume':'Pause'}</button>

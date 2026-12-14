@@ -1,3 +1,4 @@
+import {exerciseScene, sceneStyle} from '../../lib/scenes.js';
 import exerciseImages from '../../lib/exerciseImages.json';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -94,7 +95,7 @@ export function MorningDrillsCard({selected,loaded,picker,busy,notice,demo,daily
   const configured=selected.length>=3;
   return (
     <section className="morning-drills">
-      <div className="canopy-workout drill-cover">
+      <div className="canopy-workout drill-cover" style={sceneStyle(exerciseScene(daily?.[0]) || 'drills')}>
         <div className="training-eyebrow">Daily routine</div>
         <h2>Morning drills</h2>
         <strong>{!loaded?'Loading…':configured?'3 drills · Rotates daily':'Choose at least 3 exercises'}</strong>
