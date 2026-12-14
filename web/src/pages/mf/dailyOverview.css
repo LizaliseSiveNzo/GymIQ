@@ -1,0 +1,59 @@
+.training-page .daily-overview {margin:0 0 22px;overflow-wrap:anywhere}
+.training-page .daily-hello {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 12px}
+.mf-app .daily-hello h1 {font:780 clamp(23px,6.4vw,31px)/1.12 var(--font-display);letter-spacing:-.05em;margin:0;color:#153924}
+.daily-hello p,.daily-focus p {font-size:14px;line-height:1.42;color:#526750;margin:5px 0 0}
+.daily-hello .training-dial {width:clamp(62px,16vw,77px)}
+.daily-hello .training-dial b {font-size:18px}
+.daily-panel {background:white;overflow:hidden;border-radius:25px;box-shadow:0 6px 21px #1f431c10;border:1px solid #dde8d7}
+.daily-photo {min-height:clamp(134px,36vw,176px);display:flex;flex-direction:column;justify-content:end;align-items:flex-start;padding:21px 19px 17px;color:white;position:relative;isolation:isolate;background:#113b25}
+.daily-photo::before,.daily-photo::after {content:"";position:absolute;inset:0;z-index:-1}
+.daily-photo::before {background:var(--gym-scene) center var(--gym-focus)/cover}
+.daily-photo::after {background:linear-gradient(90deg,#0b2a18c9,transparent 85%),linear-gradient(0deg,#0a2416e6,transparent 85%)}
+.daily-label {display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.11em;line-height:1.35;color:#486b3d;text-transform:uppercase}
+.daily-photo .daily-label {color:#e5ffa2;text-shadow:0 1px 5px #132f12}
+.daily-photo .daily-label::before {content:"";width:7px;height:7px;border-radius:50%;background:#e1ff87;box-shadow:0 0 11px #dafa53}
+.mf-app .daily-photo h2 {font-size:clamp(26px,7vw,34px);letter-spacing:-.05em;color:white;line-height:1.06;text-shadow:0 2px 6px #0b2c1a85;margin:7px 0 0}
+.daily-meta {font-size:14px;font-weight:600;line-height:1.4;margin-top:6px}
+.daily-content {padding:16px 18px}
+.mf-app .daily-focus h3 {font-size:20px;line-height:1.18;letter-spacing:-.035em;margin:5px 0 0;color:#183523}
+.daily-focus p:first-child {margin-top:0}
+.daily-numbers {display:flex;gap:6px;align-items:center;margin:12px 0 10px}
+.daily-numbers>div {flex:1;border-radius:15px;background:#f3f6ef;padding:10px 12px}
+.daily-numbers>span {font-size:20px;color:#668257}
+.daily-numbers>div+span+div {background:linear-gradient(115deg,#edf9d7,#e3f1d3)}
+.daily-numbers :is(span,small,b) {display:block}
+.daily-numbers div span {color:#506749;font-size:12px;font-weight:650}
+.daily-numbers small {font-weight:600;font-size:13px}
+.daily-numbers b {font-size:23px;letter-spacing:-.04em;line-height:1.18;margin:2px 0;color:#163d27}
+.mf-app .training-page .daily-content .workout-next-button {display:flex;align-items:center;justify-content:center;gap:10px;isolation:isolate;width:100%;min-height:48px;margin:15px 0 0;border-radius:17px;position:relative;overflow:hidden;background:#214a2e;color:white;font-size:15px;font-weight:750;box-shadow:inset 0 1px 4px #dbffad42,0 4px 12px #15261522}
+.daily-content .workout-next-button .canopy-light {inset:0;height:100%;width:100%}
+.daily-extra {display:block;text-align:center;margin:10px auto 0;padding:9px;font-weight:700;color:#2f5938}
+.training-counts.daily-rest-counts {border-top:1px solid #e7eee1;padding-top:10px;justify-content:space-evenly}
+@media (max-width:360px){
+ .daily-content{padding:14px 12px}
+ .daily-numbers>div{padding:9px}
+ .daily-numbers b{font-size:21px}
+ .daily-hello p{font-size:13px}
+}
+@media (min-width:720px){
+ .daily-panel{display:grid;grid-template-columns:42% minmax(0,1fr)}
+ .daily-photo{min-height:220px}
+ .daily-content{display:flex;justify-content:center;flex-direction:column}
+}
+
+@media (max-height:720px) and (max-width:719px) {
+ .mf-app:has(.daily-overview) .mf-header {gap:4px;padding-block:calc(6px + env(safe-area-inset-top)) 10px;margin-bottom:6px}
+ .mf-app:has(.daily-overview) .mf-kicker {margin-top:3px}
+ .daily-photo{min-height:98px;padding:13px 16px}
+ .training-page .daily-hello{margin-bottom:7px}
+ .daily-hello .training-dial{width:54px}
+ .daily-hello .training-dial b{font-size:15px}
+ .daily-hello p{margin-top:2px}
+ .daily-content{padding-block:11px}
+ .daily-numbers{margin:7px 0}
+ .daily-numbers>div{padding-block:7px}
+ .daily-numbers b{font-size:20px}
+ .daily-focus p{font-size:13px;line-height:1.32}
+ .mf-app .daily-photo h2{margin-top:3px;font-size:24px}
+ .mf-app .training-page .daily-content .workout-next-button {margin-top:10px;min-height:45px}
+}
