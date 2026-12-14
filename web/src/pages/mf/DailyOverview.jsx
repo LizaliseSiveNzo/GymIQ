@@ -8,7 +8,10 @@ import {sceneStyle} from '../../lib/scenes.js';
 import CanopyLight from '../../shell/CanopyLight.jsx';
 import './dailyOverview.css';
 
-function ExerciseFocus({row,userId}) {
+import {readinessGuide} from '../../lib/dailyReadiness.js';
+import useReadiness from '../../hooks/useReadiness.js';
+
+function ExerciseFocus({row,userId,guide}) {
   const [brief,setBrief]=useState(null);
   useEffect(()=>{
     let active=true;
@@ -29,6 +32,7 @@ function ExerciseFocus({row,userId}) {
     load().catch(()=>{if(active)setBrief({message:'Your history couldn’t load. You can still review your programme.'});});
     return ()=>{active=false;};
   },[row,userId]);
+  const hold=guide&&guide.value!=='ready';
   const values=reps=><><b>{new Set(reps).size===1?reps[0]:reps.join(' / ')} {reps.every(n=>n===1)?'rep':'reps'}</b>
     <small>{reps.length} {reps.length===1?'set':'sets'} · {brief.weight} kg</small></>;
   return <div className="daily-focus">
@@ -37,14 +41,16 @@ function ExerciseFocus({row,userId}) {
     <div aria-live="polite">
     {brief?.last && <div className="daily-numbers">
       <div><span>Last time</span>{values(brief.last)}</div>
-      {brief.target&&<><span aria-hidden="true">→</span><div><span>If you feel ready</span>{values(brief.target)}</div></>}
+      {!hold&&brief.target&&<><span aria-hidden="true">→</span><div><span>If you feel ready</span>{values(brief.target)}</div></>}
     </div>}
-    <p>{brief?.message || 'Checking your last session…'}</p>
+    <p>{hold?guide.reason:brief?.message || 'Checking your last session…'}</p>
     </div>
   </div>;
 }
 
 export default function DailyOverview({today,userId,name,days,plan,sessions,completed,exercises,minutes,premium,dial,displayName,scene}) {
+  const {answers}=useReadiness(userId);
+  const guide=readinessGuide(answers);
   const info=dayOverview({today,days,plan,sessions,completed,premium});
   const next=days.find(day=>day.id===plan.next);
   const list=next ? (exercises||[]).filter(e=>e.day_id===next.id && !e.optional) : [];
@@ -70,6 +76,10 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
       <div><h1>{greeting}{showName?', '+first:''}.</h1><p>{sub}</p></div>
       {dial}
     </div>
+    <Link className="daily-readiness" to="/workout/readiness">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>
+      <span>{guide?'Checked in · '+guide.label:'Daily check-in'}</span><b>{guide?'Review':'How do you feel?'} →</b>
+    </Link>
     <div className="daily-panel">
       <div className="daily-photo" style={sceneStyle(art)}>
         <div className="daily-label">{training?(plan.nextDate===today?'Today’s workout':'Up next'):'Today'}</div>
@@ -77,7 +87,7 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
         {training&&<div className="daily-meta">{list.length} {list.length===1?'exercise':'exercises'}{minutes>0?' · '+minutes+' min':''}</div>}
       </div>
       <div className="daily-content">
-        {training&&focus?<ExerciseFocus key={userId+':'+today+':'+focus.id} row={focus} userId={userId}/>:
+        {training&&focus?<ExerciseFocus guide={guide} key={userId+':'+today+':'+focus.id} row={focus} userId={userId}/>:
           <div className="daily-focus">
             {showNext&&<><div className="daily-label">Up next{nextDate?' · '+nextDate:''}</div><h3>{displayName(next)}</h3></>}
             <p>{info.message||'Review your programme before starting.'}</p>
