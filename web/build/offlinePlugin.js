@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 // Precache only the shell and everyday read/logging screens, after first paint.
 // Optional AI, onboarding and analytics chunks stay on-demand.
 export function offlinePlugin(){return {name:'gymiq-offline-shell',enforce:'post',generateBundle(options,bundle){
- const paths=new Set(['/index.html','/manifest.webmanifest','/app-icon.svg']);
+ const paths=new Set(['/index.html','/app.html','/manifest.webmanifest','/app-icon.svg']);
  const visit=file=>{
   if(paths.has('/'+file))return;
   const chunk=bundle[file];if(!chunk)return;

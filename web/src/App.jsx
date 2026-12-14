@@ -8,7 +8,8 @@ import AiConsentDialog from './components/ui/AiConsentDialog.jsx';
 import WorkoutUpdateGuard from './components/ui/WorkoutUpdateGuard.jsx';
 // Finishing must not depend on downloading another route after the save.
 import {HistoryDetail as Detail} from './pages/mf/HistoryDetail.jsx';
-const Landing = lazy(() => import('./pages/Landing.jsx'));
+import Landing from './pages/Landing.jsx';
+import './pages/homePage.css';
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/TermsOfService.jsx'));
