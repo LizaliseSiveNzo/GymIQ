@@ -1,0 +1,49 @@
+.mf-app .tp{display:grid;gap:14px;max-width:920px;margin:6px auto;min-width:0;color:#113922;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.tp>*,.tp-row>*,.tp-columns>*,.tp-person>*{min-width:0}
+.tp button,.tp summary,.tp a{cursor:pointer;touch-action:manipulation}
+.mf-app .tp button{appearance:none;min-height:40px;padding:10px 16px;border:0;border-radius:22px;background:#eaf1e4;color:#214b2e;font:inherit;font-size:14px;font-weight:750;line-height:1.25}
+.mf-app .tp button:disabled{opacity:.42;cursor:default}
+.mf-app .tp button.tp-main,.mf-app .tp button[aria-pressed=true]{background:#153f29;color:white;min-height:46px}
+.mf-app .tp a,.mf-app .tp summary,.mf-app .tp button.tp-link{margin:0;padding:0;background:transparent;color:#275832;font-weight:750;font-size:14px;text-decoration:none}
+.mf-app .tp button.tp-link{min-height:34px}
+.mf-app .tp p{color:#48624b;font-size:14px;line-height:1.48;margin:0}
+.mf-app .tp h1,.mf-app .tp h2{color:#143821;font-weight:850;font-size:clamp(28px,7vw,38px);letter-spacing:-.048em;line-height:1.08;margin:0}
+.mf-app .tp h2{font-size:21px;letter-spacing:-.03em}
+.tp-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tp-top span{font-size:12px;background:#e0f6b6;border-radius:18px;padding:6px 12px;color:#234521;font-weight:750}
+.tp small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#466240}
+.tp-hero{overflow:hidden;background:#103722;border-radius:26px}
+.tp-photo{background:linear-gradient(90deg,#062616ed,#10341b75 45%,transparent 80%),linear-gradient(0deg,#103722,transparent 35%),var(--gym-scene) center var(--gym-focus)/cover;min-height:clamp(174px,46vw,300px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:22px 5%}
+.tp-photo strong{color:white;font-size:clamp(32px,9vw,66px);font-weight:850;letter-spacing:-.055em;line-height:1.05;text-shadow:0 2px 14px #0e2e21aa}
+.tp-photo small{color:#dcff94}
+.mf-app .tp-photo p{color:#f0f8e7;font-size:clamp(13px,3.55vw,18px);font-weight:600}
+.tp-strip{display:grid;grid-template-columns:repeat(7,1fr);padding:0 3% 18px;gap:3px}
+.tp-strip div{display:grid;justify-items:center;gap:6px;color:#d4e5cf;font-size:12px;font-weight:600}
+.tp-strip b{display:grid;place-items:center;aspect-ratio:1;width:min(100%,36px);border-radius:50%;background:#ffffff12;color:white;font-size:14px}
+.tp-trained b{color:#103722;background:#dcff8c;font-size:18px}
+.tp-now b{border:1px solid #e3ffac;color:#e3ffac}
+.tp-columns,.tp-box{display:grid;gap:14px}
+.tp-box{background:white;border:1px solid #1738240d;border-radius:24px;padding:19px;align-content:start}
+.tp-person{display:flex;align-items:center;gap:10px}
+.tp-person>span{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:#e2f5c2;color:#234c23;font-size:21px;font-weight:800;flex:none}
+.tp-meter b{color:#50624a;font-size:14px;white-space:nowrap}
+.tp-meter>div+div{display:flex;gap:4px;margin-top:7px}
+.tp-meter span{flex:1;background:#e6ecdf;border-radius:7px;height:9px}
+.tp-meter span.tp-done{background:#29724a}
+.tp-box .tp-meter:nth-of-type(3) span.tp-done{background:#a5d44e}
+.tp-contact{background:linear-gradient(115deg,#dbf89d,#f0fbd8);gap:10px}
+.tp-form{width:min(100%,520px);justify-self:center;gap:16px}
+.tp-tabs,.tp-step>div,.tp-check{display:flex;align-items:center;gap:8px}
+.tp-tabs button{flex:1}
+.tp-form label{font-size:14px;font-weight:700}
+.tp-form input:not([type=checkbox]){width:100%;margin-top:7px;border-radius:15px;border:1px solid #b1c9ad;padding:13px;font:inherit;font-size:16px;color:#183522;background:#f8fbf6}
+.tp-form input[type=checkbox]{width:19px;height:19px;accent-color:#1b492c}
+.tp-step strong{font-size:14px}
+.tp-step>div{flex:none}
+.tp-step b{min-width:22px;text-align:center}
+.mf-app .tp-step button{font-size:21px;padding:6px;width:40px}
+.tp-message,.tp-note{padding:18px;background:#eef7dc;border-radius:18px;font-size:15px;line-height:1.48;white-space:pre-wrap;user-select:text}
+.tp-note button{margin-top:10px}
+.mf-app .tp details p{margin:10px 0}
+@media(min-width:840px){.tp-columns{grid-template-columns:1.15fr 1fr}.tp-box{padding:23px}.tp-photo{padding-bottom:36px}.tp-contact{align-content:center}.tp-form{padding:28px}}
+@media(max-width:355px){.tp-box{padding:14px}.tp small{font-size:10px}.tp-step>div{gap:4px}.tp-row{gap:6px}}
