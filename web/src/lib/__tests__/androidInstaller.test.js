@@ -6,8 +6,8 @@ function setup(user,access){
   const download=vi.fn(async()=>({data:new Blob(['ok'])}));
   const eq=vi.fn(()=>({maybeSingle:async()=>access}));
   const admin=()=>({from:()=>({select:()=>({eq})}),storage:{from:()=>({download})}});
-  const handle=(method='POST')=>serveInstaller(new Request('https://example.test/',{
-    method,body:method==='POST'?JSON.stringify({user_id:'other',path:'unexpected'}):undefined,
+  const handle=(method='POST',version)=>serveInstaller(new Request('https://example.test/',{
+    method,body:method==='POST'?JSON.stringify({version,user_id:'other',path:'unexpected'}):undefined,
   }),async()=>user,admin);
   return {handle,download,eq};
 }
@@ -43,5 +43,19 @@ it('does not save a denied, truncated or substituted installer',async()=>{
   const client=result=>({functions:{invoke:async()=>result}});
   await expect(verifiedInstaller(client({error:{context:{status:403}}}))).rejects.toThrow('owner account');
   await expect(verifiedInstaller(client({data:new Blob(['oops'])}))).rejects.toThrow('Incomplete');
-  await expect(verifiedInstaller(client({data:new Blob([new Uint8Array(9869295)])}))).rejects.toThrow('verification');
+  await expect(verifiedInstaller(client({data:new Blob([new Uint8Array(9883899)])}))).rejects.toThrow('verification');
+});
+it('serves the update only from the authenticated owner folder',async()=>{
+  const {handle,download}=setup({id:'owner'},{data:{enabled:true}});
+  expect((await handle('POST','../something')).status).toBe(400);
+  expect(download).not.toHaveBeenCalled();
+  const response=await handle('POST','0.2.0-test');
+  expect(response.status).toBe(200);
+  expect(download).toHaveBeenCalledWith('owner/GymIQ-Health-0.2.0-test.apk');
+  expect(response.headers.get('Content-Disposition')).toContain('GymIQ-Health-0.2.0-test.apk');
+});
+it('requests the same version as the saved installer',async()=>{
+  const invoke=vi.fn(async()=>({data:null}));
+  await expect(verifiedInstaller({functions:{invoke}})).rejects.toThrow('Incomplete');
+  expect(invoke).toHaveBeenCalledWith('owner-android',expect.objectContaining({body:{version:'0.2.0-test'}}));
 });
