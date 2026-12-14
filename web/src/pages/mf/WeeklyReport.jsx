@@ -109,6 +109,7 @@ export function ReportBody({report:r}){
       <div className="wr-tag">One focus for {r.period.previous?'this':'next'} week</div>
       <h2>{a.title}</h2><p>{a.body}</p><Link to={a.to}>{a.action} →</Link>
     </section>
+    <Link className="wr-coach" to="/workout/partners">Check in with a training partner →</Link>
     <Link className="wr-coach" to="/workout/reviews">Monthly &amp; annual reviews →</Link>
     <Link className="wr-coach" to="/workout/patterns">Explore your training patterns →</Link>
     <div className="wr-grid">
