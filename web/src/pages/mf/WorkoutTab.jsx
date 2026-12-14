@@ -1,11 +1,11 @@
-import {workoutScene, trainingScene, sceneStyle} from '../../lib/scenes.js';
+import {trainingScene} from '../../lib/scenes.js';
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams,useNavigate} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {loadWorkoutWeek,savedWorkoutWeek,weekStart,dayKey,addDays,calendarWeekDays,workoutDayTitle} from '../../lib/workoutWeek.js';
 import {offlineWeek,readView} from '../../lib/deviceCache.js';
-import CanopyLight from '../../shell/CanopyLight.jsx';
+import DailyOverview from './DailyOverview.jsx';
 import {resolveSchedule,weekdays} from '../../lib/trainingSchedule.js';
 import WeekPlanner,{useTrainingSchedule} from './WeekPlanner.jsx';
 import './workoutWeek.css';
@@ -45,34 +45,20 @@ function ProgressDial({completed,goal}){
  </div>
 }
 
-export function TrainingWeekOverview({today,past,calendarDays,days,completed,restDays,restTarget,nextDay,exercises,fromDevice,minutes,onPlan,plan,saved}){
- const next=days.find(day=>day.id===nextDay);
- const list=(exercises||[]).filter(e=>e.day_id===nextDay);
- const later=plan?.nextDate&&plan.nextDate>today;
- return <>
-  <section className="training-week-overview" aria-label="Weekly training overview">
+export function TrainingWeekOverview({today,past,calendarDays,days,completed,restDays,restTarget,hasOverview,onPlan,plan,saved}){
+ return <section className="training-week-overview" aria-label="Weekly training overview">
    <div className="training-overview-heading"><h2>{past?'Week in review':'Your training'}</h2>
     {onPlan&&<button className="edit-plan" onClick={()=>onPlan()}>{saved?'Edit week':'Plan week'}</button>}
    </div>
    <TrainingCalendar days={calendarDays} today={today} slots={plan?.slots} workouts={days} onPlan={onPlan}/>
-   <div className="training-metrics">
+   {hasOverview ? <div className="training-counts daily-rest-counts"><span><b>{restDays}</b>Rest / missed</span><span><b>{restTarget}</b>Planned rest days</span></div> : <div className="training-metrics">
     <ProgressDial completed={completed} goal={days.length}/>
     <div><span className="training-eyebrow">Weekly progress</span>
      <strong>{completed} of {days.length} workouts done</strong>
      <div className="training-counts"><span><b>{restDays}</b>Rest / missed</span><span><b>{restTarget}</b>Planned rest days</span></div>
     </div>
-   </div>
-  </section>
-  {!past&&next&&!fromDevice&&<section className="canopy-workout training-up-next" style={sceneStyle(workoutScene(next,list))}>
-   <div className="training-eyebrow">{plan?.resting?'Rest today · ':''}Up next{later?' · '+dateLabel(plan.nextDate):''}</div>
-   <h2>{displayName(next)}</h2>
-   <strong>{list.length} exercises{minutes>0?'  ·  '+minutes+' min':''}</strong>
-   <small>{list.slice(0,2).map(e=>e.name).join(' · ')}</small>
-   <Link className="btn btn-primary workout-next-button" to={`/workout/day/${nextDay}`}><CanopyLight/>Start next workout</Link>
-  </section>}
-  {!past&&!next&&days.length>0&&completed===days.length&&<p className="week-finished">✓ All workouts completed this week</p>}
-  {!past&&!next&&completed<days.length&&<p className="week-finished">{plan?.resting?'Rest today. ':''}No more workouts scheduled this week.</p>}
- </>
+   </div>}
+  </section>;
 }
 function ProgrammeWorkoutTab({premium=false}){
  const {profile}=useAuth();
@@ -107,19 +93,24 @@ function ProgrammeWorkoutTab({premium=false}){
  const availableRestDates=calendarDays.filter(({date,status})=>date>=today&&!['workout','planned_rest','in_progress'].includes(status)).map(({date})=>date);
  const selectedRestDate=availableRestDates.includes(plannedRestDate)?plannedRestDate:availableRestDates[0];
  const isLoaded=data?.week_start===week;
+ const showDaily=isLoaded&&week===current&&!data.fromDevice&&!data.unfinished&&(!programme||schedule.ready);
  const scene=isLoaded&&!past ? trainingScene({days,exercises:data.exercises,sessions,plan,today}) : null;
- return <TabShell active="workout" title="Your training" scene={scene}>
+ return <TabShell active="workout" title="Your training" scene={showDaily?undefined:scene}>
   <div className="training-page">
+  {showDaily&&<DailyOverview key={profile.id} today={today} userId={profile.id} name={profile.name} scene={scene}
+    days={days} sessions={sessions} plan={plan} completed={completed} exercises={data.exercises}
+    premium={premium} minutes={programme?.session_minutes} displayName={displayName}
+    dial={days.length>0?<ProgressDial completed={completed} goal={days.length}/>:null}/>}
   <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost week-arrow" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg></button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost week-arrow" aria-label="Next week" disabled={busy||(!past&&!canPlan)} onClick={()=>past?setWeek(addDays(week,7)):openPlanner(null,true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button></nav>
   {past&&<button className="btn btn-secondary training-return-week" disabled={busy} onClick={()=>setWeek(current)}>Return to this week</button>}
-  {!premium&&!past&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}
+  {!showDaily&&!premium&&!past&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}
   {error&&<p className="inline-error" role="alert">{error} <button className="btn btn-ghost" onClick={()=>setRetry(n=>n+1)}>Try again</button>{!isLoaded&&readView(profile?.id,'last-training-week')?.data?.week_start&&<Link className="btn btn-secondary" to={`/workout?week=${readView(profile.id,'last-training-week').data.week_start}`}>Open last saved week</Link>}</p>}
   {busy&&!isLoaded&&<div className="mf-card" role="status">Loading your training week…</div>}
   {data?.fromDevice&&<p className="mf-card" role="status">Showing your saved training week. Connect to refresh progress and start or resume a session.</p>}
   {isLoaded&&<>
    {programme?<>
-    <TrainingWeekOverview week={week} today={today} past={past} calendarDays={calendarDays} days={days} completed={completed} restDays={elapsedRestDays.length} restTarget={schedule.rows.some(r=>r.starts_on<=today)?plan.restDates.length:data.rest_target} nextDay={plan.next}
-      minutes={programme.session_minutes} plan={plan} saved={schedule.rows.length>0} onPlan={canPlan?openPlanner:null} exercises={data.exercises} fromDevice={data.fromDevice}/>
+    <TrainingWeekOverview today={today} past={past} calendarDays={calendarDays} days={days} completed={completed} restDays={elapsedRestDays.length} restTarget={schedule.rows.some(r=>r.starts_on<=today)?plan.restDates.length:data.rest_target} hasOverview={showDaily}
+      plan={plan} saved={schedule.rows.length>0} onPlan={canPlan?openPlanner:null}/>
     {schedule.error&&<p role="alert">Couldn’t refresh the weekly plan. <button className="btn btn-ghost" onClick={schedule.reload}>Retry</button></p>}
     {notice&&<p className="subtle" role="status">{notice}</p>}
     {planner&&canPlan&&<WeekPlanner {...planner} days={days} week={week} today={today} schedule={schedule} marked={data.rest_dates||[]}
@@ -132,9 +123,9 @@ function ProgrammeWorkoutTab({premium=false}){
     <div className="workout-week-list">{elapsedRestDays.map(({date,status})=><div key={date} className="workout-rest-row"><span aria-hidden="true">–</span><div><strong>{dateLabel(date)}</strong><small>{status==='planned_rest'?'Rest marked':'Rest / missed · no workout logged'}</small></div><button type="button" className="btn btn-ghost" disabled={busy||!data.can_log_past||!!data.fromDevice} onClick={()=>setRetroDay(date)}>Add workout</button></div>)}</div>
     {!elapsedRestDays.length&&!data.fromDevice&&<p className="subtle">No rest / missed days so far this week.</p>}
     {!past&&<details className="workout-rest-options"><summary>Plan a rest day</summary>{canPlan&&<button className="btn btn-secondary" onClick={()=>openPlanner()}>Edit repeating rest days</button>}{(data.rest_dates||[]).map(date=><div key={date} className="workout-rest-row"><span aria-hidden="true">R</span><div><strong>{dateLabel(date)}</strong><small>Rest marked</small></div><button className="btn btn-ghost" disabled={busy||!data.can_write} onClick={()=>rest(false,date)}>Undo</button></div>)}{trainingDates.has(today)&&<p className="subtle">A workout is already logged today. You can plan a later rest day.</p>}{data.rest_remaining>0&&availableRestDates.length>0&&<div className="workout-rest-planner"><label htmlFor="rest-date">Rest day</label><select id="rest-date" value={selectedRestDate} disabled={busy||!data.can_write} onChange={event=>setPlannedRestDate(event.target.value)}>{availableRestDates.map(date=><option key={date} value={date}>{date===today?'Today':dateLabel(date)}</option>)}</select><button className="btn btn-secondary" disabled={busy||!data.can_write} onClick={()=>rest(true,selectedRestDate)}>Rest just this once</button></div>}{data.rest_target>0&&data.rest_remaining===0&&<p className="subtle">Your planned rest days are already marked.</p>}{!data.rest_target&&<p className="subtle">No rest days are planned in this programme.</p>}</details>}</section>
-   </>:<><section className="training-week-overview"><div className="training-overview-heading"><div><h2>{past?'Week in review':'Your training'}</h2></div></div><TrainingCalendar days={calendarDays} today={today}/>{premium&&!past&&!data.fromDevice&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}</section>
+   </>:<><section className="training-week-overview"><div className="training-overview-heading"><div><h2>{past?'Week in review':'Your training'}</h2></div></div><TrainingCalendar days={calendarDays} today={today}/>{!showDaily&&premium&&!past&&!data.fromDevice&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}</section>
     <section className="workout-rest-card"><div className="training-section-heading"><div><h2>Rest / missed days</h2></div><span>{elapsedRestDays.length} this week</span></div>{data.fromDevice&&<p className="subtle">Connect to confirm your training days.</p>}<div className="workout-week-list">{elapsedRestDays.map(({date})=><div key={date} className="workout-rest-row"><span aria-hidden="true">–</span><div><strong>{dateLabel(date)}</strong><small>Rest / missed · no workout logged</small></div><button type="button" className="btn btn-ghost" disabled={busy||!data.can_log_past||!!data.fromDevice} onClick={()=>setRetroDay(date)}>Add workout</button></div>)}</div>{!elapsedRestDays.length&&!data.fromDevice&&<p className="subtle">No rest / missed days so far this week.</p>}</section>
-    <section className="training-free-records"><h2>Keep building your progress</h2><p className="subtle">Find your saved records and workout history here.</p><div><Link className="btn btn-secondary" to="/workout/stats">Exercise records →</Link><Link className="btn btn-ghost" to="/workout/history">Workout history →</Link></div></section>{!premium&&<PremiumPaywall feature="personalised programmes"/>}{premium&&<div className="training-free-records"><h2>No active programme yet</h2><p className="subtle">Build a programme around your goals, schedule and equipment.</p><div><Link className="btn btn-primary" to="/onboarding?new=1">Build my programme</Link></div></div>}</>}
+    <section className="training-free-records"><h2>Keep building your progress</h2><p className="subtle">Find your saved records and workout history here.</p><div><Link className="btn btn-secondary" to="/workout/stats">Exercise records →</Link><Link className="btn btn-ghost" to="/workout/history">Workout history →</Link></div></section>{!premium&&<PremiumPaywall feature="personalised programmes"/>}{premium&&(!showDaily||trainingDates.has(today))&&<div className="training-free-records"><h2>No active programme yet</h2><p className="subtle">Build a programme around your goals, schedule and equipment.</p><div><Link className="btn btn-primary" to="/onboarding?new=1">Build my programme</Link></div></div>}</>}
   </>}
   <MorningDrills/>
   {retroDay&&<PastWorkoutDialog day={retroDay} onClose={()=>setRetroDay(null)} onSaved={()=>{setRetroDay(null);setRetry(n=>n+1);}}/>}
@@ -145,7 +136,7 @@ function ProgrammeWorkoutTab({premium=false}){
 export default function WorkoutTab(){
  const {profile}=useAuth();const access=useMembership(profile?.id);
  if(access.checking&&!access.member)return <TabShell active="workout" title="Your training" showTitle><p role="status">Opening your training…</p></TabShell>;
- return <ProgrammeWorkoutTab premium={!!access.premium}/>;
+ return <ProgrammeWorkoutTab key={profile?.id} premium={!!access.premium}/>;
 }
 
 
