@@ -34,6 +34,7 @@ export default function ExerciseStats() {
         {targets.map(target=><div className="prev-row target-list-row" key={target.exercise_key}><div><strong>{target.exercise_name}</strong><span>Planned · {Number(target.weight)} kg × {target.reps}</span></div><button className="btn btn-ghost" aria-label={`Edit target for ${target.exercise_name}`} onClick={()=>setTargetExercise({exerciseId:target.exercise_id,name:target.exercise_name})}>Edit target</button></div>)}
       </section>
       <p className="subtle" style={{fontSize:12}}>Logged something incorrectly? Open its weight & rep history and edit the set. Records and totals will be recalculated.</p>
+      {progress.length>0&&<Link className="btn btn-ghost" to="/workout/achievements">View achievement cards →</Link>}
       <ExerciseProgressList progress={progress} onEdit={setEditing} onPreset={setTargetExercise}/>
     </>}
     <SetEditDialog row={editing} onClose={()=>setEditing(null)} onSaved={corrected}/>

@@ -49,6 +49,7 @@ function Highlights({report:r}){
       <div><b>{r.records.length}</b><span>Weight PRs</span></div>
     </div>
     <p>{r.priorSets? (r.sets===r.priorSets?'Same set count':signed(r.sets-r.priorSets)+' working sets')+' vs '+comparison+'.':'No working sets recorded for '+comparison+'.'}</p>
+    {r.sets>0&&<Link className="wr-share" to={'/workout/achievements?week='+(previous?'last':'current')}>Preview weekly card →</Link>}
     {r.manual>0&&<p>Manually added workouts count as sessions only.</p>}
     {r.missingWeek&&<p>Plan unavailable for this week. Only sessions with recorded sets are counted.</p>}
   </section>;

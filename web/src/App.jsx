@@ -25,6 +25,7 @@ const Session = lazy(() => import('./pages/mf/SessionPlayer.jsx'));
 const Summary = lazy(() => import('./pages/mf/WorkoutSummary.jsx'));
 const History = lazy(() => import('./pages/mf/HistoryList.jsx').then(m => ({ default: m.HistoryList })));
 const Stats = lazy(() => import('./pages/mf/ExerciseStats.jsx'));
+const Achievements = lazy(() => import('./pages/mf/Achievements.jsx'));
 const WeeklyReport = lazy(() => import('./pages/mf/WeeklyReport.jsx'));
 const Analytics = lazy(() => import('./pages/mf/TrainingAnalytics.jsx'));
 const PersonalCoach = lazy(() => import('./pages/mf/PersonalCoach.jsx'));
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/workout/session/:dayId" element={secure(<WorkoutUpdateGuard><Session /></WorkoutUpdateGuard>)} />
       <Route path="/workout/history" element={secure(<History />)} />
       <Route path="/workout/stats" element={secure(<Stats />)} />
+      <Route path="/workout/achievements" element={secure(<Achievements />)} />
       <Route path="/workout/report" element={secure(<WeeklyReport />,true)} />
       <Route path="/workout/analytics" element={secure(<Analytics />,true)} />
       <Route path="/workout/progress-story" element={<Navigate to="/workout/analytics" replace />} />
