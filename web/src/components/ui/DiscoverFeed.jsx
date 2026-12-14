@@ -1,3 +1,4 @@
+import {storyPost} from '../../lib/storyPost.js';
 import {useEffect, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {storyImage} from '../../lib/insightScenes.js';
@@ -74,28 +75,38 @@ export default function DiscoverFeed(props) {
 }
 
 export function DiscoverStory({story,saveButton}) {
-  const [message,setMessage] = useState('');
-  async function share() {
-    const url = 'https://www.gym-iq.co.za/insights/'+story.id;
-    try {
-      if (navigator.share) return await navigator.share({title:story.title,url});
-      await navigator.clipboard.writeText(url);
-      setMessage('GymIQ link copied.');
-    } catch (e) {
-      if (e?.name!=='AbortError') setMessage('Could not share. Please try again.');
-    }
-  }
-  return <article>
-    <strong>{story.source_name} · {story.published_date||'Date unavailable'}</strong>
-    <p>{story.summary}</p>
-    <h3>{story.evidence_type?.replaceAll('_',' ')}</h3>
-    <p>{story.evidence_note}</p>
-    <div className="gi-actions">
-      <a href={story.source_url} target="_blank" rel="noopener noreferrer">Read source <Icon name="arrow"/></a>
-      <button type="button" onClick={share}>Share</button>
-      {saveButton}
+  const post = storyPost(story);
+  return <article className="iq-reader" data-url={post.url}>
+    <div>
+      <section className="iq-post">
+        <img src={post.image} alt=""/>
+        <span className="iq-tag">{story.topic}</span>
+        <div className="iq-copy">
+          <h2 className="iq-title" id="insight-sheet-title">{post.headline}</h2>
+          <p>{post.teaser}</p>
+          <div className="iq-brand"><b>GymIQ / Insights</b>gym-iq.co.za</div>
+        </div>
+      </section>
+      <div className="iq-tools">
+        <button type="button" data-iq-action="caption">Copy caption</button>
+        <button type="button" data-iq-action="download">Save image</button>
+        <button type="button" data-iq-action="link">Copy link</button>
+        <button type="button" data-iq-action="share">Share</button>
+      </div>
+      <span role="status"/>
+      <textarea hidden readOnly aria-label="Post text"/>
     </div>
-    {message && <p role="status">{message}</p>}
-    <p className="gi-quiet">AI-assisted summary. Read the original source for context.</p>
+    <div className="iq-info">
+      <div className="iq-source">{story.source_name} · {story.published_date||'Date unavailable'}</div>
+      <h3 className="iq-heading">{story.title===post.headline?'What the research says':story.title}</h3>
+      <p>{story.summary}</p>
+      <h3>{story.evidence_type?.replaceAll('_',' ')}</h3>
+      <p>{story.evidence_note}</p>
+      <div className="gi-actions">
+        <a href={story.source_url} target="_blank" rel="noopener noreferrer">Read source <Icon name="arrow"/></a>
+        {saveButton}
+      </div>
+      <p className="gi-quiet">AI-assisted summary. Read the original source for context.</p>
+    </div>
   </article>;
 }

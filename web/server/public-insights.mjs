@@ -6,7 +6,11 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const path=s=>'/insights/'+s.id;
-const image=s=>'/discover/'+s.topic+'-share.jpg';
+import {storyPost} from '../src/lib/storyPost.js';
+function socialImage(image){
+ return image.startsWith('/discover/') ? image.replace('.webp','-share.jpg') :
+   image.replace('/scenes/','/post-images/').replace('.webp','.jpg');
+}
 const signup='/login?mode=register&ref=insights';
 function safeSource(value){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['nature.com','nih.gov','who.int','cdc.gov','bmj.com','jamanetwork.com','science.org','thelancet.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h))?u.href:null;}catch{return null;}
@@ -19,12 +23,12 @@ function layout({title,description,canonical='/insights',cover='/discover/streng
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
  '<title>'+esc(title)+' | GymIQ Insights</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(url)+'">'+
  (noindex?'<meta name="robots" content="noindex">':'')+
- '<meta property="og:type" content="'+(article?'article':'website')+'"><meta property="og:site_name" content="GymIQ"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(origin+cover)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+esc(origin+cover)+'"><style>'+style+'</style></head><body>'+
+ '<meta property="og:type" content="'+(article?'article':'website')+'"><meta property="og:site_name" content="GymIQ"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(origin+cover)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+esc(origin+cover)+'"><style>'+style+'</style>'+(article?'<link rel="stylesheet" href="/insight-post.css"><script type="module" src="/insight-post.js"></script>':'')+'</head><body>'+
  '<header><nav aria-label="Main navigation"><a class="brand" href="/">GYMIQ</a><a href="/insights">Insights</a><a href="/login">Sign in</a><a class="btn" href="'+esc(signup)+'">Join free</a></nav></header><main>'+body+'</main><footer>GymIQ · Fitness science, made practical. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></body></html>';
 }
 const cta=()=>'<aside class="cta"><div class="eyebrow">Your fitness, informed by science</div><h2>Put what you learn into practice.</h2><p>Join GymIQ to track your workouts and nutrition, explore more insights and discover coaching tools. Start with free logging; premium features are optional.</p><div class="actions"><a class="btn" href="'+esc(signup)+'">Create your free account</a><a class="btn outline" href="/login">Sign in</a><a href="/">Explore the app</a></div><p class="small">On supported devices, open GymIQ in your browser and use Install app or Add to Home Screen to install the web app.</p></aside>';
-const share=s=>{const u=encodeURIComponent(origin+path(s));return '<div class="actions"><a class="btn outline" href="https://www.facebook.com/sharer/sharer.php?u='+u+'" target="_blank" rel="noopener noreferrer">Share on Facebook</a><a class="btn outline" href="https://wa.me/?text='+encodeURIComponent(s.title+' '+origin+path(s))+'" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a></div>';};
-function card(s){return '<article class="card"><a href="'+path(s)+'"><img src="'+image(s)+'" alt="" loading="lazy"></a><div class="card-body"><div class="meta">'+esc(label(s.topic))+' · '+esc(date(s))+'</div><h2><a href="'+path(s)+'">'+esc(s.title)+'</a></h2><p>'+esc(s.summary)+'</p><div class="meta">'+esc(s.source_name)+'</div><a href="'+path(s)+'">Read briefing →</a></div></article>';}
+const share=s=>{const u=encodeURIComponent(origin+path(s));return '<a href="https://www.facebook.com/sharer/sharer.php?u='+u+'" target="_blank" rel="noopener noreferrer">Facebook</a><a class="btn outline" href="https://wa.me/?text='+encodeURIComponent(storyPost(s).caption)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>';};
+function card(s){return '<article class="card"><a href="'+path(s)+'"><img src="'+storyPost(s).image+'" alt="" loading="lazy"></a><div class="card-body"><div class="meta">'+esc(label(s.topic))+' · '+esc(date(s))+'</div><h2><a href="'+path(s)+'">'+esc(s.title)+'</a></h2><p>'+esc(storyPost(s).teaser)+'</p><div class="meta">'+esc(s.source_name)+'</div><a href="'+path(s)+'">Read briefing →</a></div></article>';}
 export function renderFeed(stories,{topic='',q=''}={}){
  const all=stories.filter(validStory),active=topics.includes(topic)?topic:'',term=q.trim().slice(0,120),lower=term.toLowerCase();
  const filtered=all.filter(s=>(!active||s.topic===active)&&(!lower||[s.title,s.summary,s.source_name].some(v=>String(v??'').toLowerCase().includes(lower))));
@@ -33,7 +37,43 @@ export function renderFeed(stories,{topic='',q=''}={}){
 }
 export function renderArticle(s){
  if(!validStory(s))throw Error('Invalid story');
- return layout({title:s.title,description:s.summary,canonical:path(s),cover:image(s),article:true,body:'<article class="article"><a href="/insights">← All insights</a><div class="hero"><div class="eyebrow">'+esc(label(s.topic))+' · Research briefing</div><h1>'+esc(s.title)+'</h1><div class="meta">'+esc(s.source_name)+' · '+esc(date(s))+'</div></div><img src="'+image(s)+'" alt="Conceptual illustration for '+esc(label(s.topic))+'"><h2>What the research says</h2><p>'+esc(s.summary)+'</p><section class="note"><h2>Evidence and limitations</h2><p class="meta">'+esc(String(s.evidence_type??'').replaceAll('_',' '))+'</p><p>'+esc(s.evidence_note)+'</p></section><a class="btn" href="'+esc(safeSource(s.source_url))+'" target="_blank" rel="noopener noreferrer">Read original source ↗</a>'+share(s)+cta()+'<p class="small">AI-assisted summary. Image is conceptual. Read the original source for full context. This is general information, not medical advice.</p><a href="/insights">Explore more research →</a></article>'});
+ const post = storyPost(s);
+ return layout({title:post.headline,description:post.teaser,canonical:path(s),cover:socialImage(post.image),article:true,body:`
+  <a href="/insights">← All insights</a>
+  <article class="iq-reader" data-url="${esc(post.url)}">
+    <div>
+      <section class="iq-post">
+        <img src="${esc(post.image)}" alt=""/>
+        <span class="iq-tag">${esc(s.topic)}</span>
+        <div class="iq-copy">
+          <h1 class="iq-title">${esc(post.headline)}</h1>
+          <p>${esc(post.teaser)}</p>
+          <div class="iq-brand"><b>GymIQ / Insights</b>gym-iq.co.za</div>
+        </div>
+      </section>
+      <div class="iq-tools">
+        <button type="button" data-iq-action="caption">Copy caption</button>
+        <button type="button" data-iq-action="download">Save image</button>
+        <button type="button" data-iq-action="link">Copy link</button>
+        <button type="button" data-iq-action="share">Share</button>
+        ${share(s)}
+      </div>
+      <span role="status"></span>
+      <textarea hidden readOnly aria-label="Post text"></textarea>
+    </div>
+    <div class="iq-info">
+      <div class="iq-source">${esc(s.source_name)} · ${esc(date(s))}</div>
+      <h2 class="iq-heading">${esc(s.title===post.headline?'What the research says':s.title)}</h2>
+      <p>${esc(s.summary)}</p>
+      <section class="note"><h2>Evidence and limitations</h2>
+        <p class="meta">${esc(String(s.evidence_type??'').replaceAll('_',' '))}</p>
+        <p>${esc(s.evidence_note)}</p>
+      </section>
+      <a class="btn" href="${esc(safeSource(s.source_url))}" target="_blank" rel="noopener noreferrer">Read original source ↗</a>
+      <p class="small">AI-assisted summary. Image is conceptual. Read the original source for full context. This is general information, not medical advice.</p>
+      <a href="/insights">Explore more research →</a>
+    </div>
+  </article>${cta()}`});
 }
 function errorPage(status){return layout({title:status===404?'Briefing not found':'Insights temporarily unavailable',description:'Explore GymIQ Insights.',noindex:true,body:'<section class="hero"><h1>'+(status===404?'Briefing not found':'Insights temporarily unavailable')+'</h1><p>'+(status===404?'This link may be invalid.':'Please try again shortly.')+'</p><a class="btn" href="/insights">Browse insights</a></section>'});}
 export async function handler(req,res){
