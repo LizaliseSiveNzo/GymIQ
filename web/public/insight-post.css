@@ -1,0 +1,52 @@
+main:has(.iq-reader),body:has(main .iq-reader) nav{max-width:1220px}
+.iq-reader{display:grid;gap:26px;align-items:start;margin:18px auto;max-width:650px;overflow-wrap:anywhere}
+.iq-reader>*{min-width:0}
+.iq-post{position:relative;overflow:hidden;background:linear-gradient(120deg,#173f32,#09251e);color:white;border-radius:22px;box-shadow:0 10px 30px #082f201a;container-type:inline-size;font-family:system-ui,sans-serif}
+.iq-post img{width:100%;height:clamp(145px,49cqw,37svh);object-fit:cover;display:block}
+.iq-post .iq-copy{padding:5cqw 6cqw}
+.iq-post .iq-tag{position:absolute;top:5cqw;left:5cqw;border-radius:99px;background:#d7ff88;color:#152f25;padding:7px 14px;font:800 clamp(10px,2.2cqw,13px)/1.2 system-ui;letter-spacing:.11em;text-transform:uppercase}
+.iq-post .iq-title{font:760 clamp(23px,6.6cqw,42px)/1.06 system-ui;letter-spacing:-.043em;color:#fff;text-wrap:balance;margin:0}
+.iq-post .iq-copy p{font:450 clamp(15px,3.5cqw,20px)/1.42 system-ui;color:#e2efdf;margin:3cqw 0 4cqw;text-wrap:pretty}
+.iq-post .iq-brand{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff36;padding-top:3cqw;font:600 clamp(11px,2.5cqw,14px)/1.2 system-ui;color:#c6dacc}
+.iq-brand b{font-size:1.32em;letter-spacing:-.04em;color:#daff8a}
+.iq-tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.iq-tools button,.iq-tools a{cursor:pointer;font:700 14px/1.2 system-ui;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:11px 15px;min-height:44px;background:white;border:1px solid #cad7ca;border-radius:99px;color:#173f32}
+.iq-tools button:first-child{background:#193c31;color:white;border-color:#193c31}
+.iq-tools :is(button,a):hover{background:#d7ff88;color:#152f25}
+.iq-reader [role=status]{display:block;color:#37523c;font:600 14px/1.5 system-ui}
+.iq-reader [role=status]:not(:empty){margin-top:10px}
+.iq-reader textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;background:white;color:#122f23}
+.iq-info{padding:6px 0}
+.iq-info .iq-source{color:#52684d;font:700 13px/1.5 system-ui;margin-bottom:14px}
+.iq-info .iq-heading{font:750 clamp(22px,2vw,30px)/1.15 system-ui;letter-spacing:-.035em;margin:0 0 15px}
+.iq-info p{line-height:1.55}
+dialog.gi-sheet.iq-dialog{max-height:95dvh}
+.iq-dialog .gi-inner{padding:42px 12px 14px}
+.iq-dialog .gi-x{top:4px;right:10px}
+.iq-dialog .iq-reader{margin:8px auto}
+@media(min-width:940px){
+ dialog.gi-sheet.iq-dialog{width:min(95vw,1200px);inset:0;margin:auto;border-radius:28px}
+ .iq-dialog .gi-inner{padding:34px}
+ .iq-reader{grid-template-columns:1.16fr 1fr;gap:clamp(30px,4vw,60px);max-width:none}
+ .iq-dialog .iq-info{padding-right:18px}
+}
+@media(max-width:520px){
+ body:has(main .iq-reader) nav{flex-wrap:nowrap;gap:9px;font-size:13px;padding:10px}
+ body:has(main .iq-reader) nav .brand{font-size:18px}
+ body:has(main .iq-reader) nav .btn{padding:9px}
+ main:has(.iq-reader){padding:10px 12px}
+ .iq-reader{margin:10px auto}
+ .iq-tools>*{flex:1 0 auto}
+}
+
+main .iq-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+main .iq-tools>*{padding-inline:4px}
+.iq-info .btn+.small{margin-top:16px}
+@media(max-width:365px){main .iq-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:940px) and (max-height:800px){
+ .iq-post img{height:29svh}
+ .iq-post .iq-copy{padding:4cqw 5cqw}
+ .iq-post .iq-title{font-size:min(5.8cqw,34px)}
+ .iq-post .iq-copy p{font-size:17px;margin:14px 0}
+ main:has(.iq-reader){padding-top:8px}
+}

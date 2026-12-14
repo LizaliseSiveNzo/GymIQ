@@ -57,11 +57,11 @@ export function InsightSheet({item, onClose, children}) {
     dialog.showModal();
     return ()=>dialog.close();
   },[]);
-  return <dialog ref={ref} className="gi-sheet" aria-labelledby="insight-sheet-title"
+  return <dialog ref={ref} className={item?.kind==='story'?'gi-sheet iq-dialog':'gi-sheet'} aria-labelledby="insight-sheet-title"
     onCancel={e=>{if(e.target===ref.current) onClose()}} onClick={e=>{if(e.target===ref.current) onClose()}}>
     <div>
       <button type="button" className="gi-x" aria-label="Close" onClick={onClose}><Icon name="close"/></button>
-      {item ? <div className="gi-cover">
+      {item?.kind==='story' ? null : item ? <div className="gi-cover">
         <img className="gi-mainimage" alt="" src={item.cover}/>
         <small>{item.label}</small><h2 id="insight-sheet-title">{item.title}</h2>
       </div> : <h2 id="insight-sheet-title">Saved</h2>}
