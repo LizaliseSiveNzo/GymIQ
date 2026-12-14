@@ -1,0 +1,37 @@
+// The destination is derived exclusively from the authenticated user. Never
+// accept a user id, storage path or redirect from the browser.
+const file = 'GymIQ-Health-0.1.0-test.apk';
+const bucket = 'gymiq-owner-builds';
+const headers = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff'
+};
+const fail = status => new Response(null, {status, headers});
+
+export async function serveInstaller(req, authenticate, admin) {
+  if (req.method === 'OPTIONS') return fail(204);
+  if (req.method !== 'POST') return fail(405);
+  try {
+    const user = await authenticate(req);
+    if (!user?.id) return fail(401);
+    const db = admin();
+    const access = await db.from('owner_dashboard_access')
+      .select('enabled').eq('user_id', user.id).maybeSingle();
+    if (access.error) return fail(503);
+    if (access.data?.enabled !== true) return fail(403);
+    const result = await db.storage.from(bucket).download(user.id + '/' + file);
+    if (result.error || !result.data) return fail(503);
+    return new Response(result.data, {
+      headers: {
+        ...headers,
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="' + file + '"'
+      }
+    });
+  } catch {
+    return fail(503);
+  }
+}

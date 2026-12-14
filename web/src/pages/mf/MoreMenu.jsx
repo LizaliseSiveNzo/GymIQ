@@ -127,7 +127,7 @@ export default function MoreMenu() {
     <div className="account-title"><span className="account-eyebrow">YOUR GYMIQ</span><h1>Your account</h1><p>Membership, settings and support in one place.</p></div>
     {error && <div className="inline-error" role="alert">{error}</div>}
     {notice && <p className="mf-card" role="status">{notice}</p>}
-    <OwnerDashboardLink userId={profile.id}/>
+    <OwnerDashboardLink userId={profile.id} online={online}/>
     {params.get('payment') === 'processing' && <p className="mf-card" role="status">We are checking your payment with Yoco. Access updates after payment is confirmed. If it takes longer, use “Refresh status” or contact support.</p>}
     {['cancelled','failed'].includes(params.get('payment')) && <p className="mf-card">Checkout was {params.get('payment')}. Your membership has not changed.</p>}
     {active && member?.kind === 'paid' ? <section id="membership" className="membership-active account-panel" aria-label="Active premium membership">

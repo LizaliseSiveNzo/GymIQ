@@ -1,0 +1,15 @@
+.account-redesign .android-health{background:linear-gradient(120deg,#f9fff0,#fff 78%);overflow-wrap:anywhere}
+.android-health .ah-heading{display:flex;align-items:center;gap:12px}
+.android-health .ah-heading svg{flex:none}
+.android-health .account-eyebrow{display:block;margin:0 0 3px}
+.account-redesign .android-health .btn{min-height:48px;height:auto;white-space:normal;line-height:1.35;padding:12px 14px;text-align:center}
+.android-health .ah-size{margin:8px 0 14px;text-align:center;color:#506659;font-size:.76rem}
+.android-health details{border-top:1px solid #dce8d9;padding-top:12px}
+.android-health summary{font-size:.91rem;cursor:pointer;font-weight:750;color:#20482e;padding:5px 0}
+.android-health ol{margin:10px 0 0;padding-left:22px;font-size:.88rem;line-height:1.5;color:#355643}
+.android-health li{margin:0 0 12px;padding-left:4px}
+.android-health li::marker{font-weight:800;color:#215936}
+.android-health .ah-status{border-radius:16px;background:#e6fac2;color:#163820;font-size:.91rem;line-height:1.45;padding:14px}
+.android-health .ah-status a{color:inherit;font-weight:800;text-decoration:underline}
+.account-redesign .android-health p[role=alert]{color:#8c341e}
+.account-redesign .android-health details p{margin-bottom:0}

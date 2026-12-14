@@ -1,0 +1,47 @@
+import {expect,it,vi} from 'vitest';
+import {serveInstaller} from '../../../../supabase/functions/_shared/ownerAndroid.js';
+import {verifiedInstaller} from '../androidInstaller.js';
+
+function setup(user,access){
+  const download=vi.fn(async()=>({data:new Blob(['ok'])}));
+  const eq=vi.fn(()=>({maybeSingle:async()=>access}));
+  const admin=()=>({from:()=>({select:()=>({eq})}),storage:{from:()=>({download})}});
+  const handle=(method='POST')=>serveInstaller(new Request('https://example.test/',{
+    method,body:method==='POST'?JSON.stringify({user_id:'other',path:'unexpected'}):undefined,
+  }),async()=>user,admin);
+  return {handle,download,eq};
+}
+
+it('never fetches a file if a session or live owner grant is missing',async()=>{
+  for(const [user,access,status] of [
+    [null,null,401],[{id:'a'},{data:null},403],[{id:'b'},{data:{enabled:false}},403],
+    [{id:'c'},{error:true},503],
+  ]){
+    const {handle,download}=setup(user,access);
+    expect((await handle()).status).toBe(status);
+    expect(download).not.toHaveBeenCalled();
+  }
+});
+it('only reads the authenticated owner’s private build and prevents caching',async()=>{
+  const {handle,download,eq}=setup({id:'owner'},{data:{enabled:true}});
+  expect((await handle('GET')).status).toBe(405);
+  expect((await handle('OPTIONS')).status).toBe(204);
+  expect(download).not.toHaveBeenCalled();
+  const response=await handle();
+  expect(response.status).toBe(200);
+  expect(eq).toHaveBeenCalledWith('user_id','owner');
+  expect(download).toHaveBeenCalledWith('owner/GymIQ-Health-0.1.0-test.apk');
+  expect(response.headers.get('Cache-Control')).toContain('no-store');
+  expect(await response.text()).toBe('ok');
+});
+it('fails closed on missing storage object',async()=>{
+  const {handle,download}=setup({id:'new'},{data:{enabled:true}});
+  download.mockResolvedValueOnce({error:true});
+  expect((await handle()).status).toBe(503);
+});
+it('does not save a denied, truncated or substituted installer',async()=>{
+  const client=result=>({functions:{invoke:async()=>result}});
+  await expect(verifiedInstaller(client({error:{context:{status:403}}}))).rejects.toThrow('owner account');
+  await expect(verifiedInstaller(client({data:new Blob(['oops'])}))).rejects.toThrow('Incomplete');
+  await expect(verifiedInstaller(client({data:new Blob([new Uint8Array(9869295)])}))).rejects.toThrow('verification');
+});
