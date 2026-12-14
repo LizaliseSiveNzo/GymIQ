@@ -1,0 +1,166 @@
+import React, { useRef, useState } from 'react';
+
+const signup = '/login?mode=register';
+const paths = {
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  go: 'M5 19 19 5M5 5h14v14',
+  down: 'M12 4v16m-6-6 6 6 6-6',
+  zoom: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  workout: 'M6 5v14M3 8v8M18 5v14m3-11v8M6 12h12',
+  food: 'M3 11h18a9 9 0 0 1-18 0Zm5 10h8M7 7c0-2 2-2 2-4m4 4c0-2 2-2 2-4',
+  coach: 'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+  progress: 'M4 19v-5m5 5V9m5 10v-7m5 7V4',
+  check: 'm4 12 5 5L20 6',
+};
+function Icon({ name }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>;
+}
+function Brand() {
+  return <a className="gi-brand" href="/" aria-label="GymIQ home">GYM<span>IQ</span></a>;
+}
+function Start({ children }) {
+  return <a className="gi-btn" href={signup}>{children}<Icon name="go"/></a>;
+}
+const features = [
+  {
+    id:'workout', title:'Workouts', heading:'Workout tracking',
+    copy:'Follow your weekly programme or train freestyle. See each exercise in two positions, check your last set and log the next one. Use the rest timer between sets. Short on time? Pick three Morning Drills.',
+    screens:[
+      ['working-sets','Working sets','Incline barbell bench press with previous sets, completed reps and a running rest timer'],
+      ['training-week','Weekly plan','A five-workout training week with two rest days and a push session up next'],
+    ],
+  },
+  {
+    id:'progress', title:'Records', heading:'Records and progress',
+    copy:'Tap Records to see your heaviest set, most reps and last session without leaving your workout. In this example, the last session was 60 kg for 8 reps. The heaviest set was 65 kg for 6. You can also compare exercises that train the same muscles.',
+    screens:[
+      ['exercise-records','Personal records','Incline barbell bench press records open over the workout, with a 65 kg heaviest set and a 60 kg last session'],
+    ],
+  },
+  {
+    id:'food', title:'Calorie Bank', heading:'From plate to food diary',
+    copy:'Search South African foods, scan a barcode or snap a meal. Check the portion and calorie estimate before saving. See how much protein, carbohydrate and fat you’ve logged today, then schedule meals you eat regularly.',
+    screens:[
+      ['calorie-bank','Food diary','The Calorie Bank shows calories and macros for beef sirloin and brown rice'],
+      ['snap-a-meal','Snap a meal','A chicken thigh photo with a calorie estimate and an editable serving size before logging'],
+    ],
+  },
+  {
+    id:'coach', title:'AI coaching', heading:'Ask about your routine',
+    copy:'Ask Chat Coach how your training week looks. In this example it spots a gap in lower-body training and suggests how to adjust the split. Prefer to talk? Open Live Coach for a voice conversation, with an optional camera where available.',
+    screens:[
+      ['chat-coach','Chat Coach','Chat Coach reviews a five-day routine and suggests balancing the training split'],
+      ['live-coach','Live Coach','Live Coach connecting with controls for the microphone, camera and captions'],
+    ],
+  },
+];
+
+function FeatureTour() {
+  const viewer = useRef(null);
+  const [expanded, setExpanded] = useState(null);
+  function enlarge(event, id, alt) {
+    if (!viewer.current?.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setExpanded({id, alt});
+    viewer.current.showModal();
+    viewer.current.scrollTop = 0;
+  }
+  return <section className="gi-wrap gi-section" id="features" aria-labelledby="tour-heading">
+    <div className="gi-tour">
+      <div className="gi-kicker">Inside GymIQ</div>
+      <h2 id="tour-heading">A closer look.</h2>
+      <div className="gi-choices" role="group" aria-label="Explore GymIQ features">
+        {features.map((item, i) => <React.Fragment key={item.id}>
+          <input className="gi-radio" type="radio" name="tour" id={'tour-'+item.id} defaultChecked={i===0}/>
+          <label className="gi-tab" htmlFor={'tour-'+item.id}><Icon name={item.id}/>{item.title}</label>
+          <div className="gi-panel">
+            <h3>{item.heading}</h3>
+            <p>{item.copy}</p>
+            <div className="gi-screens" role="group" aria-label={item.title+' screenshots'}>
+              {item.screens.map(([id,label,alt], j) => <React.Fragment key={id}>
+                {item.screens.length>1 && <>
+                  <input className="gi-radio" type="radio" name={item.id+'-screen'} id={'screen-'+id} defaultChecked={j===0}/>
+                  <label htmlFor={'screen-'+id}>{label}</label>
+                </>}
+                <figure className={'gi-visual gi-'+id}>
+                  <img src={'/tour/'+id+'.webp'} width="1080" height="2119" loading="lazy" decoding="async" alt={alt}/>
+                  <a className="gi-enlarge" href={'/tour/'+id+'.webp'} aria-label={'Enlarge '+label+' screenshot'}
+                    onClick={event=>enlarge(event,id,alt)}><Icon name="zoom"/></a>
+                </figure>
+              </React.Fragment>)}
+            </div>
+          </div>
+        </React.Fragment>)}
+      </div>
+    </div>
+    <dialog ref={viewer} className="gi-viewer" aria-label="Enlarged screenshot"
+      onClick={event=>{ if (event.target===event.currentTarget) event.currentTarget.close(); }}>
+      <form method="dialog"><button aria-label="Close screenshot">×</button></form>
+      {expanded && <img src={'/tour/'+expanded.id+'.webp'} width="1080" height="2119" alt={expanded.alt}/>}
+    </dialog>
+  </section>;
+}
+
+const questions = [
+  ['What is GymIQ?', 'GymIQ is a workout tracker and calorie counter built for South Africa. Use it in your phone browser to plan training, record sets, log meals and see your progress. You can also add it to your home screen.'],
+  ['Can I keep using GymIQ after the trial?', 'Yes. You get seven days of Premium without a card. If you choose not to pay, freestyle workouts, history, exercise records and manual food logging stay free.'],
+  ['How much does GymIQ Premium cost?', 'The introductory price is R100 for 30 days. Longer plans cost R300 for 90 days, R600 for 180 days or R1,200 for 365 days. Pay through Yoco and renew manually. There is no automatic debit.'],
+  ['How does food tracking work with South African meals?', 'Search the food database for local ingredients and products, or use a photo to estimate a meal. Check the serving size and adjust the entry to match your plate. Calories and macros are estimates.'],
+  ['Can I use GymIQ at home?', 'Yes. Choose bodyweight movements, explore calisthenics skills or use Morning Drills. If you train in a gym, you can swap an exercise when the equipment you need is busy.'],
+];
+function Plan({ premium=false, items }) {
+  return <article className={'gi-plan'+(premium?' gi-premium':'')}>
+    <h3>{premium?'Premium':'Free'}</h3>
+    <p><strong>{premium?'R100':'R0'}</strong> {premium?'for 30 days · Introductory price':'No subscription needed'}</p>
+    <ul>{items.map(item=><li key={item}><Icon name="check"/>{item}</li>)}</ul>
+    <Start>{premium?'Try Premium for 7 days':'Create a free account'}</Start>
+  </article>;
+}
+export default function HomePage() {
+  return <div className="gi-home">
+    <a className="gi-skip" href="#features">Skip to features</a>
+    <header className="gi-hero">
+      <img className="gi-cover" src="/discover/strength.webp" alt="" width="1600" height="900"/>
+      <nav className="gi-wrap gi-nav" aria-label="Website">
+        <Brand/>
+        <div className="gi-links"><a href="#features">Features</a><a href="#plans">Pricing</a><a href="/insights">Insights</a><a href="#faq">FAQ</a></div>
+        <div className="gi-user"><a href="/login">Sign in</a><Start>Get started</Start></div>
+      </nav>
+      <div className="gi-wrap gi-intro">
+        <div className="gi-kicker">Built for South Africa</div>
+        <h1>What did you lift<br/><em>last time?</em></h1>
+        <p>Check your previous sets without leaving your workout. GymIQ helps you plan your training with an AI coach and track calories in South African meals.</p>
+        <div className="gi-actions"><Start>Start free</Start><a href="#features">Explore features <Icon name="down"/></a></div>
+        <small>7 days of Premium free · No card needed</small>
+        <aside className="gi-record" aria-label="Example exercise record">
+          <div><small>Incline bench press · Last session</small><strong>60 kg <span>× 8 reps</span></strong></div>
+          <Icon name="workout"/>
+        </aside>
+      </div>
+    </header>
+    <main>
+      <FeatureTour/>
+      <section className="gi-read">
+        <img src="/discover/mobility.webp" alt="" loading="lazy"/>
+        <div className="gi-wrap"><div className="gi-kicker">GymIQ Insights</div>
+          <h2>Between workouts.</h2>
+          <p>Read about strength training, nutrition and recovery. Follow each article back to its original source.</p>
+          <a href="/insights" className="gi-btn">Browse articles <Icon name="arrow"/></a>
+        </div>
+      </section>
+      <section className="gi-wrap gi-section" id="plans">
+        <div className="gi-kicker">Plans and pricing</div><h2>Start free. Choose later.</h2>
+        <div className="gi-plans">
+          <Plan items={['Freestyle workouts and rest timers','Exercise records and history','Food diary and calorie targets','Up to 3 meal photo scans a day']}/>
+          <Plan premium items={['Everything in Free','Personal workout programmes','Daily meal plans and AI coaching','Advanced training analytics']}/>
+        </div>
+        <p className="gi-note">Renew manually through Yoco. No automatic debit. AI features and photo scans are subject to availability and usage limits.</p>
+      </section>
+      <section className="gi-wrap gi-section gi-faq" id="faq">
+        <div><div className="gi-kicker">FAQ</div><h2>Good to know.</h2></div>
+        <div>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+    </main>
+    <footer><div className="gi-wrap"><Brand/><a href="/insights">Insights</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><span>© {new Date().getFullYear()} GymIQ · Lizalise Nzo</span></div></footer>
+  </div>;
+}
