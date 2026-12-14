@@ -98,6 +98,7 @@ export function PatternView({data,retry}){
       {[4,8].map(n=><button key={n} aria-pressed={weeks===n} onClick={()=>setWeeks(n)}>{n} weeks</button>)}
     </div>
     <Headline r={r}/>
+    <Link to="/coach/adaptive">Explore these patterns with Adaptive Coach →</Link>
     {(r.missingPlan||r.missingRatings)&&<div role="status" className="pt-note">
       {r.missingPlan?'Schedule comparison unavailable. ':''}{r.missingRatings?'Effort unavailable. ':''}
       {retry&&<button onClick={retry}>Retry</button>}
