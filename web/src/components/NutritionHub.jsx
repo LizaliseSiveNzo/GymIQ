@@ -40,7 +40,7 @@ async function invoke(body){
   if(data?.error)throw Error(data.error);
   return data;
 }
-export default function NutritionHub({userId,dateSlot,section='home',onSectionChange=()=>{},insightRecipeId=null,onInsightConsumed=()=>{}}){
+export default function NutritionHub({userId,dateSlot,onSceneDay,section='home',onSectionChange=()=>{},insightRecipeId=null,onInsightConsumed=()=>{}}){
   const sync=useLogSync();
   const setCoachPageContext=useCoachPageContext();
   const [recent,setRecent]=useState([]),[favourites,setFavourites]=useState([]);
@@ -56,6 +56,8 @@ export default function NutritionHub({userId,dateSlot,section='home',onSectionCh
   const [photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState(''),[photoPreview,setPhotoPreview]=useState(null),[photoItems,setPhotoItems]=useState(null),[photoProduct,setPhotoProduct]=useState(null);
   const photoInput=useRef(null),galleryInput=useRef(null),foodWriteLock=useRef(false),editorNewCardId=useRef(null),openedInsight=useRef(null);
   const today=localDay();
+  const sceneDay=section==='plan' && planDate ? planDate : day;
+  useEffect(()=>{onSceneDay?.(sceneDay);},[onSceneDay,sceneDay]);
   const goalDialog=useRef(null);
   const [goalDismissed,setGoalDismissed]=useState(false);
   useEffect(()=>{setCoachPageContext({kind:'nutrition',day});return()=>setCoachPageContext(null);},[day,setCoachPageContext]);

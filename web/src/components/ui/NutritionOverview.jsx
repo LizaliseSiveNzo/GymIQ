@@ -1,3 +1,4 @@
+import {foodScene, sceneStyle} from '../../lib/scenes.js';
 import {weekOf} from '../../lib/mealSchedule.js';
 import CanopyLight from '../../shell/CanopyLight.jsx';
 import './foodOverview.css';
@@ -11,7 +12,7 @@ export default function NutritionOverview({day,today,days,busy,period,setPeriod,
   const progress=guideKnown&&summary.guide>0?Math.min(1,summary.logged/summary.guide):0;
   const left=summary.guide-summary.logged;
   const logged=format(summary.logged);
-  return <section className="fuel-bank" aria-label="Calorie overview">
+  return <section className="fuel-bank" style={sceneStyle(foodScene('home',day))} aria-label="Calorie overview">
     <div className="fuel-heading">
       <h1>Calorie view</h1>
       <select aria-label="Food summary period" value={period} onChange={event=>setPeriod(event.target.value)}>

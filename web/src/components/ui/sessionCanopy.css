@@ -8,12 +8,18 @@
   content:""; position:absolute; inset:0; pointer-events:none; z-index:-1; border-radius:inherit;
 }
 .session-canopy::before {
-  left:18%; background:url(/discover/strength.webp) 50% 20% / cover;
+  left:auto; width:min(100%,440px);
+  mask-image:linear-gradient(90deg,transparent,#000 32%);
+  background:var(--gym-scene,url(/discover/strength.webp)) 50% var(--gym-focus,20%) / cover;
   border-bottom-left-radius:0;
 }
 .session-canopy::after {
-  background:linear-gradient(90deg,#0d2819 18%,#0f2c1dc9 33%,#16331a05 71%),
+  background:linear-gradient(90deg,#0d2819e8 4%,#0f2c1dcb 33%,#16331a29 71%),
     linear-gradient(0deg,#051d13cc,transparent 58%,#071b1933);
+}
+.session-canopy[data-scene="chest"]::before {
+  right:min(12%,60px);
+  mask-image:linear-gradient(90deg,transparent,#000 32%,#000 89%,transparent);
 }
 .session-canopy>.canopy-light {bottom:25%}
 .mf-app .session-readiness-dialog .launch-actions .btn {
@@ -35,7 +41,7 @@
 .session-banner {grid-column:1/-1;min-width:0;position:relative;text-shadow:0 1px 5px #0f2415}
 .session-workout-name {display:flex;align-items:center;gap:7px;letter-spacing:.11em;text-transform:uppercase;color:#edffb9;font-size:11px;font-weight:800;overflow-wrap:anywhere}
 .session-workout-name::before {content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#e6ff80;box-shadow:0 0 10px #dbff5f}
-.mf-app .session-banner h1 {margin:7px 0;color:white;font-size:clamp(26px,8.35vw,35px);line-height:1.07;letter-spacing:-.05em;overflow-wrap:anywhere;text-wrap:balance}
+.mf-app .session-banner h1 {margin:7px 0;max-width:78%;color:white;font-size:clamp(26px,8.35vw,35px);line-height:1.07;letter-spacing:-.05em;overflow-wrap:anywhere;text-wrap:balance}
 .session-controls,.session-empty-clock,.session-modal-title,.session-log-title {display:flex;align-items:center;gap:10px}
 .session-controls {font-size:12px;color:#f6faf1;font-weight:650}
 .session-controls button,.exercise-rail button,.session-log button,.session-modal button {cursor:pointer;font:inherit}

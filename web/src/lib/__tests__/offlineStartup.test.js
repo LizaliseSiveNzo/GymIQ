@@ -20,7 +20,7 @@ describe('Fast, account-scoped saved screens',()=>{
 
 function worker({cacheUnavailable=false,cacheFull=false}={}){
  const handlers={},stores=new Map();
- const cache=name=>{if(cacheUnavailable)throw Error('Cache blocked');if(!stores.has(name))stores.set(name,new Map());const rows=stores.get(name);return{addAll:async urls=>{for(const url of urls)rows.set(url,{url,ok:true,clone(){return this;}});},match:async req=>rows.get(typeof req==='string'?req:new URL(req.url).pathname),put:async(req,res)=>{if(cacheFull)throw Error('Quota exceeded');rows.set(req.url,res);},keys:async()=>[...rows.keys()],delete:async key=>rows.delete(key)};};
+ const cache=name=>{if(cacheUnavailable)throw Error('Cache blocked');if(!stores.has(name))stores.set(name,new Map());const rows=stores.get(name);return{addAll:async urls=>{for(const url of urls)rows.set(url,{url,ok:true,clone(){return this;}});},match:async req=>rows.get(typeof req==='string'?req:new URL(req.url).pathname),put:async(req,res)=>{if(cacheFull)throw Error('Quota exceeded');rows.set(new URL(req.url).pathname,res);},keys:async()=>[...rows.keys()],delete:async key=>rows.delete(key)};};
  const fetch=vi.fn(async()=>{throw Error('Offline');});
  const self={location:{origin:'https://gym.test'},addEventListener:(name,fn)=>{handlers[name]=fn;},clients:{claim:vi.fn()},skipWaiting:vi.fn()};
  vm.runInNewContext(readFileSync(new URL('../../../build/service-worker.js',import.meta.url),'utf8').replace('__BUILD_ID__','test').replace('__PRECACHE__',JSON.stringify(['/index.html','/app.html','/assets/main-abc.js'])),{self,caches:{open:async name=>cache(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},URL,fetch});
@@ -39,6 +39,17 @@ describe('Installed app offline cache',()=>{
  });
  it('opens the public homepage for root visits',async()=>{const w=worker();let install;w.handlers.install({waitUntil:p=>{install=p;}});await install;const response=await w.request('https://gym.test/?ref=home','navigate');expect(response.url).toBe('/index.html');});
  it('opens deep links with query strings from the shell while the network is unavailable',async()=>{const w=worker();let install;w.handlers.install({waitUntil:p=>{install=p;}});await install;const response=await w.request('https://gym.test/bank?section=builder','navigate');expect(response.url).toBe('/app.html');expect(w.fetch).not.toHaveBeenCalled();});
+ it('caches only previously viewed public workout and food scenes for offline use',async()=>{
+  const w=worker(),response={ok:true,type:'basic',clone(){return this;}};
+  for(const key of ['core','breakfast']){
+   const url='https://gym.test/scenes/'+key+'.webp';
+   w.fetch.mockResolvedValueOnce(response);
+   expect(await w.request(url)).toBe(response);
+   expect(await w.request(url)).toBe(response);
+   expect(await w.request(url+'?private=yes')).toBeUndefined();
+  }
+  expect(w.fetch).toHaveBeenCalledTimes(2);
+ });
  it('lets public Discover share pages reach the server instead of the cached app shell',async()=>{const w=worker();expect(await w.request('https://gym.test/discover/share/123','navigate')).toBeUndefined();});
  it('serves precached code without waiting for network retries',async()=>{const w=worker();let install;w.handlers.install({waitUntil:p=>{install=p;}});await install;expect((await w.request('https://gym.test/assets/main-abc.js')).url).toBe('/assets/main-abc.js');expect(w.fetch).not.toHaveBeenCalled();});
  it('never intercepts authentication, private APIs, AI, checkout or writes',async()=>{const w=worker();for(const path of ['https://project.supabase.co/rest/v1/users','https://gym.test/api/private','https://gym.test/assets/a.js?token=private'])expect(await w.request(path)).toBeUndefined();expect(await w.request('https://gym.test/workout','navigate','POST')).toBeUndefined();expect(w.fetch).not.toHaveBeenCalled();});

@@ -81,10 +81,10 @@
 .training-page .canopy-workout::before,.training-page .canopy-workout::after {
  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1
 }
-.training-page .canopy-workout::before {left:19%;right:-21%;background:url(/discover/strength.webp) center 30%/cover}
-.training-page .drill-cover::before {inset:0;background:url(/discover/longevity.webp) 63% 28%/cover}
+.training-page .canopy-workout::before {left:auto;width:min(100%,480px);mask-image:linear-gradient(90deg,transparent,#000 34%);background:var(--gym-scene,url(/discover/strength.webp)) center var(--gym-focus,35%)/cover}
+
 .training-page .canopy-workout::after {
- background:linear-gradient(90deg,#0e2e1b 19%,#132b1acf 32%,#0a1f0b22 70%,transparent),linear-gradient(0deg,#081b0fbe,transparent 58%)
+ background:linear-gradient(90deg,#0e2e1be6 4%,#132b1acf 32%,#0a1f0b36 70%,transparent),linear-gradient(0deg,#081b0fbe,transparent 58%)
 }
 .mf-app .training-page .canopy-workout .training-eyebrow {color:#efffb8;display:flex;align-items:center;gap:7px;text-shadow:0 1px 5px #132f12}
 .canopy-workout .training-eyebrow:before {content:"";width:7px;height:7px;border-radius:50%;background:#edff88;box-shadow:0 0 11px #dafa53}

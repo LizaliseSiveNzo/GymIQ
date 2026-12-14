@@ -16,6 +16,13 @@
   background-image:linear-gradient(90deg,#062312b8,#071d1129 78%),linear-gradient(0deg,#0c240fd6,transparent 70%),url('/canopy.webp');
   background-size:cover; background-position:50% 8%;
 }
+.mf-app .mf-header.has-scene {
+  background-image:linear-gradient(90deg,#062312bc,#071d1129 78%),linear-gradient(0deg,#0c240fd6,transparent 70%),
+    linear-gradient(90deg,#163622,transparent 38%),var(--gym-scene);
+  background-repeat:no-repeat;
+  background-size:cover,cover,min(100%,420px) 100%,min(100%,420px) auto;
+  background-position:center,center,right center,right var(--gym-focus);
+}
 .mf-app .mf-header-brand {position:relative; gap:6px; min-height:43px; align-items:center}
 .mf-app .mf-header .app-wordmark {
   font-size:clamp(25px,7.6vw,31px); font-weight:850; letter-spacing:-.07em;
