@@ -15,6 +15,7 @@ export default function TrainingMenu(){
    <Link to="/exercises" onClick={close}><span>Exercise library</span><span aria-hidden="true">↗</span></Link>
    <button type="button" onClick={()=>{close();openTimer();}}><span>Timer{timerRunning?' · running':''}</span><span aria-hidden="true">◷</span></button>
    <span className="training-tools-group training-tools-divider">Your progress</span>
+   <Link to="/workout/report" onClick={close}><span>Weekly progress</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/analytics" onClick={close}><span>Analytics</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/stats" onClick={close}><span>Exercise stats</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/history" onClick={close}><span>History</span><span aria-hidden="true">↗</span></Link>
