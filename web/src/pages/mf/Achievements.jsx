@@ -7,7 +7,7 @@ import {renderCard} from '../../lib/renderCard.js';
 import {loadExerciseProgress} from '../../lib/loadExerciseProgress.js';
 import './achievementCards.css';
 
-function Editor({card}){
+export function Editor({card,review=false}){
   const [portrait,setPortrait]=useState(false),[weight,setWeight]=useState(false);
   const [image,setImage]=useState(null),[message,setMessage]=useState('');
   const content=cardContent(card,weight);
@@ -57,11 +57,11 @@ function Editor({card}){
         <p>{content.caption}</p>
       </div>
       <p>Your name stays off the card. Nothing is posted automatically.</p>
-      <details><summary>What counts?</summary>
+      {!review&&<details><summary>What counts?</summary>
         <p>Only finished workouts with recorded working sets count here. Manual sessions without sets are left out.</p>
         <p>A weight record beats every earlier session on that exercise. Monthly gains compare best reps at the same weight this month and last. Both use weighted catalogue lifts and skip assisted or split-side sets.</p>
         <p>Milestones count workouts. Consistency shows your longest run of Monday–Sunday weeks with a workout in each.</p>
-      </details>
+      </details>}
     </div>
   </div>;
 }
