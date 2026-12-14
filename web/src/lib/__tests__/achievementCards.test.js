@@ -58,3 +58,13 @@ describe('personal achievement cards',()=>{
     expect(by('Milestone',...rows).title).toBe('5 workouts');
   });
 });
+
+it('keeps private workout details off both versions of a shared card',()=>{
+  const record=by('Record',base,{...best,notes:'private-note',client_id:'private-account'});
+  for(const weight of [true,false]){
+    const content=cardContent(record,weight);
+    expect(Object.keys(content).sort()).toEqual(['caption','date','detail','label','name','scene','title']);
+    expect(JSON.stringify(content)).not.toMatch(/private-|lift-1/);
+    expect(content.caption.endsWith('https://www.gym-iq.co.za')).toBe(true);
+  }
+});
