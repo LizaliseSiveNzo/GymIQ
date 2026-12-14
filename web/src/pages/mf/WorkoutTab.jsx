@@ -88,6 +88,14 @@ function ProgrammeWorkoutTab({premium=false}){
  const plan=resolveSchedule({rows:schedule.rows,days,week,today,marked:data?.rest_dates,statuses,fallback:data?.next_day});
  const canPlan=!past&&programme&&schedule.ready&&data.can_write&&!data.fromDevice&&!busy;
  const openPlanner=(focusDay,initialNext=false)=>{setNotice('');setPlanner({focusDay,initialNext});};
+ const requestedPlan=search.get('plan');
+ useEffect(()=>{
+  if(!canPlan||week!==current||!['next','current'].includes(requestedPlan))return;
+  setPlanner({initialNext:requestedPlan==='next'});
+  const params=new URLSearchParams(search);
+  params.delete('plan');
+  setSearch(params,{replace:true});
+ },[canPlan,week,current,requestedPlan,search,setSearch]);
  const calendarDays=data?.week_start===week?calendarWeekDays({week,today,trainingDates,restDates:plan.restDates,programmeStart,verified:!data?.fromDevice,pendingDates}):[];
  const elapsedRestDays=calendarDays.filter(d=>d.date<today&&['rest_or_missed','planned_rest'].includes(d.status));
  const availableRestDates=calendarDays.filter(({date,status})=>date>=today&&!['workout','planned_rest','in_progress'].includes(status)).map(({date})=>date);
@@ -108,6 +116,8 @@ function ProgrammeWorkoutTab({premium=false}){
   {busy&&!isLoaded&&<div className="mf-card" role="status">Loading your training week…</div>}
   {data?.fromDevice&&<p className="mf-card" role="status">Showing your saved training week. Connect to refresh progress and start or resume a session.</p>}
   {isLoaded&&<>
+   {premium&&[current,addDays(current,-7)].includes(week)&&!data.fromDevice&&
+     <Link className="wr-entry" to={past?'/workout/report?week=last':'/workout/report'}>Weekly progress <small>Premium ↗</small></Link>}
    {programme?<>
     <TrainingWeekOverview today={today} past={past} calendarDays={calendarDays} days={days} completed={completed} restDays={elapsedRestDays.length} restTarget={schedule.rows.some(r=>r.starts_on<=today)?plan.restDates.length:data.rest_target} hasOverview={showDaily}
       plan={plan} saved={schedule.rows.length>0} onPlan={canPlan?openPlanner:null}/>

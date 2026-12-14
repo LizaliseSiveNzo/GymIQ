@@ -154,3 +154,8 @@
  @keyframes open-week {from {opacity:0;transform:translateY(12px) scale(.98)}}
 }
 
+.mf-app .training-page .wr-entry {
+ display:flex;align-items:center;justify-content:space-between;background:#e9f4dc;border-radius:17px;
+ padding:13px 16px;margin:0 0 14px;gap:8px;min-height:48px;color:#295a36;font-weight:730;font-size:14px;text-decoration:none
+}
+.wr-entry small{color:#526748;font-weight:650}

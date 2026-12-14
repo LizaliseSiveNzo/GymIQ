@@ -24,7 +24,7 @@ describe('daily overview',()=>{
  it('prioritises a finished workout and a completed programme',()=>{
   const logged={...planned,sessions:[{day:today,id:'saved'}]};
   expect(dayOverview(logged).to).toBe('/workout/history/saved');
-  expect(dayOverview({...logged,completed:2}).to).toBe('/coach?checkin=1');
+  expect(dayOverview({...logged,completed:2}).to).toBe('/workout/report');
   expect(dayOverview({...logged,sessions:[...logged.sessions,{day:today,id:'later'}]}).to).toBe('/workout/history');
  });
  it('keeps freestyle access and offers programme setup for premium',()=>{

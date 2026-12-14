@@ -50,7 +50,7 @@ export function dayOverview({days,completed,sessions,today,plan,premium}) {
   const history = last ? '/workout/history/'+last.id : '/workout/history';
   const route = next ? '/workout/day/'+next.id : null;
   switch (state) {
-    case 'complete': return {state,title:'Week complete',message:'Every workout in your programme is logged. See how this week compares with last week.',to:'/coach?checkin=1',action:'Review my week'};
+    case 'complete': return {state,title:'Week complete',message:'Every workout in your programme is logged. See how this week compares with last week.',to:'/workout/report',action:'Review my week'};
     case 'logged': return {state,title:'Workout logged',message:finished.length>1 ? 'You logged '+finished.length+' workouts today. Check your history for the details.' : 'Your session is saved. Review it in workout history.',to:finished.length>1?'/workout/history':history,action:finished.length>1?'View history':'View saved workout'};
     case 'freestyle': return {state,title:premium?'Plan your training':'Freestyle workout',message:premium?'Choose your training days, goals and equipment to get a personal programme.':'Choose your exercises and log your sets. Open Records to see previous sessions as you train.',to:premium?'/onboarding?new=1':'/workout/session/free',action:premium?'Build my programme':'Start freestyle workout'};
     case 'rest':
@@ -58,7 +58,7 @@ export function dayOverview({days,completed,sessions,today,plan,premium}) {
     case 'open':
       return {state,title:state==='rest'?'Rest day':state==='later'?'A day between sessions':'No more sessions planned',
         message:next?'Preview the next session or adjust your week below.':'Review your week or update the schedule if your plans have changed.',
-        to:route || '/coach?checkin=1',action:route?'Preview workout':'Review my week'};
+        to:route || '/workout/report',action:route?'Preview workout':'Review my week'};
     default: return {state,to:route,action:'Review workout'};
   }
 }
