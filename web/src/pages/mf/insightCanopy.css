@@ -7,7 +7,7 @@
 }
 .mf-app:has(.insight-page) .mf-header {
   margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 19px 36px;
-  background-position:center 55%; gap:8px 4px; border-radius:0;
+  gap:8px 4px; border-radius:0;
 }
 .mf-app:has(.insight-page) .mf-content {
   position:relative; margin-top:-22px; border-radius:25px 25px 0 0;

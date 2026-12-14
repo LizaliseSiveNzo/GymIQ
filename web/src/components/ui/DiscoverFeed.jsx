@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
+import {storyImage} from '../../lib/insightScenes.js';
 import {TOPICS, validStory} from '../../lib/insightSaved.js';
 import {Icon, InsightResults} from './InsightCards.jsx';
 
@@ -14,7 +15,7 @@ function cachedFeed() {
 }
 
 export function storyCard(story) {
-  const image = '/discover/'+story.topic+'.webp';
+  const image = storyImage(story);
   return {kind:'story', id:story.id, title:story.title, label:label(story.topic),
     meta:story.summary, image, cover:image, story};
 }
