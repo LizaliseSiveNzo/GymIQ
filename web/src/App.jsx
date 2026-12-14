@@ -28,6 +28,7 @@ const Stats = lazy(() => import('./pages/mf/ExerciseStats.jsx'));
 const Achievements = lazy(() => import('./pages/mf/Achievements.jsx'));
 const TrainingPatterns = lazy(() => import('./pages/mf/TrainingPatterns.jsx'));
 const Readiness = lazy(() => import('./pages/mf/Readiness.jsx'));
+const Wearables = lazy(() => import('./pages/mf/Wearables.jsx'));
 const TrainingPartners = lazy(() => import('./pages/mf/TrainingPartners.jsx'));
 const ProgressReviews = lazy(() => import('./pages/mf/ProgressReviews.jsx'));
 const WeeklyReport = lazy(() => import('./pages/mf/WeeklyReport.jsx'));
@@ -65,6 +66,7 @@ export default function App() {
       <Route path="/workout/achievements" element={secure(<Achievements />)} />
       <Route path="/workout/patterns" element={secure(<TrainingPatterns />,true)} />
       <Route path="/workout/readiness" element={secure(<Readiness />)} />
+      <Route path="/workout/wearables" element={secure(<Wearables />)} />
       <Route path="/workout/partners" element={secure(<TrainingPartners />)} />
       <Route path="/workout/reviews" element={secure(<ProgressReviews />,true)} />
       <Route path="/workout/report" element={secure(<WeeklyReport />,true)} />

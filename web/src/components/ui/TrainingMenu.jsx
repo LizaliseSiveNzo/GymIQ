@@ -11,6 +11,7 @@ export default function TrainingMenu(){
   <summary aria-label="Training menu" aria-controls={menuId}><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg><span>Menu</span></summary>
   <nav id={menuId} className="training-tools-panel" aria-label="Training shortcuts">
    <span className="training-tools-group">Start & explore</span>
+   <Link to="/workout/wearables" onClick={close}><span>Wearables preview</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/readiness" onClick={close}><span>Daily check-in</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/session/free" onClick={close}><span>Freestyle workout</span><span aria-hidden="true">＋</span></Link>
    <Link to="/exercises" onClick={close}><span>Exercise library</span><span aria-hidden="true">↗</span></Link>
