@@ -4,7 +4,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -12,6 +13,7 @@ import SetEditDialog from '../../components/ui/SetEditDialog.jsx';
 import PastWorkoutDialog from '../../components/ui/PastWorkoutDialog.jsx';
 import {manualWorkoutName,MANUAL_WORKOUT_PREFIX} from '../../lib/manualWorkout.js';
 
+const WorkoutRecap=lazy(()=>import('./WorkoutRecap.jsx'));
 const fmtFull = (d) => new Date(d).toLocaleString([], {
   weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
 });
@@ -20,24 +22,30 @@ const clock = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0
 // Saved sessions: corrections update the actual set and derived totals.
 export function HistoryDetail() {
   const { logId } = useParams();
+  const [params]=useSearchParams();
   const navigate=useNavigate();
   const { profile } = useAuth();
-  const [log, setLog] = useState(undefined);
+  const [loaded, setLog] = useState(undefined);
+  const log=loaded&&(loaded.id!==logId||loaded.client_id!==profile?.id)?undefined:loaded;
   const [error, setError] = useState('');
   const [editing,setEditing]=useState(null);
   const [editingManual,setEditingManual]=useState(false),[removing,setRemoving]=useState(false);
 
   useEffect(() => {
     if (!profile?.id || !logId) return;
+    let active=true;
+    setLog(undefined);setError('');
     (async () => {
       const l = await supabase.from('workout_logs')
-        .select('id,log_date,created_at,completed_at,cancelled_at,excluded_exercises,duration_sec,note,programme_days(label,name)')
+        .select('id,client_id,log_date,created_at,completed_at,cancelled_at,excluded_exercises,duration_sec,note,programme_days(label,name)')
         .eq('id', logId).eq('client_id', profile.id).single();
       const s = await supabase.from('logged_sets')
-        .select('*').eq('log_id', logId).order('created_at');
+        .select('*').eq('log_id', logId).eq('client_id',profile.id).order('created_at');
+      if(!active)return;
       if (l.error || s.error) { setError('This session could not be loaded. Return to history and try again.'); setLog(null); return; }
       setLog({ ...l.data, sets: (s.data || []).filter(row=>!(l.data.excluded_exercises || []).includes(row.programme_exercise_id ? `pe_${row.programme_exercise_id}` : `nm_${row.exercise_name}`)) });
-    })();
+    })().catch(()=>{if(active)setLog(null);});
+    return ()=>{active=false;};
   }, [profile?.id, logId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (log === undefined) return <TabShell active="workout" title="Session"><div className="mf-card"><div className="subtle">Loading…</div></div></TabShell>;
@@ -50,12 +58,18 @@ export function HistoryDetail() {
   }
   const hard = log.sets.filter((s) => s.completed !== false && s.set_type !== 'warmup');
   const manualName=manualWorkoutName(log.note);
+  if(params.get('recap')==='1'&&log.completed_at&&!log.cancelled_at&&!manualName){
+    return <Suspense fallback={<p role="status">Opening your saved workout…</p>}>
+      <WorkoutRecap key={log.id} user={profile.id} log={log}/>
+    </Suspense>;
+  }
   const volume = hard.reduce((a, s) =>
     a + ((Number(s.weight) || 0) * (Number(s.reps) || 0)) +
         ((Number(s.weight_left) || 0) * (Number(s.reps_left) || 0)), 0);
 
   return (
     <TabShell active="workout" title={manualName||log.programme_days?.name || (log.note === 'freeform' ? 'Freestyle workout' : 'Session')}>
+      {log.completed_at&&!log.cancelled_at&&!manualName&&<Link className="btn btn-secondary btn-block" to="?recap=1" style={{marginBottom:12}}>View workout recap →</Link>}
       {log.cancelled_at && <p className="inline-error" role="status">This workout was cancelled. Its retained sets do not count toward your stats or defaults.</p>}
       <div className="mf-card" style={{ marginBottom: 12 }}>
         <h4>{manualName?new Date(`${log.log_date}T12:00:00`).toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):fmtFull(log.completed_at || log.created_at)}</h4>

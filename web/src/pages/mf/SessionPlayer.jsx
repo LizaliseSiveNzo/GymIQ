@@ -486,7 +486,7 @@ export default function SessionPlayer() {
       if (error) throw error;
       timer.complete();forgetWorkout(profile.id,logIdRef.current);
       try { localStorage.removeItem(`gymiq_session_${profile.id}_${logIdRef.current}`); } catch { /* ignore */ }
-      navigate(`/workout/history/${logIdRef.current}`, { replace: true });
+      navigate(`/workout/history/${logIdRef.current}?recap=1`, { replace: true });
     } catch (e) {
       reportClientIssue(profile.id,'workout_save_failed');
       setErrText(e.message || 'Could not finish saving. Your sets are retained; please try again.');
