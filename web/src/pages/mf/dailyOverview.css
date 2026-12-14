@@ -57,3 +57,7 @@
  .mf-app .daily-photo h2{margin-top:3px;font-size:24px}
  .mf-app .training-page .daily-content .workout-next-button {margin-top:10px;min-height:45px}
 }
+.mf-app .daily-readiness{display:flex;align-items:center;gap:8px;min-height:45px;margin:0 0 12px;padding:10px 14px;background:#e5f1d9;color:#214b2e;font-size:14px;font-weight:730;text-decoration:none;border-radius:17px}
+.daily-readiness svg{flex:none}
+.daily-readiness b{font-size:13px;margin-left:auto;text-align:right}
+@media(max-width:355px){.mf-app .daily-readiness{padding:9px;gap:5px;font-size:13px}.daily-readiness b{font-size:12px}}
