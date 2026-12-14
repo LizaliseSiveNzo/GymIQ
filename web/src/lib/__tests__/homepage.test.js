@@ -28,6 +28,19 @@ describe('Public homepage', () => {
     expect(home).toContain('for 30 days');
   });
 
+  it('includes all seven app screens with descriptive text and deferred loading', () => {
+    const { home } = render();
+    const shots = [...home.matchAll(/<img [^>]*src="(\/tour\/[^"]+\.webp)"[^>]*>/g)];
+    expect(new Set(shots.map(([, src]) => src)).size).toBe(7);
+    for (const [tag, src] of shots) {
+      expect(tag).toContain('loading="lazy"');
+      expect(tag).toMatch(/alt="[^"]+"/);
+      expect(read('public' + src).slice(0,4)).toBe('RIFF');
+    }
+    expect(home).toContain('60 kg');
+    expect(home).not.toContain('Dumbbell curl');
+  });
+
   it('keeps homepage metadata and content off signed-in routes', () => {
     const { app } = render();
     expect(app).toContain('Opening GymIQ');

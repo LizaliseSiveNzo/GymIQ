@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 const signup = '/login?mode=register';
 const paths = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   go: 'M5 19 19 5M5 5h14v14',
   down: 'M12 4v16m-6-6 6 6 6-6',
+  zoom: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
   workout: 'M6 5v14M3 8v8M18 5v14m3-11v8M6 12h12',
   food: 'M3 11h18a9 9 0 0 1-18 0Zm5 10h8M7 7c0-2 2-2 2-4m4 4c0-2 2-2 2-4',
   coach: 'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
@@ -22,46 +23,81 @@ function Start({ children }) {
 }
 const features = [
   {
-    id:'workout', title:'Workout tracking', label:'Exercise preview', name:'Barbell bench press',
-    copy:'Train freestyle or build a programme around your goals, schedule and equipment. See both positions of an exercise, log each set and start a rest timer. Short on time? Pick three Morning Drills.',
-    image:'/exercises/1fd1383d-81c4-40ad-b036-703444508cd8-8638660383.webp',
-    alt:'Two positions of a barbell bench press with the chest muscles highlighted',
+    id:'workout', title:'Workouts', heading:'Workout tracking',
+    copy:'Follow your weekly programme or train freestyle. See each exercise in two positions, check your last set and log the next one. Use the rest timer between sets. Short on time? Pick three Morning Drills.',
+    screens:[
+      ['working-sets','Working sets','Incline barbell bench press with previous sets, completed reps and a running rest timer'],
+      ['training-week','Weekly plan','A five-workout training week with two rest days and a push session up next'],
+    ],
   },
   {
-    id:'food', title:'Calorie Bank', label:'Nutrition', name:'Plan your next meal',
-    copy:'Search South African foods, scan a barcode or snap a meal. Check the portion and calorie estimate before saving. Track protein, carbs and fat, then schedule meals you eat regularly.',
-    image:'/discover/nutrition.webp', alt:'Two people sharing fruit after a workout',
+    id:'progress', title:'Records', heading:'Records and progress',
+    copy:'Tap Records to see your heaviest set, most reps and last session without leaving your workout. In this example, the last session was 60 kg for 8 reps. The heaviest set was 65 kg for 6. You can also compare exercises that train the same muscles.',
+    screens:[
+      ['exercise-records','Personal records','Incline barbell bench press records open over the workout, with a 65 kg heaviest set and a 60 kg last session'],
+    ],
   },
   {
-    id:'coach', title:'AI coaching', label:'Live Coach', name:'Ask while you train',
-    copy:'Ask how to adapt a workout or plan a meal. Chat by text or talk to Live Coach with an optional camera where available. Review suggested changes before saving them.',
-    image:'/canopy.webp', alt:'An athlete on a sunlit indoor track',
+    id:'food', title:'Calorie Bank', heading:'From plate to food diary',
+    copy:'Search South African foods, scan a barcode or snap a meal. Check the portion and calorie estimate before saving. See how much protein, carbohydrate and fat you’ve logged today, then schedule meals you eat regularly.',
+    screens:[
+      ['calorie-bank','Food diary','The Calorie Bank shows calories and macros for beef sirloin and brown rice'],
+      ['snap-a-meal','Snap a meal','A chicken thigh photo with a calorie estimate and an editable serving size before logging'],
+    ],
   },
   {
-    id:'progress', title:'Records and progress', label:'Example workout', name:'Dumbbell curl',
-    copy:'Tap Records during a workout to check your heaviest set, most reps and past sessions. Compare exercises that train the same muscles, then return to the set you were logging. Premium adds training analytics.',
-    image:'/discover/strength.webp', alt:'A lifter doing dumbbell curls',
+    id:'coach', title:'AI coaching', heading:'Ask about your routine',
+    copy:'Ask Chat Coach how your training week looks. In this example it spots a gap in lower-body training and suggests how to adjust the split. Prefer to talk? Open Live Coach for a voice conversation, with an optional camera where available.',
+    screens:[
+      ['chat-coach','Chat Coach','Chat Coach reviews a five-day routine and suggests balancing the training split'],
+      ['live-coach','Live Coach','Live Coach connecting with controls for the microphone, camera and captions'],
+    ],
   },
 ];
 
 function FeatureTour() {
-  const [current, select] = useState(0);
-  const feature = features[current];
-  return <section className="gi-wrap gi-section gi-tour" id="features" aria-labelledby="tour-heading">
-    <div>
+  const viewer = useRef(null);
+  const [expanded, setExpanded] = useState(null);
+  function enlarge(event, id, alt) {
+    if (!viewer.current?.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setExpanded({id, alt});
+    viewer.current.showModal();
+    viewer.current.scrollTop = 0;
+  }
+  return <section className="gi-wrap gi-section" id="features" aria-labelledby="tour-heading">
+    <div className="gi-tour">
       <div className="gi-kicker">Inside GymIQ</div>
       <h2 id="tour-heading">A closer look.</h2>
-      {features.map((item, i) => <details className="gi-feature" key={item.id} name="tour"
-        open={current===i} onToggle={event=>{ if (event.currentTarget.open) select(i); }}>
-        <summary><Icon name={item.id}/>{item.title}</summary>
-        <p>{item.copy}</p>
-      </details>)}
+      <div className="gi-choices" role="group" aria-label="Explore GymIQ features">
+        {features.map((item, i) => <React.Fragment key={item.id}>
+          <input className="gi-radio" type="radio" name="tour" id={'tour-'+item.id} defaultChecked={i===0}/>
+          <label className="gi-tab" htmlFor={'tour-'+item.id}><Icon name={item.id}/>{item.title}</label>
+          <div className="gi-panel">
+            <h3>{item.heading}</h3>
+            <p>{item.copy}</p>
+            <div className="gi-screens" role="group" aria-label={item.title+' screenshots'}>
+              {item.screens.map(([id,label,alt], j) => <React.Fragment key={id}>
+                {item.screens.length>1 && <>
+                  <input className="gi-radio" type="radio" name={item.id+'-screen'} id={'screen-'+id} defaultChecked={j===0}/>
+                  <label htmlFor={'screen-'+id}>{label}</label>
+                </>}
+                <figure className={'gi-visual gi-'+id}>
+                  <img src={'/tour/'+id+'.webp'} width="1080" height="2119" loading="lazy" decoding="async" alt={alt}/>
+                  <a className="gi-enlarge" href={'/tour/'+id+'.webp'} aria-label={'Enlarge '+label+' screenshot'}
+                    onClick={event=>enlarge(event,id,alt)}><Icon name="zoom"/></a>
+                </figure>
+              </React.Fragment>)}
+            </div>
+          </div>
+        </React.Fragment>)}
+      </div>
     </div>
-    <figure className={'gi-visual gi-'+feature.id} key={feature.id}>
-      <img src={feature.image} alt={feature.alt} loading="lazy" decoding="async"/>
-      <figcaption><small>{feature.label}</small><strong>{feature.name}</strong></figcaption>
-      {feature.id==='progress' && <div className="gi-lifts">Last session <b>12 kg × 10</b>Most reps <b>10 kg × 12</b></div>}
-    </figure>
+    <dialog ref={viewer} className="gi-viewer" aria-label="Enlarged screenshot"
+      onClick={event=>{ if (event.target===event.currentTarget) event.currentTarget.close(); }}>
+      <form method="dialog"><button aria-label="Close screenshot">×</button></form>
+      {expanded && <img src={'/tour/'+expanded.id+'.webp'} width="1080" height="2119" alt={expanded.alt}/>}
+    </dialog>
   </section>;
 }
 
@@ -97,8 +133,8 @@ export default function HomePage() {
         <div className="gi-actions"><Start>Start free</Start><a href="#features">Explore features <Icon name="down"/></a></div>
         <small>7 days of Premium free · No card needed</small>
         <aside className="gi-record" aria-label="Example exercise record">
-          <div><small>Dumbbell curl · Example</small><strong>12 kg <span>× 10 reps</span></strong></div>
-          <svg width="102" height="48" viewBox="0 0 102 48" fill="none" aria-hidden="true"><path d="M2 41 20 31 35 35 55 19 71 23 94 7" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"/><circle cx="94" cy="7" r="7" fill="currentColor" opacity=".24"/><circle cx="94" cy="7" r="3.5" fill="currentColor"/></svg>
+          <div><small>Incline bench press · Last session</small><strong>60 kg <span>× 8 reps</span></strong></div>
+          <Icon name="workout"/>
         </aside>
       </div>
     </header>
