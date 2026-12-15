@@ -1,3 +1,4 @@
+import {addDays,dayKey} from '../../../supabase/functions/_shared/workoutWeek.js';
 // Device only. Never pass a snapshot to Supabase, Coach, analytics or a query string.
 const maxWait=5*60*1000;
 const config={name:'RSA-OAEP',hash:'SHA-256'};
@@ -83,20 +84,74 @@ export async function startConnection(user){
   notification();
   return pending;
 }
-export async function acceptConnection(user,reply){
-  const {pending}=await store(user);
+// Retain only complete, shared comparison windows. A partial "today" must
+// never become yesterday's final step count just because time has passed.
+export function mergeHistory(previous,latest,today=dayKey()){
+  const start=addDays(today,-55);
+  const rows=new Map();
+  const add=({day,steps,sleep})=>{
+    if(day<start||day>today)return;
+    const row={day,steps:latest.series[0]?steps:null,sleep:latest.series[1]?sleep:null};
+    if(row.steps!=null||row.sleep!=null)rows.set(day,row);
+    else rows.delete(day);
+  };
+  for(const row of previous||[])add(row);
+  const closed=new Date(latest.at).getHours()>=12;
+  latest.dates.forEach((day,i)=>add({day,steps:i<6?latest.series[0]?.[i]??null:null,
+    sleep:i<6||closed?latest.series[1]?.[i]??null:null}));
+  return [...rows.values()].sort((a,b)=>a.day.localeCompare(b.day));
+}
+const encode=value=>new TextEncoder().encode(value);
+async function seal(user,data,history){
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const box=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(user)},key,
+    encode(JSON.stringify({data,history})));
+  return {key,iv,box,version:crypto.randomUUID()};
+}
+async function unpack(user,saved){
+  if(!saved)return {data:null,history:[]};
+  if(saved.cipher){
+    const data=await decrypt(saved.key,saved.cipher);
+    return {data,history:mergeHistory([],data)};
+  }
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv,additionalData:encode(user)},saved.key,saved.box);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+export async function acceptConnection(user,reply,retain=false){
+  const {pending,saved:old}=await store(user);
+  if(old?.box&&!retain)throw Error('Recheck account before replacing history');
   const {data,saved}=await openReply(pending,reply);
+  const next=retain?await seal(user,data,mergeHistory((await unpack(user,old)).history,data)):saved;
   await store(user,current=>{
     if(current.pending?.id!==pending.id)throw Error('Already used');
-    return {saved};
+    return {saved:next};
   });
   try{localStorage.setItem('gymiq-phone-view-'+user,'1');}catch{/* Account still available. */}
   notification();
   return data;
 }
-export async function readPhone(user){
+export async function readPhone(user,retain=false){
   const {saved,pending}=await store(user);
-  return {data:saved?await decrypt(saved.key,saved.cipher):null,
+  const opened=await unpack(user,saved);
+  let {data,history}=opened;
+  if(data&&(retain||saved.box)){
+    // Trim on access as well as import, even after a long gap between visits.
+    const cutoff=addDays(dayKey(),-55);
+    if(data.day<cutoff||data.dates.some((day,i)=>day<cutoff&&data.series.some(s=>s?.[i]!=null))||
+       history.some(r=>r.day<cutoff)){
+      history=history.filter(r=>r.day>=cutoff);
+      data=data.day<cutoff?null:{...data,series:data.series.map(values=>
+        values&&values.map((v,i)=>data.dates[i]<cutoff?null:v))};
+      const next=data?await seal(user,data,history):null;
+      await store(user,current=>{
+        if(!current.saved||(saved.version||saved.cipher)!==(current.saved.version||current.saved.cipher))
+          throw Error('Readings changed');
+        return next||current.pending?{saved:next,pending:current.pending}:null;
+      });
+    }
+  }
+  return {data,history:retain?history:[],
     pending:pending&&Date.now()-pending.created<maxWait?pending:null};
 }
 export async function clearPhone(user,cancelOnly=false){

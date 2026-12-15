@@ -72,7 +72,7 @@ export default function AndroidDownload({user}){
         <li><b>Start with Steps.</b> If you’re setting up for the first time, tap “Request selected access” and allow read access. Sleep and resting heart rate need a compatible app or device that records them.</li>
         <li><b>Return to Account in Chrome.</b> Tap Connect this phone, then Open GymIQ Health. Check the codes match, select readings and tap Share with GymIQ once. Chrome will return to your week. Use Refresh from phone for a new snapshot.</li>
       </ol>
-      <p>To stop access, open GymIQ Health → Manage access → Disconnect. Remove the separate browser copy with Remove snapshot. Your original records stay in Health Connect.</p>
+      <p>To stop access, open GymIQ Health → Manage access → Disconnect. Remove the separate browser copy with Remove local readings. Your original records stay in Health Connect.</p>
     </details>
   </section>;
 }

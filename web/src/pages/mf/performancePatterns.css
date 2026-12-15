@@ -1,0 +1,162 @@
+
+.health-patterns *{box-sizing:border-box}
+.health-patterns{--ink:#153a27;--muted:#526c60;--line:#dce7dc;--lime:#d9ff93;--sage:#e5f1da;--soft:#f3f6f6;--teal:#26715c;--leaf:#91b955}
+.health-patterns{margin:0;background:var(--soft);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.health-patterns main{width:min(1040px,100%);margin:auto;padding:0 20px}
+.health-patterns svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.health-patterns button, .health-patterns select{cursor:pointer;appearance:none;color:inherit;font:inherit;background:none;border:0;padding:0}
+.health-patterns button:disabled{cursor:default}
+.health-patterns button:focus-visible, .health-patterns select:focus-visible{outline:3px solid #4986d5;outline-offset:2px}
+.health-patterns header, .health-patterns .brand, .health-patterns .sample, .health-patterns .intro, .health-patterns .filters, .health-patterns label, .health-patterns nav, .health-patterns nav button, .health-patterns .barhead, .health-patterns .barhead b, .health-patterns .heading, .health-patterns .legend, .health-patterns .legend span, .health-patterns .cap, .health-patterns footer, .health-patterns footer span, .health-patterns .action, .health-patterns .log span, .health-patterns .method{display:flex;align-items:center}
+.health-patterns header, .health-patterns .intro, .health-patterns .barhead, .health-patterns .heading, .health-patterns footer{justify-content:space-between}
+.health-patterns header{background:linear-gradient(90deg,#082412d6,#11281255),url(/canopy.webp) center 46%/cover;color:#fff;padding:22px 26px;border-radius:0 0 25px 25px}
+.health-patterns .brand{font-size:23px;letter-spacing:-.06em;font-weight:900}
+.health-patterns .brand em{color:var(--lime);font-style:normal}
+.health-patterns .brand i{height:20px;margin:0 10px;border-left:1px solid #ffffffe0}
+.health-patterns .brand span{letter-spacing:-.04em;font-weight:800}
+.health-patterns .sample{gap:7px;background:#082815be;border:1px solid #ffffff85;border-radius:30px;font-weight:650;font-size:13px;padding:8px 13px}
+.health-patterns .intro{margin:26px 2px 18px;gap:12px;align-items:end}
+.health-patterns .cap{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;gap:8px;color:var(--muted)}
+.health-patterns h1, .health-patterns h2, .health-patterns h3, .health-patterns h4, .health-patterns p{margin:0}
+.health-patterns h1, .health-patterns h2, .health-patterns h3{letter-spacing:-.045em;line-height:1.12}
+.health-patterns h1{font-size:clamp(29px,3.8vw,36px);margin-top:5px}
+.health-patterns .filters{gap:8px}
+.health-patterns label{border-radius:15px;background:white;position:relative;border:1px solid var(--line);font-size:14px;font-weight:650}
+.health-patterns label svg{position:absolute;left:13px;pointer-events:none;color:var(--teal)}
+.health-patterns select{width:100%;border-radius:14px;padding:0 32px 0 14px;height:44px;letter-spacing:-.015em}
+.health-patterns .exercise{padding-left:38px}
+.health-patterns label:after{content:'';position:absolute;right:13px;top:calc(50% - 5px);width:6px;height:6px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.health-patterns nav{padding:4px;background:#e4ece4;border-radius:18px;margin-bottom:18px}
+.health-patterns nav button{flex:1;justify-content:center;gap:8px;font-size:14px;font-weight:680;min-height:43px;border-radius:14px}
+.health-patterns nav button[aria-pressed=true], .health-patterns .action{background:var(--ink);color:#fff}
+.health-patterns nav button[aria-pressed=true] svg, .health-patterns .action span{color:var(--lime)}
+.health-patterns .layout{display:grid;grid-template-columns:1.03fr 1fr;gap:18px;align-items:start}
+.health-patterns article, .health-patterns section, .health-patterns dialog{background:white;border:1px solid var(--line);border-radius:26px;box-shadow:0 6px 21px #1a361608;overflow:hidden;min-width:0}
+.health-patterns .hero{background:linear-gradient(90deg,#071f0ef0,#09291192 48%,#1330130a 85%),linear-gradient(0deg,#0b220fde,transparent 82%),var(--image) center 35%/cover;display:flex;flex-direction:column;justify-content:end;color:white;min-height:205px;padding:24px}
+.health-patterns .hero .cap{color:var(--lime);font-size:11px}
+.health-patterns .hero h2{font-size:35px;max-width:85%;text-wrap:balance;margin:8px 0 12px;line-height:1.03}
+.health-patterns .span{font-size:13px;font-weight:600}
+.health-patterns .body, .health-patterns section{padding:21px 24px}
+.health-patterns .explain{min-height:3em;font-size:16px;line-height:1.48}
+.health-patterns .contrast{margin:9px 0 10px}
+.health-patterns .bar{display:block;width:100%;padding:8px 0;text-align:left;border-radius:8px}
+.health-patterns .barhead b{gap:8px;font-size:14px;font-weight:650}
+.health-patterns .barhead strong{font-size:19px;letter-spacing:-.03em}
+.health-patterns .track, .health-patterns .track i{display:block;height:10px;border-radius:10px}
+.health-patterns .track{background:#edf2eb;margin:6px 0 2px}
+.health-patterns .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.health-patterns .c0, .health-patterns .dot0{background:var(--leaf)}
+.health-patterns .c1, .health-patterns .dot1{background:var(--teal)}
+.health-patterns small, .health-patterns .tip, .health-patterns .heading span, .health-patterns footer{font-size:12px;color:var(--muted)}
+.health-patterns .action{width:100%;border-radius:16px;justify-content:center;gap:10px;height:48px;font-weight:650}
+.health-patterns .action span{font-size:20px}
+.health-patterns .action:disabled{opacity:.55}
+.health-patterns aside{min-width:0;display:grid;gap:16px}
+.health-patterns h3{font-size:22px}
+.health-patterns .legend{gap:18px;margin:15px 0 23px;font-size:13px;flex-wrap:wrap}
+.health-patterns .legend span, .health-patterns .log span{gap:6px}
+.health-patterns .axis{position:relative;display:flex;margin:0 0 34px 22px;height:136px}
+.health-patterns .line{position:absolute;left:0;right:0;border-top:1px dashed #dbe5d8;pointer-events:none}
+.health-patterns .line span{position:absolute;right:calc(100% + 6px);transform:translateY(-50%);font-size:11px;color:var(--muted)}
+.health-patterns .column{flex:1;position:relative;height:100%;min-width:0;border-radius:6px}
+.health-patterns .point{position:absolute;width:11px;height:11px;border-radius:50%;transform:translate(-50%,50%);box-shadow:0 0 0 1px white}
+.health-patterns .column span{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;letter-spacing:-.015em}
+.health-patterns .tip{display:block}
+.health-patterns .chart .tip{text-align:center}
+.health-patterns .observation:not(:empty){border-top:1px solid var(--line);padding-top:14px;margin-top:14px;font-weight:620;font-size:14px}
+.health-patterns .note{background:linear-gradient(120deg,#e1f4d0,#f3f8ea)}
+.health-patterns .note p, .health-patterns .chart p, .health-patterns .content p{margin:9px 0;font-size:15px}
+.health-patterns .method{font-weight:700;font-size:14px;gap:6px;min-height:36px;color:#205737}
+.health-patterns .method span{font-size:18px}
+.health-patterns .wait{background:#f2f7ec;border-radius:16px;padding:16px;font-weight:650;margin:18px 0 12px}
+.health-patterns footer{padding:22px 6px 28px;gap:5px}
+.health-patterns footer span{gap:6px}
+.health-patterns footer svg{width:14px}
+.health-patterns dialog{padding:0;width:min(460px,94%);max-height:86dvh;overflow:auto;color:var(--ink);overscroll-behavior:contain}
+.health-patterns dialog::backdrop{background:#061f16a1;backdrop-filter:blur(4px)}
+.health-patterns:has(dialog[open]){overflow:hidden}
+.health-patterns .pad{padding:27px 22px}
+.health-patterns .close{float:right;border-radius:50%;background:#e8f1e4;width:40px;height:40px;margin-top:-10px;font-size:24px}
+.health-patterns .pad h2{margin:15px 0;font-size:25px}
+.health-patterns h4{margin-top:16px}
+.health-patterns .log{display:grid;grid-template-columns:1.1fr 1fr 1.15fr;border-top:1px solid var(--line);font-size:14px;min-height:44px;font-variant-numeric:tabular-nums}
+.health-patterns .log span:last-child{justify-content:end}
+.health-patterns .log b{color:#1b6240;font-size:16px}
+.health-patterns .headings{font-weight:650;font-size:12px;color:var(--muted)}
+@media(hover:hover){
+.health-patterns .column:hover,.health-patterns .bar:not(:disabled):hover,.health-patterns nav button[aria-pressed=false]:hover{background:#91b95519}
+.health-patterns .action:hover, .health-patterns .sample:hover{background:#215239}
+.health-patterns .method:hover{text-decoration:underline}}
+@media(max-width:850px){
+.health-patterns main{max-width:590px;padding:0 16px}
+.health-patterns header{margin:0 -16px;padding:18px}
+.health-patterns .brand{font-size:21px}
+.health-patterns .sample{font-size:12px;padding:8px 11px}
+.health-patterns .intro{flex-direction:column;align-items:stretch;margin:16px 1px 10px}
+.health-patterns .filters label:first-child{flex:1}
+.health-patterns label{font-size:13px}
+.health-patterns select{height:41px;padding:0 25px 0 10px}
+.health-patterns label:after{right:11px}
+.health-patterns .exercise{padding-left:32px}
+.health-patterns label svg{left:10px}
+.health-patterns nav{margin-bottom:13px}
+.health-patterns nav button{gap:5px;font-size:13px;min-height:40px}
+.health-patterns nav button:first-child{flex:1.44}
+.health-patterns .layout{display:block}
+.health-patterns aside{margin-top:13px;gap:13px}
+.health-patterns .hero{min-height:165px;padding:18px}
+.health-patterns .hero h2{font-size:30px;max-width:87%;margin:7px 0 9px}
+.health-patterns .body, .health-patterns section{padding:16px}
+.health-patterns .explain, .health-patterns .note p, .health-patterns .content p, .health-patterns .chart p{font-size:14px}
+.health-patterns .contrast{margin:6px 0}
+.health-patterns .bar{padding:6px 0}
+.health-patterns .barhead strong{font-size:17px}
+.health-patterns .track{height:9px;margin:4px 0 0}
+.health-patterns .track i{height:9px}
+.health-patterns .action{height:45px;font-size:14px}
+.health-patterns h3{font-size:20px}
+.health-patterns .legend{font-size:12px;gap:12px}
+.health-patterns .axis{height:110px;margin-left:17px}
+.health-patterns .point{width:9px;height:9px}
+.health-patterns .column span{font-size:10px}
+.health-patterns footer{flex-direction:column;font-size:11px}
+}
+@media(max-width:375px){
+.health-patterns .exercise{padding-left:9px}
+.health-patterns label svg{display:none}
+.health-patterns label, .health-patterns nav button{font-size:12px}
+.health-patterns nav svg{width:14px}
+.health-patterns nav button{gap:3px}
+.health-patterns h1{font-size:26px}
+.health-patterns .hero h2{font-size:26px}
+.health-patterns .column span{font-size:9px;white-space:normal;line-height:1.12}
+.health-patterns .point{width:8px;height:8px}
+.health-patterns .pad{padding:24px 14px}
+.health-patterns .log{font-size:12px}
+.health-patterns .log span{gap:4px}
+.health-patterns .legend{gap:9px}
+}
+.health-patterns{min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.health-patterns main{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:16px;min-width:0}
+.health-patterns main>*{grid-column:1/-1;min-width:0}
+.health-patterns .intro{grid-column:1}
+.health-patterns .filters{grid-column:2;margin-bottom:18px}
+.health-patterns .filters label:first-child{min-width:0;max-width:330px}
+.health-patterns .filters label:last-child{flex:none}
+.health-patterns select{text-overflow:ellipsis;min-width:0}
+.health-patterns .hero h2, .health-patterns .brand, .health-patterns .sample, .health-patterns .action{color:white}
+.health-patterns h1, .health-patterns h3, .health-patterns h4, .health-patterns .barhead strong, .health-patterns .cap, .health-patterns .heading span{color:var(--ink)}
+.health-patterns .hero .cap{color:var(--lime)}
+.health-patterns .hero, .health-patterns .layout, .health-patterns .heading, .health-patterns .chart, .health-patterns .intro, .health-patterns .note, .health-patterns .bar, .health-patterns .log, .health-patterns .dot, .health-patterns header, .health-patterns nav, .health-patterns footer{position:relative;inset:auto}
+.health-patterns nav{width:auto}
+.health-patterns .hero{border-radius:0;text-align:left;align-items:start}
+.health-patterns a{color:var(--teal);font-weight:650}
+.health-patterns a.action{margin-top:12px;color:white;text-decoration:none}
+.health-patterns .log span:last-child{flex-wrap:wrap;gap:3px;align-content:center}
+.health-patterns .close{position:sticky;top:0;z-index:1}
+.health-patterns .pad, .health-patterns .explain, .health-patterns article, .health-patterns .note{overflow-wrap:anywhere}
+@media(max-width:850px){
+.health-patterns main{display:block}
+.health-patterns .filters{margin-bottom:10px}
+.health-patterns .filters label:first-child{max-width:none}
+}
