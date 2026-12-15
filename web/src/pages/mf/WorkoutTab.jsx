@@ -5,6 +5,7 @@ import TabShell from '../../shell/TabShell.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {loadWorkoutWeek,savedWorkoutWeek,weekStart,dayKey,addDays,calendarWeekDays,workoutDayTitle} from '../../lib/workoutWeek.js';
 import {offlineWeek,readView} from '../../lib/deviceCache.js';
+import PhoneSummary from '../../components/ui/PhoneSummary.jsx';
 import DailyOverview from './DailyOverview.jsx';
 import {resolveSchedule,weekdays} from '../../lib/trainingSchedule.js';
 import WeekPlanner,{useTrainingSchedule} from './WeekPlanner.jsx';
@@ -111,6 +112,7 @@ function ProgrammeWorkoutTab({premium=false}){
     dial={days.length>0?<ProgressDial completed={completed} goal={days.length}/>:null}/>}
   <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost week-arrow" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg></button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost week-arrow" aria-label="Next week" disabled={busy||(!past&&!canPlan)} onClick={()=>past?setWeek(addDays(week,7)):openPlanner(null,true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button></nav>
   {past&&<button className="btn btn-secondary training-return-week" disabled={busy} onClick={()=>setWeek(current)}>Return to this week</button>}
+  {showDaily&&<PhoneSummary key={profile.id} user={profile.id}/>}
   {!showDaily&&!premium&&!past&&<Link className="btn btn-primary workout-next-button" to="/workout/session/free">Start freestyle workout</Link>}
   {error&&<p className="inline-error" role="alert">{error} <button className="btn btn-ghost" onClick={()=>setRetry(n=>n+1)}>Try again</button>{!isLoaded&&readView(profile?.id,'last-training-week')?.data?.week_start&&<Link className="btn btn-secondary" to={`/workout?week=${readView(profile.id,'last-training-week').data.week_start}`}>Open last saved week</Link>}</p>}
   {busy&&!isLoaded&&<div className="mf-card" role="status">Loading your training week…</div>}
@@ -148,5 +150,3 @@ export default function WorkoutTab(){
  if(access.checking&&!access.member)return <TabShell active="workout" title="Your training" showTitle><p role="status">Opening your training…</p></TabShell>;
  return <ProgrammeWorkoutTab key={profile?.id} premium={!!access.premium}/>;
 }
-
-

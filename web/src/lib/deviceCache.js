@@ -1,3 +1,4 @@
+import {clearPhone} from './phoneHealth.js';
 // Presentation snapshots only. Server auth, membership checks and RLS still
 // authorise every write. Pending logs live separately in the durable log queue.
 export const DEVICE_PREFIX='gymiq-view-v1:';
@@ -17,6 +18,7 @@ export function saveView(userId,key,data,now=Date.now()){
  try{const target=preferred(),cacheKey=`${DEVICE_PREFIX}${userId}:${key}`;target?.setItem(cacheKey,JSON.stringify({userId,savedAt:now,data}));for(const storage of stores())if(storage!==target)storage.removeItem(cacheKey);}catch{/* Optional snapshots may be evicted; never evict queued logs. */}
 }
 export function clearViews(userId){
+ if(userId)void clearPhone(userId).catch(()=>{});
  if(!userId)return;
  for(const storage of stores())try{for(const key of Object.keys(storage))if(key.startsWith(`${DEVICE_PREFIX}${userId}:`))storage.removeItem(key);}catch{/* Best effort, current UI is cleared separately. */}
 }

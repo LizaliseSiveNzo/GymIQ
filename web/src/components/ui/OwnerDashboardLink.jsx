@@ -19,6 +19,6 @@ export default function OwnerDashboardLink({userId,online=true}){
   if(!online || !userId || allowedUser!==userId) return null;
   return <>
     <Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/owner">Owner dashboard ↗</Link>
-    <AndroidDownload key={userId}/>
+    <AndroidDownload key={userId} user={userId}/>
   </>;
 }
