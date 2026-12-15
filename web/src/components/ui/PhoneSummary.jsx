@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {supabase} from '../../lib/supabaseClient.js';
+import {ownerPilot} from '../../lib/ownerPilot.js';
 import {readPhone} from '../../lib/phoneHealth.js';
 import './phoneHealth.css';
 
@@ -13,8 +13,7 @@ export default function PhoneSummary({user}){
       setSnapshot(null);
       try{
         if(!user||!navigator.onLine||!localStorage.getItem('gymiq-phone-view-'+user))return;
-        const {data,error}=await supabase.functions.invoke('owner-dashboard',{body:{action:'status'}});
-        if(error||data?.enabled!==true||token!==generation)return;
+        if(!await ownerPilot(user)||token!==generation)return;
         const result=await readPhone(user);
         if(token===generation)setSnapshot(result.data);
       }catch{/* An unavailable reading must never block a workout. */}
@@ -28,9 +27,9 @@ export default function PhoneSummary({user}){
   if(!snapshot)return null;
   const steps=snapshot.series[0]?.[6];
   const when=new Date(snapshot.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  return <Link className="ph-workout" to="/more#phone-health">
+  return <Link className="ph-workout" to="/more/health" state={{fromWorkout:true}}>
     <span><small>GymIQ Health · {when}</small>
       <strong>{steps==null?'Your week on this phone':steps.toLocaleString('en-GB')+' steps'}</strong></span>
-    <span>View ↗</span>
+    <span>Activity ↗</span>
   </Link>;
 }

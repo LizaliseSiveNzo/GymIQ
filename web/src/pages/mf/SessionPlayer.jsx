@@ -6,7 +6,11 @@ import {hasPremium} from '../../lib/premium.js';
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import '../../components/ui/workoutOption.css';
+import {ownerPilot} from '../../lib/ownerPilot.js';
+import {readView,saveView,removeView} from '../../lib/deviceCache.js';
+import {choiceKey,runningKey,sessionChoice,hiddenForSession} from '../../lib/workoutOption.js';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {exerciseScene, workoutScene} from '../../lib/scenes.js';
 import TabShell from '../../shell/TabShell.jsx';
 import ExercisePicker from '../../components/ui/ExercisePicker.jsx';
@@ -54,6 +58,7 @@ export default function SessionPlayer() {
   const params = useParams();
   const [search]=useSearchParams();
   const resumeId=search.get('resume');
+  const ticket=useLocation().state?.workoutChoice;
   const dayId = params.dayId && params.dayId !== 'free' ? params.dayId : null;
   const isFree = !dayId;
   const { profile } = useAuth();
@@ -109,7 +114,15 @@ export default function SessionPlayer() {
   const [targetExercise,setTargetExercise]=useState(null);
   const [historyStatus,setHistoryStatus] = useState('loading'),[recentStatus,setRecentStatus]=useState({key:null,status:'loading'});
   const fullHistoryReady=useRef(false),targetRevision=useRef(0);
-  const [excludedKeys,setExcludedKeys] = useState([]);
+  const [removedKeys,setExcludedKeys] = useState([]);
+  const [omitted,setOmitted]=useState([]);
+  const hidden=useMemo(()=>hiddenForSession(plan,omitted,done),[plan,omitted,done]);
+  const excludedKeys=useMemo(()=>[...removedKeys,...hidden],[removedKeys,hidden]);
+  function restoreFull(){
+    removeView(profile.id,runningKey);
+    setOmitted([]);
+    setActiveIdx(Math.max(0,plan.filter(row=>!removedKeys.includes(row.key)).findIndex(row=>row.key===activeItem?.key)));
+  }
   const [discard,setDiscard] = useState(null);
   const [discardBusy,setDiscardBusy] = useState(false);
   const [discardError,setDiscardError] = useState('');
@@ -245,6 +258,25 @@ export default function SessionPlayer() {
         setDone(doneMap);
 
         if (cancelled) return;
+        // Keep the full plan in memory for swaps and restoration. Only the local
+        // exercise strip for this log can be shortened by an explicit confirmation.
+        let selection=null;
+        if(dayId){
+          const running=readView(profile.id,runningKey)?.data;
+          if((running?.log===log.id||ticket)&&await ownerPilot(profile.id)){
+            if(cancelled)return;
+            selection=sessionChoice({pending:readView(profile.id,choiceKey)?.data,running,ticket,day:dayId,
+              date:dayKey(),log,items,resume:resumeId!==null,hasSets:!!existing.data?.length});
+            if(selection){
+              saveView(profile.id,runningKey,selection);
+              if(readView(profile.id,runningKey)?.data?.log===log.id)removeView(profile.id,choiceKey);
+              else selection=null;
+            }
+          }
+        }
+        if(cancelled)return;
+        setOmitted(selection?.omit||[]);
+        if(ticket&&!selection)setErrText('The shorter selection could not be verified. Your full session is shown.');
         const recovery = timer.initialize({
           key: `gymiq_timing_${profile.id}_${log.id}`,
           serverSeconds: Number(log.duration_sec) || 0,
@@ -439,6 +471,7 @@ export default function SessionPlayer() {
       if(discard.type==='workout') {
         timer.changeRest(0); setRestComplete(false); bellRef.current.stop();
         timer.complete();forgetWorkout(profile.id,logIdRef.current);
+      if(readView(profile.id,runningKey)?.data?.log===logIdRef.current)removeView(profile.id,runningKey);
         try {localStorage.removeItem(`gymiq_session_${profile.id}_${logIdRef.current}`);}catch{/* retained on server */}
         navigate('/workout',{replace:true});
       } else { setExcludedKeys(keys=>[...new Set([...keys,discard.key])]); setActiveIdx(0); setDiscard(null); }
@@ -485,6 +518,7 @@ export default function SessionPlayer() {
         p_duration: timer.getSeconds(), p_day: today, p_prs: summary.prs });
       if (error) throw error;
       timer.complete();forgetWorkout(profile.id,logIdRef.current);
+      if(readView(profile.id,runningKey)?.data?.log===logIdRef.current)removeView(profile.id,runningKey);
       try { localStorage.removeItem(`gymiq_session_${profile.id}_${logIdRef.current}`); } catch { /* ignore */ }
       navigate(`/workout/history/${logIdRef.current}?recap=1`, { replace: true });
     } catch (e) {
@@ -609,6 +643,10 @@ export default function SessionPlayer() {
       {restComplete&&<p className="session-rest-done" role="status">Rest complete. Ready for your next set.</p>}
       {soundUnavailable && <p className="subtle" role="status">Bell audio is unavailable in this browser. The rest-complete message will still appear.</p>}
       {(timingSyncError || timer.storageError) && <p className="subtle" role="status">{timer.storageError ? 'Device recovery storage is unavailable. Keep this session open until it finishes saving online.' : 'Active time is saved on this device. Cloud sync will retry when connected.'}</p>}
+      {hidden.length>0&&<div className="wo-session">
+        <b>Shorter session · {hidden.length} left out</b>
+        <button type="button" disabled={discardBusy||swapBusy||finishing} onClick={restoreFull}>Restore full workout</button>
+      </div>}
       {(plan.length>0||isFree)&&<ExerciseStrip items={includedPlan} selected={active} done={done} extraRows={extraRows}
         onSelect={setActiveIdx} pickerOpen={pickerOpen} onAdd={()=>setPickerOpen(v=>!v)}/>}
       {active&&<div className="session-refs">
@@ -716,7 +754,7 @@ export default function SessionPlayer() {
         );
       })()}
 
-      {plan.some(item=>excludedKeys.includes(item.key)) && <div className="mf-card"><h3>Removed from this session</h3><p className="subtle">These exercises and their sets won’t count when you finish.</p>{plan.filter(item=>excludedKeys.includes(item.key)).map(item=><div className="prev-row" key={item.key}><span>{item.name}</span><button className="btn btn-ghost" disabled={discardBusy} onClick={()=>restoreExercise(item)}>Restore</button></div>)}</div>}
+      {plan.some(item=>removedKeys.includes(item.key)) && <div className="mf-card"><h3>Removed from this session</h3><p className="subtle">These exercises and their sets won’t count when you finish.</p>{plan.filter(item=>removedKeys.includes(item.key)).map(item=><div className="prev-row" key={item.key}><span>{item.name}</span><button className="btn btn-ghost" disabled={discardBusy} onClick={()=>restoreExercise(item)}>Restore</button></div>)}</div>}
       {historyStatus!=='ready'&&!activeProgressReady&&!progressUnavailable&&<p className="subtle" role="status">Loading previous sets. You can enter your weights and reps now.</p>}
       {progressUnavailable && <p className="subtle" role="status">Previous exercise records are unavailable. Enter your weights and reps manually for this session.</p>}
       {historyStatus==='error'&&activeProgressReady&&<p className="subtle" role="status">Recent sets are available, but full records could not load. Personal-record badges may be unavailable.</p>}

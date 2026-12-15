@@ -1,0 +1,12 @@
+.wo-choice>strong{display:flex;align-items:center;gap:8px;font-size:15px;color:#153a27}
+.wo-choice>strong span{background:#dbf6bb;padding:3px 6px;border-radius:20px}
+.wo-option{margin-top:16px;padding-top:14px;border-top:1px solid #e1e9da}
+.wo-option p,.wo-dialog p,.wo-session p{font-size:14px;color:#4e6253;line-height:1.45;margin:7px 0 11px}
+.wo-option .btn{background:#f4f9ef;border:1px solid #d9e8d0}
+.wo-choice .btn,.wo-dialog .btn,.wo-session .btn{white-space:normal;height:auto;min-height:45px;padding:10px 12px;text-align:center}
+.wo-dialog{border:none;margin:auto;padding:0;border-radius:26px;width:min(94vw,410px);max-height:92dvh;background:#fff;color:#153a27;box-shadow:0 25px 80px #0314093d;overflow-wrap:anywhere}
+.wo-dialog::backdrop{background:#061f16a1;backdrop-filter:blur(4px)}
+.wo-dialog>div{padding:24px 20px 16px}.wo-dialog h2{margin:12px 0 4px;letter-spacing:-.04em;font-size:24px}
+.wo-close{float:right;width:40px;height:40px;background:#f0f4ee;display:grid;place-items:center;border-radius:20px;font-size:23px;border:0;color:#153a27}
+.wo-dialog ol{padding:0}.wo-dialog li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:43px;border-bottom:1px solid #e8eee6;font-size:14px}.wo-dialog li span{white-space:nowrap;font-size:13px}
+.wo-skip,.mf-app .wo-session{margin:12px 0;background:#eef6e6;padding:14px;border-radius:18px;font-size:14px}.wo-skip p{margin:4px 0 0}.wo-session button{display:block;color:#15462b;font-weight:700;min-height:42px}
