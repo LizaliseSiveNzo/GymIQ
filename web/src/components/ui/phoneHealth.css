@@ -1,0 +1,27 @@
+.phone-health{scroll-margin-top:96px;margin:12px 0 16px;text-align:left;overflow-wrap:anywhere}
+.phone-health [role=status]:not(:empty),.phone-health .ph-pair{background:#edf8dc;color:#133b2a;padding:14px;border-radius:20px;margin:10px 0}
+.phone-health .ph-pair{text-align:center}
+.phone-health .ph-pair strong{display:block;letter-spacing:.14em;font-size:1.75rem}
+.phone-health .ph-link,.phone-health .ph-choices button,.phone-health .ph-bars button{min-height:44px;background:none;border:0;color:#19452d;font:inherit;font-weight:700;cursor:pointer}
+.phone-health .ph-link{padding:9px 14px;text-decoration:underline;font-size:.84rem}
+.phone-health .ph-picture{padding:18px;border-radius:20px;display:grid;align-content:end;min-height:155px;background:linear-gradient(90deg,rgba(6,35,23,.91),rgba(6,35,23,.29)),var(--ph-photo) center/cover;color:#fff}
+.ph-image-0{--ph-photo:url(/scenes/cardio.webp)}
+.ph-image-1{--ph-photo:url(/scenes/rest.webp)}
+.ph-image-2{--ph-photo:url(/scenes/mobility-falls.webp)}
+.phone-health .ph-picture strong{font-size:clamp(1.34rem,6.6vw,2rem);letter-spacing:-.04em;line-height:1.18;margin:5px 0;color:#e0ff9c}
+.phone-health .ph-picture span{font-size:.84rem;font-weight:650}
+.ph-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:10px 0}
+.phone-health .ph-bars button{padding:6px 0;border-radius:15px;display:grid;justify-items:center;gap:6px;font-size:clamp(.65rem,2.7vw,.81rem)}
+.ph-bars button span{display:flex;height:64px;align-items:end}
+.ph-bars i{display:block;background:#9cbe91;width:13px;border-radius:12px}
+.ph-bars button[aria-pressed=true],.phone-health .ph-choices button[aria-pressed=true]{background:#153e2e;color:white}
+.ph-bars [aria-pressed=true] i{background:#d7ff90}
+.ph-bars i.ph-missing{width:7px;border:1px solid currentColor;background:none}
+.phone-health .ph-small{font-size:.8rem;margin:6px 0 10px}
+.ph-choices{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phone-health .ph-choices button{background:#eef4e9;font-size:.82rem;padding:6px 11px;border-radius:20px}
+.ph-install{padding-top:16px;border-top:1px solid #dce8d9}
+.ph-workout{display:flex;gap:10px;justify-content:space-between;align-items:center;color:#143929;border:1px solid #d5e7cc;text-decoration:none;background:linear-gradient(105deg,#f9fff3,#e5f5cd);border-radius:20px;padding:15px 17px;margin:12px 0;overflow-wrap:anywhere}
+.ph-workout small,.ph-workout strong{display:block}
+.ph-workout small{opacity:.82;font-size:.78rem}
+.ph-workout strong{font-size:1.15rem}

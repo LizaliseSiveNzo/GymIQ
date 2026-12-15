@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {installerName,verifiedInstaller} from '../../lib/androidInstaller.js';
+import PhoneHealth from './PhoneHealth.jsx';
 import './androidDownload.css';
 
-export default function AndroidDownload(){
+export default function AndroidDownload({user}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [url,setUrl]=useState('');
@@ -51,14 +52,16 @@ export default function AndroidDownload(){
       </svg>
       <div><span className="account-eyebrow">OWNER TEST · ANDROID</span><h2 id="android-health-title">GymIQ Health</h2></div>
     </div>
-    <p>Tap a day to see your steps in the photo card. Sleep and resting heart rate are optional. Your Health Connect readings stay on this phone.</p>
+    <PhoneHealth user={user}/>
+    <div className="ph-install">
     {url?<div role="status" className="ah-status">Check Downloads on your phone. If the file didn’t save, <a href={url} download={installerName}>tap here to save it</a>.</div>:
-      <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={download}>
+      <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={download}>
         {busy?'Downloading and checking…':'Download GymIQ Health for Android'}
       </button>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 0.2.0 · 9.9 MB · Android 9+</div>
+    <div className="ah-size">Version 0.3.0 · 9.9 MB · Android 9+</div>
     <p><b>Already installed?</b> Keep GymIQ Health installed. Open the download and tap <b>Update</b>.</p>
+    </div>
     <details ref={guide}>
       <summary>How to install and connect</summary>
       <ol>
@@ -67,9 +70,9 @@ export default function AndroidDownload(){
         <li><b>Confirm installation.</b> If prompted, open Settings and allow installs from that source only. Tap Update or Install, then turn that permission back off. Keep Play Protect on.</li>
         <li><b>Open GymIQ Health.</b> On Android 14 or newer, Health Connect is built in. On Android 9–13 with Google Play services, install or update Health Connect by Google if prompted.</li>
         <li><b>Start with Steps.</b> If you’re setting up for the first time, tap “Request selected access” and allow read access. Sleep and resting heart rate need a compatible app or device that records them.</li>
-        <li><b>Check your week.</b> Tap a bar for that day’s total or Refresh to check today. If blank, check that your phone or fitness app is recording and sharing steps.</li>
+        <li><b>Return to Account in Chrome.</b> Tap Connect this phone, then Open GymIQ Health. Check the codes match, select readings and tap Share with GymIQ once. Chrome will return to your week. Use Refresh from phone for a new snapshot.</li>
       </ol>
-      <p>To stop access, open GymIQ Health → Manage access → Disconnect. Your original records stay in Health Connect.</p>
+      <p>To stop access, open GymIQ Health → Manage access → Disconnect. Remove the separate browser copy with Remove snapshot. Your original records stay in Health Connect.</p>
     </details>
   </section>;
 }
