@@ -1,0 +1,147 @@
+
+.pilot-activity *{box-sizing:border-box}
+.pilot-activity{font:15px/1.45 'Segoe UI',system-ui,sans-serif;background:#f3f6f6;color:#153a27;--muted:#546958;--green:#204e32;--line:#e4ebdf;--shadow:0 6px 21px #1f431c09}
+.pilot-activity body,.pilot-activity h1,.pilot-activity h2,.pilot-activity h3,.pilot-activity p{margin:0}
+.pilot-activity button,.pilot-activity select{cursor:pointer;color:inherit;font:inherit;background:none;border:0;padding:0}
+.pilot-activity button:active{transform:scale(.986)}
+.pilot-activity button:focus-visible,.pilot-activity select:focus-visible{outline:3px solid #78ab41;outline-offset:1px}
+.pilot-activity svg{flex:none}
+.pilot-activity .shell{max-width:1030px;margin:auto;padding:20px 24px}
+.pilot-activity header,.pilot-activity .logo,.pilot-activity label,.pilot-activity .intro,.pilot-activity .week,.pilot-activity .over,.pilot-activity .head,.pilot-activity .caption,.pilot-activity .award,.pilot-activity .kicker,.pilot-activity footer,.pilot-activity footer span,.pilot-activity .tabs,.pilot-activity .tabs button,.pilot-activity .dates button{display:flex;align-items:center}
+.pilot-activity header,.pilot-activity .intro,.pilot-activity .head,.pilot-activity footer,.pilot-activity .dates button{justify-content:space-between}
+.pilot-activity header{background:linear-gradient(90deg,#082412cc,#10291533 85%),linear-gradient(0deg,#0b301c88,transparent),url(/canopy.webp) center 46%/cover;color:#fff;padding:22px 26px;border-radius:26px}
+.pilot-activity .logo{font-size:25px;font-weight:840;letter-spacing:-.06em}
+.pilot-activity .logo em{color:#e1ffa3;font-weight:940;font-style:normal}
+.pilot-activity .logo span{background:#ffffff73;height:22px;width:1px;margin:0 13px}
+.pilot-activity .logo::first-letter{font-weight:950}
+.pilot-activity label{gap:10px;font-size:13px;font-weight:650}
+.pilot-activity select{color:white;background:#0a2b1cdf;border:1px solid #d6efc670;border-radius:24px;padding:9px 13px;font-weight:650}
+.pilot-activity option{color:white;background:#183926}
+.pilot-activity .intro{gap:8px;margin:24px 4px 20px}
+.pilot-activity .kicker,.pilot-activity .over{gap:7px;text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.105em;color:#52734a}
+.pilot-activity .intro h1,.pilot-activity h2,.pilot-activity h3{letter-spacing:-.045em;line-height:1.13}
+.pilot-activity .intro h1{font-size:36px;margin-top:3px}
+.pilot-activity .week{gap:7px;color:#436044;font-weight:650;font-size:14px}
+.pilot-activity main{display:grid;grid-template-columns:1.26fr 1fr;gap:20px;align-items:start}
+.pilot-activity .panel,.pilot-activity .side section{border:1px solid #dfe8db;border-radius:26px;box-shadow:var(--shadow);overflow:hidden;background:white}
+.pilot-activity .hero{background:linear-gradient(90deg,#082714c9,transparent 90%),linear-gradient(0deg,#081f13bf,transparent 78%),var(--photo) center 28%/cover;color:white;min-height:239px;padding:24px;display:grid;align-content:end}
+.pilot-activity .h0{--photo:url(/scenes/cardio.webp)}
+.pilot-activity .h1{--photo:url(/scenes/rest.webp)}
+.pilot-activity .h2{--photo:url(/scenes/mobility-falls.webp)}
+.pilot-activity .over{color:#e3ffa3}
+.pilot-activity .hero h2{display:flex;gap:9px;align-items:baseline;font-size:clamp(39px,5.3vw,60px);letter-spacing:-.06em;margin:4px 0;flex-wrap:wrap;font-weight:790}
+.pilot-activity .hero h2.empty{font-size:36px}
+.pilot-activity .hero h2 span{font-size:20px;letter-spacing:-.025em;font-weight:620}
+.pilot-activity .caption{font-size:14px;gap:7px;font-weight:600}
+.pilot-activity .caption svg{color:#e3ffa3}
+.pilot-activity section{padding:21px 23px}
+.pilot-activity .head{gap:5px;min-height:32px}
+.pilot-activity .head h3{font-size:22px}
+.pilot-activity .head>span{font-size:13px;color:var(--muted)}
+.pilot-activity .head span button{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.pilot-activity .graph{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 18px}
+.pilot-activity .graph button{display:grid;justify-items:center;gap:8px;border-radius:19px;padding:12px 0 10px;color:#415b43;font-size:13px}
+.pilot-activity .graph button:hover,.pilot-activity .award:hover,.pilot-activity .dates button:hover{background:#eff5ea}
+.pilot-activity .graph button span{height:94px;display:flex;align-items:end}
+.pilot-activity .graph i{background:linear-gradient(#90b884,#bed9a9);width:18px;border-radius:12px;height:var(--value)}
+.pilot-activity .graph button[aria-pressed=true]{color:white;background:#183e2b}
+.pilot-activity .graph [aria-pressed=true] i{background:#daff8b}
+.pilot-activity .graph .missing{width:8px;border:1.5px solid currentColor;background:none!important}
+.pilot-activity .numbers{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.15fr .85fr;padding:18px 0 1px}
+.pilot-activity .numbers div{display:grid;gap:3px}
+.pilot-activity .numbers div+div{border-left:1px solid var(--line);text-align:center}
+.pilot-activity .numbers div:last-child{padding-left:12px}
+.pilot-activity .numbers b{font-size:23px;letter-spacing:-.04em}
+.pilot-activity .numbers small,.pilot-activity .award small,.pilot-activity .note,.pilot-activity footer{font-size:13px;color:var(--muted)}
+.pilot-activity .note{margin:-4px 0 12px}
+.pilot-activity .side{display:grid;gap:16px}
+.pilot-activity .side .insight{background:linear-gradient(118deg,#e1f4d0,#f1f8e9);border-color:#dbe9d2}
+.pilot-activity .insight p{font-size:18px;line-height:1.45;letter-spacing:-.017em;margin-top:8px}
+.pilot-activity .pill{padding:4px 10px;border-radius:20px;font-size:12px!important;font-weight:700;background:#e8f4dc}
+.pilot-activity .awards .head{margin-bottom:9px}
+.pilot-activity .award{width:100%;gap:16px;padding:15px 0;text-align:left}
+.pilot-activity .award+.award{border-top:1px solid var(--line)}
+.pilot-activity .award>svg{margin-left:auto;color:#597858}
+.pilot-activity .award b{display:block;font-size:17px;letter-spacing:-.025em}
+.pilot-activity .award small{display:block;margin-top:2px}
+.pilot-activity .medal{display:block;width:60px;flex:none;filter:drop-shadow(0 3px 4px #0e301117);--shine:#e6ffa0;--base:#1a4b31;--edge:#c4ed82}
+.pilot-activity .medal svg{display:block;width:100%}
+.pilot-activity .m1{--base:#1d5951;--edge:#a8e7d4;--shine:#d4fff0}
+.pilot-activity .m2{--base:#75511a;--edge:#ffdb7b;--shine:#ffefb0}
+.pilot-activity footer{margin:18px 6px;gap:9px;flex-wrap:wrap}
+.pilot-activity footer span,.pilot-activity .tabs button{gap:6px}
+.pilot-activity .tabs{gap:6px;margin:0 0 15px}
+.pilot-activity .tabs button{padding:10px 16px;justify-content:center;min-height:44px;background:white;border-radius:22px;font-size:14px;font-weight:680}
+.pilot-activity .tabs button[aria-pressed=true]{color:white;background:#173d29}
+.pilot-activity dialog{border:none;margin:auto;padding:0;border-radius:26px;width:min(93vw,374px);max-height:92dvh;background:#fff;color:inherit;box-shadow:0 25px 80px #0314093d}
+.pilot-activity dialog::backdrop{background:#061f16a1;backdrop-filter:blur(4px)}
+.pilot-activity .detail{position:relative;text-align:center;padding:22px;background:linear-gradient(#ecf6df,white 56%)}
+.pilot-activity .detail .medal{width:101px;margin:3px auto 16px}
+.pilot-activity .detail .kicker{justify-content:center}
+.pilot-activity .detail h2{font-size:28px;margin:7px auto 10px}
+.pilot-activity .detail p{color:var(--muted);font-size:14px}
+.pilot-activity .close{position:absolute;right:13px;top:13px;border-radius:50%;background:white;display:grid;place-items:center;width:42px;height:42px}
+.pilot-activity .dates{margin:15px 0}
+.pilot-activity .dates button{width:100%;min-height:44px;padding:0 5px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.pilot-activity .done{background:#15432b;color:#fff;width:100%;border-radius:16px;min-height:48px;font-weight:700}
+@media(max-width:820px){
+.pilot-activity .shell{padding:0 16px 10px;max-width:550px}
+.pilot-activity header{margin:0 -16px;border-radius:0 0 24px 24px;padding:17px 18px}
+.pilot-activity .logo{font-size:21px}
+.pilot-activity .logo span{margin:0 8px;height:18px}
+.pilot-activity label{position:relative;display:grid;gap:2px;justify-items:end;font-size:11px}
+.pilot-activity select{padding:5px 8px;font-size:12px;min-height:33px}
+.pilot-activity .intro{margin:16px 2px 13px}
+.pilot-activity .kicker{font-size:10px}
+.pilot-activity .intro h1{font-size:28px}
+.pilot-activity .week{font-size:12px;gap:4px;align-self:end;margin-bottom:4px}
+.pilot-activity main{grid-template-columns:minmax(0,1fr);gap:13px}
+.pilot-activity .side{gap:13px}
+.pilot-activity .hero{min-height:169px;padding:18px}
+.pilot-activity .hero h2{font-size:42px}
+.pilot-activity .hero h2 span{font-size:17px}
+.pilot-activity .caption{font-size:13px}
+.pilot-activity section{padding:14px 16px}
+.pilot-activity .head h3{font-size:20px}
+.pilot-activity .head>span{font-size:12px}
+.pilot-activity .graph{margin:6px 0 12px;gap:2px}
+.pilot-activity .graph button{font-size:11px;gap:6px;padding:9px 0 8px;border-radius:14px}
+.pilot-activity .graph i{width:14px}
+.pilot-activity .graph button span{height:62px}
+.pilot-activity .numbers{padding:12px 0 1px}
+.pilot-activity .numbers small{font-size:11.5px}
+.pilot-activity .numbers b{font-size:19px}
+.pilot-activity .numbers div:last-child{padding-left:6px}
+.pilot-activity .insight p{font-size:15px;margin-top:4px}
+.pilot-activity .awards .head{margin-bottom:3px}
+.pilot-activity .award{gap:12px;padding:10px 0}
+.pilot-activity .award b{font-size:16px}
+.pilot-activity .medal{width:51px}
+.pilot-activity .tabs button{flex:1;padding:7px 4px;gap:4px;font-size:12px;white-space:nowrap}
+.pilot-activity .tabs button:last-child{flex:1.4}
+.pilot-activity footer{font-size:11px;justify-content:center}}
+@media(max-width:355px){
+.pilot-activity .shell{padding-inline:11px}
+.pilot-activity header{margin-inline:-11px;padding:12px}
+.pilot-activity .logo{font-size:19px}
+.pilot-activity .intro h1{font-size:25px}
+.pilot-activity .hero{padding:16px;min-height:142px}
+.pilot-activity .hero h2{font-size:36px}
+.pilot-activity .over{font-size:10px}
+.pilot-activity .numbers small{font-size:10.5px}
+.pilot-activity .numbers b{font-size:17px}
+.pilot-activity .graph button{font-size:10px}
+.pilot-activity .head h3{font-size:18px}
+.pilot-activity .award small{font-size:12px}
+.pilot-activity .tabs button{font-size:11px}}
+.pilot-activity .return{border-radius:24px;padding:10px 12px;color:white;background:#143324db;border:1px solid #ffffff55;font-weight:650;font-size:13px}
+.pilot-activity .manage{display:block;color:#15462b;font-weight:650;padding:14px 5px;text-align:center}
+.pilot-activity .numbers{overflow-wrap:anywhere}
+.pilot-activity .tabs{flex-wrap:wrap}
+.pilot-activity .hero h2{flex-wrap:wrap}
+.pilot-activity .intro{flex-wrap:wrap}
+.pilot-activity .hero h2,.pilot-activity .hero h2 span{color:white;text-shadow:0 2px 6px #0b2c1a85}
+.pilot-activity .detail .close{color:#143927}
+.pilot-activity .award .medal text{fill:white}
+.pilot-activity header,.pilot-activity .hero{position:relative}
+.pilot-activity{min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}

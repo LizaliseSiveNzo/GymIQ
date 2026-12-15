@@ -6,6 +6,7 @@ import {coachKey} from '../../lib/progressionCoach.js';
 import {dayOverview,exerciseBrief,focusExercise} from '../../lib/dailyOverview.js';
 import {sceneStyle} from '../../lib/scenes.js';
 import CanopyLight from '../../shell/CanopyLight.jsx';
+import {WorkoutOption,useWorkoutOption} from '../../components/ui/WorkoutOption.jsx';
 import './dailyOverview.css';
 
 import {readinessGuide} from '../../lib/dailyReadiness.js';
@@ -48,7 +49,7 @@ function ExerciseFocus({row,userId,guide}) {
   </div>;
 }
 
-export default function DailyOverview({today,userId,name,days,plan,sessions,completed,exercises,minutes,premium,dial,displayName,scene}) {
+export default function DailyOverview({today,userId,name,days,plan,sessions,completed,exercises,extras=[],minutes,premium,dial,displayName,scene}) {
   const {answers}=useReadiness(userId);
   const guide=readinessGuide(answers);
   const info=dayOverview({today,days,plan,sessions,completed,premium});
@@ -66,6 +67,10 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
   const first=String(name||'').trim().split(/\s+/)[0];
   const showName=first && !first.includes('@') && first.length<=22;
   const training=info.state==='train';
+  const reviewRows=next?[...list,...extras.filter(r=>r.day_id===next.id)]:[];
+  const choice=useWorkoutOption(userId,training&&premium?next?.id:null,today,reviewRows,minutes);
+  const selectedCount=choice.selected?choice.options.keep.length:choice.options?reviewRows.length:list.length;
+  const estimate=choice.selected?choice.options.brief:choice.options?.full||minutes;
   const nextDate=plan.nextDate>today?new Date(plan.nextDate+'T12:00:00').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'}):'';
   const art=info.state==='complete'?'mobility-falls':['rest','later','open'].includes(info.state)?'rest':scene;
   const showNext=next&&!training&&info.state!=='complete';
@@ -84,15 +89,16 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
       <div className="daily-photo" style={sceneStyle(art)}>
         <div className="daily-label">{training?(plan.nextDate===today?'Today’s workout':'Up next'):'Today'}</div>
         <h2>{training?displayName(next):info.title}</h2>
-        {training&&<div className="daily-meta">{list.length} {list.length===1?'exercise':'exercises'}{minutes>0?' · '+minutes+' min':''}</div>}
+        {training&&<div className="daily-meta">{selectedCount} {selectedCount===1?'exercise':'exercises'}{estimate>0?' · '+estimate+' min':''}</div>}
       </div>
       <div className="daily-content">
+        {choice.options?<WorkoutOption key={choice.options.signature+today} model={choice} answers={answers} to={info.to}/>:<>
         {training&&focus?<ExerciseFocus guide={guide} key={userId+':'+today+':'+focus.id} row={focus} userId={userId}/>:
           <div className="daily-focus">
             {showNext&&<><div className="daily-label">Up next{nextDate?' · '+nextDate:''}</div><h3>{displayName(next)}</h3></>}
             <p>{info.message||'Review your programme before starting.'}</p>
           </div>}
-        <Link className="btn btn-primary workout-next-button" to={info.to}><CanopyLight/>{info.action}<span aria-hidden="true">→</span></Link>
+        <Link className="btn btn-primary workout-next-button" to={info.to}><CanopyLight/>{info.action}<span aria-hidden="true">→</span></Link></>}
         {!days.length && (premium || info.state==='logged')&&<Link className="daily-extra" to="/workout/session/free">Start freestyle workout</Link>}
       </div>
     </div>

@@ -17,6 +17,7 @@ const Glossary = lazy(() => import('./pages/Glossary.jsx'));
 const SkillProgress = lazy(() => import('./pages/mf/SkillProgress.jsx'));
 const Workout = lazy(() => import('./pages/mf/WorkoutTab.jsx'));
 const Bank = lazy(() => import('./pages/mf/BankTab.jsx'));
+const HealthActivity = lazy(() => import('./pages/mf/HealthActivity.jsx'));
 const Account = lazy(() => import('./pages/mf/MoreMenu.jsx'));
 const Insight = lazy(() => import('./pages/mf/Insight.jsx'));
 const Onboard = lazy(() => import('./pages/onboarding/Onboard.jsx'));
@@ -51,6 +52,7 @@ export default function App() {
       <Route path="/workout" element={secure(<Workout />)} />
       <Route path="/bank" element={secure(<Bank />)} />
       <Route path="/more" element={secure(<Account />)} />
+      <Route path="/more/health" element={secure(<HealthActivity />)} />
       <Route path="/insight" element={secure(<Insight />)} />
       <Route path="/owner" element={secure(<OwnerDashboard />)} />
       <Route path="/coach/adaptive" element={secure(<AdaptiveCoach />,true)} />

@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {acceptConnection,clearPhone,healthMetrics,intentFor,readPhone,startConnection} from '../../lib/phoneHealth.js';
 import {takePhoneReply} from '../../lib/phoneReturn.js';
+import {Link} from 'react-router-dom';
+import {useOwnerPilot} from '../../lib/ownerPilot.js';
 import './phoneHealth.css';
 
 const dateName=(s,short=false)=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',
@@ -30,6 +32,7 @@ function Snapshot({data}){
 }
 
 export default function PhoneHealth({user}){
+  const pilot=useOwnerPilot(user);
   const area=useRef(null);
   const [view,setView]=useState({});
   const [note,message]=useState('');
@@ -93,6 +96,7 @@ export default function PhoneHealth({user}){
   return <div id="phone-health" className="phone-health" ref={area}>
     <div role="status">{note}</div>
     {data&&<Snapshot key={data.at} data={data}/>}
+    {pilot&&<Link className="btn btn-secondary btn-block" to="/more/health">Activity and milestones →</Link>}
     <p>{data?'Refresh manually to replace this snapshot.':'Already updated to 0.3.0? Bring seven days of readings into Account and Workouts.'} Only this Chrome profile keeps a copy. Signing out clears it.</p>
     {pending?<div className="ph-pair">
       <span>Match this code in GymIQ Health</span>

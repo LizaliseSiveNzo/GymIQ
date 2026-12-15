@@ -107,7 +107,7 @@ function ProgrammeWorkoutTab({premium=false}){
  return <TabShell active="workout" title="Your training" scene={showDaily?undefined:scene}>
   <div className="training-page">
   {showDaily&&<DailyOverview key={profile.id} today={today} userId={profile.id} name={profile.name} scene={scene}
-    days={days} sessions={sessions} plan={plan} completed={completed} exercises={data.exercises}
+    days={days} sessions={sessions} plan={plan} completed={completed} exercises={data.exercises} extras={extras}
     premium={premium} minutes={programme?.session_minutes} displayName={displayName}
     dial={days.length>0?<ProgressDial completed={completed} goal={days.length}/>:null}/>}
   <nav className="workout-week-nav" aria-label="Training week"><button className="btn btn-ghost week-arrow" aria-label="Previous week" disabled={busy||!data?.first_week||week<=data.first_week} onClick={()=>setWeek(addDays(week,-7))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg></button><div><strong>{past?'Previous week':'This week'}</strong><span>{dateLabel(week)} – {dateLabel(addDays(week,6))}</span></div><button className="btn btn-ghost week-arrow" aria-label="Next week" disabled={busy||(!past&&!canPlan)} onClick={()=>past?setWeek(addDays(week,7)):openPlanner(null,true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button></nav>
