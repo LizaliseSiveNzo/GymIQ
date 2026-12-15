@@ -40,6 +40,7 @@ export default function PhoneHealth({user}){
   const [confirm,ask]=useState(false);
   const [revision,reload]=useState(0);
   useEffect(()=>{
+    if(pilot===null)return;
     let active=true;
     async function load(){
       const reply=takePhoneReply();
@@ -47,12 +48,12 @@ export default function PhoneHealth({user}){
       if(reply){
         if(reply==='update')info='Install version 0.3.0 below, then try again in Chrome on Android.';
         else try{
-          await acceptConnection(user,reply);
+          await acceptConnection(user,reply,pilot);
           info='Your week is ready. This copy stays on this phone.';
         }catch{info='Couldn’t open that snapshot. Start a new connection in the same Chrome profile.';}
       }
       try{
-        const next=await readPhone(user);
+        const next=await readPhone(user,pilot);
         if(!active)return;
         setView(next);
         message(info);
@@ -69,7 +70,7 @@ export default function PhoneHealth({user}){
     window.addEventListener('pageshow',restored);
     return ()=>{active=false;clearTimeout(timer);window.removeEventListener('storage',changed);
       window.removeEventListener('gymiq-phone-return',refresh);window.removeEventListener('pageshow',restored);};
-  },[user,revision]);
+  },[user,revision,pilot]);
   const {pending,data}=view;
   useEffect(()=>{
     if(!pending)return;
@@ -87,8 +88,8 @@ export default function PhoneHealth({user}){
         setView(old=>({...old,pending:next}));
       }else{
         await clearPhone(user,action==='cancel');
-        setView(await readPhone(user));
-        if(action==='remove')message('Snapshot removed. Your Health Connect records are unchanged.');
+        setView(await readPhone(user,pilot));
+        if(action==='remove')message('Local readings removed. Your Health Connect records are unchanged.');
       }
     }catch{message('Couldn’t update your local copy. Check Chrome site storage and try again.');}
     finally{setBusy(false);}
@@ -96,8 +97,8 @@ export default function PhoneHealth({user}){
   return <div id="phone-health" className="phone-health" ref={area}>
     <div role="status">{note}</div>
     {data&&<Snapshot key={data.at} data={data}/>}
-    {pilot&&<Link className="btn btn-secondary btn-block" to="/more/health">Activity and milestones →</Link>}
-    <p>{data?'Refresh manually to replace this snapshot.':'Already updated to 0.3.0? Bring seven days of readings into Account and Workouts.'} Only this Chrome profile keeps a copy. Signing out clears it.</p>
+    {pilot&&<Link className="btn btn-secondary btn-block" to="/more/health">Activity, milestones & patterns →</Link>}
+    {pilot?<p>Refresh every few days to build up to eight weeks of steps and sleep from the readings you share. Each refresh brings seven days. Leaving a category off clears its history. This encrypted copy stays in this Chrome profile and clears on sign-out.</p>:<p>{data?'Refresh manually to replace this snapshot.':'Already updated to 0.3.0? Bring seven days of readings into Account and Workouts.'} Only this Chrome profile keeps a copy. Signing out clears it.</p>}
     {pending?<div className="ph-pair">
       <span>Match this code in GymIQ Health</span>
       <strong>{pending.id.slice(0,6).toUpperCase()}</strong>
@@ -106,9 +107,9 @@ export default function PhoneHealth({user}){
       <button type="button" className="ph-link" disabled={busy} onClick={()=>change('cancel')}>Cancel connection</button>
     </div>:<button type="button" className="btn btn-primary btn-block" onClick={()=>change('prepare')} disabled={busy}>
       {busy?'Please wait…':data?'Refresh from phone':'Connect this phone'}</button>}
-    {data&&(confirm?<div className="ph-pair"><p>Remove the copy on this phone? Your originals stay in Health Connect.</p>
+    {data&&(confirm?<div className="ph-pair"><p>Remove all readings and history on this phone? Your originals stay in Health Connect.</p>
       <button type="button" className="ph-link" onClick={()=>ask(false)}>Keep</button>
       <button type="button" className="ph-link" onClick={()=>change('remove')}>Yes, remove</button></div>:
-      <button type="button" disabled={busy} className="ph-link" onClick={()=>ask(true)}>Remove snapshot</button>)}
+      <button type="button" disabled={busy} className="ph-link" onClick={()=>ask(true)}>Remove local readings</button>)}
   </div>;
 }

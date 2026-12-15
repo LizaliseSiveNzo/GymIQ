@@ -6,11 +6,12 @@ import {readPhone} from '../../lib/phoneHealth.js';
 import {weekly,awards} from '../../lib/stepMilestones.js';
 import {dayKey} from '../../lib/workoutWeek.js';
 import './healthActivity.css';
+const PerformancePatterns=React.lazy(()=>import('./PerformancePatterns.jsx'));
 
 export default function HealthActivity(){
  const {profile}=useAuth();
  const allowed=useOwnerPilot(profile?.id);
- const {state}=useLocation();
+ const {state,hash}=useLocation();
  const navigate=useNavigate();
  const from=state?.fromWorkout;
  const [result,set]=useState(null);
@@ -20,8 +21,8 @@ export default function HealthActivity(){
    async function load(){
      const token=++generation;
      try{
-       const {data}=await readPhone(profile.id);
-       if(token===generation)set({user:profile.id,data});
+       const {data,history}=await readPhone(profile.id,true);
+       if(token===generation)set({user:profile.id,data,history});
      }catch{if(token===generation)set({user:profile.id,error:true});}
    }
    function refresh(e){if(e.type==='pageshow'||e.key==='gymiq-phone-reload')load();}
@@ -33,6 +34,10 @@ export default function HealthActivity(){
  if(allowed===false)return <Navigate replace to="/more"/>;
  if(!allowed||!result||result.user!==profile?.id)return <div className="app-loading">Opening activity…</div>;
  const back=()=>navigate(from?'/workout':'/more#phone-health',{replace:true});
+ if(hash==='#patterns'&&result.data)return <React.Suspense fallback={<div className="app-loading">Opening patterns…</div>}>
+   <PerformancePatterns key={profile.id+result.data.at} user={profile.id} history={result.history||[]} data={result.data}
+     back={()=>navigate('/more/health',{state,replace:true})}/>
+ </React.Suspense>;
  return <div className="pilot-activity">
    {result.data?<Activity key={result.data.at} data={result.data} back={back} source={from?'Workouts':'Account'}/>:
      <div className="shell"><h1>Your activity</h1><p>{result.error?'Couldn’t open this device’s readings.':'Connect GymIQ Health in Account to see your activity on this phone.'}</p>
@@ -121,6 +126,10 @@ function Activity({data,back,source}){
    <div className="side">
     <section className="insight"><div className="kicker"><Icon n={4}/>Week in focus</div>
      <p>{!summary.count?'No readings for this category in this snapshot.':m===0?summary.count<7?<><b>{summary.count} recorded days.</b> Only days with readings count towards your average.</>:<>You reached <b>10,000 steps</b> on {summary.ten} {summary.ten===1?"day":"days"}, {summary.streak>=3?<b>including {summary.streak} in a row.</b>:'with an average of '+fmt(summary.avg)+' steps per day.'}</>:m===1?<>Your longest sleep was <b>{amount(values[win],1)}</b> on {fullDate(win)}.</>:<>Your daily averages ranged from <b>{Math.min(...values.filter(x=>x!=null))} to {Math.max(...values.filter(x=>x!=null))} bpm</b> this week.</>}</p>
+    </section>
+    <section className="awards"><div className="head"><h3>Performance patterns</h3><Icon n={4}/></div>
+      <p>Compare your best sets by training time, previous-day steps or sleep.</p>
+      <Link className="manage" replace state={{fromWorkout:source==='Workouts'}} to="/more/health#patterns">Explore patterns →</Link>
     </section>
     {data.series[0]&&<section className="awards"><div className="head"><h3>Step milestones</h3><span className="pill">{badges.length} earned</span></div>
      {badges.map(a=><button className="award" key={a.name} onClick={()=>open(a)}><Medal a={a}/><span><b>{a.name}</b><small>{a.subtitle}</small></span><Icon n={6} size={17}/></button>)}
