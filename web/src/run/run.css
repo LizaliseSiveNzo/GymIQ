@@ -345,3 +345,16 @@
  .giqRun .summary{padding-inline:10px}
  .giqRun .summary .stat b{font-size:14px}
 }
+
+.giqRun .run-camera{width:min(420px,94vw);max-height:92dvh;overflow-y:auto;border:none;border-radius:26px;padding:14px;background:#102e20;color:#fff}
+.giqRun .run-camera::backdrop{background:#071d14d9}
+.giqRun .run-camera .row{padding:0 6px 6px}
+.giqRun .run-camera .row button{color:var(--lime)}
+.giqRun .run-camera video{display:block;width:100%;height:min(56dvh,500px);background:#071d14;object-fit:contain;border-radius:18px}
+.giqRun .run-camera video[hidden]{display:none}
+.giqRun .run-camera .selfie{transform:scaleX(-1)}
+.giqRun .run-camera p[role]{color:white}
+.giqRun .run-camera .photo-buttons{margin-top:14px}
+.giqRun .run-camera .secondary{color:var(--ink)}
+.giqRun .run-camera .cta{background:var(--lime);color:var(--ink)}
+.giqRun .run-camera .cta .e{color:inherit}
