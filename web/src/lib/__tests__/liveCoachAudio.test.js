@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../liveCoachAudio.js';
+import {livePcmEncoder, openLiveMicrophone, liveMicMessage, microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../liveCoachAudio.js';
 
 describe('Live coach microphone', () => {
   it('disables and re-enables all microphone tracks', () => {
@@ -56,3 +56,43 @@ describe('Live coach playback', () => {
   });
 });
 
+describe('Live microphone compatibility', () => {
+  it.each([16000, 44100, 48000, 96000])('keeps 16 kHz timing across callbacks at %i Hz', rate => {
+    const encode = livePcmEncoder(rate);
+    let count = 0;
+    for (let i=0; i<rate; i+=4096) {
+      const frame = encode(new Float32Array(Math.min(4096, rate-i)).fill(-0.5), false);
+      expect(frame.every(sample => sample === -16384)).toBe(true);
+      count += frame.length;
+    }
+    expect(count).toBe(16000);
+  });
+
+  it('discards partial samples when muted', () => {
+    const encode = livePcmEncoder(48000);
+    expect(encode([1,1],false)).toBeNull();
+    expect(encode([1,1],true)).toBeNull();
+    expect([...encode([0,0,0],false)]).toEqual([0]);
+  });
+
+  it('tries device defaults when enhanced capture fails', async () => {
+    const getUserMedia = vi.fn().mockRejectedValueOnce({name:'NotReadableError'}).mockResolvedValueOnce('stream');
+    expect(await openLiveMicrophone({getUserMedia}, () => true)).toBe('stream');
+    expect(getUserMedia.mock.calls[0][0].audio.sampleRate).toBeUndefined();
+    expect(getUserMedia).toHaveBeenLastCalledWith({audio:true});
+  });
+
+  it.each([['NotAllowedError',true],['NotFoundError',false],['SecurityError',true]])('does not reprompt on %s or after cancellation', async (name,active) => {
+    const getUserMedia = vi.fn().mockRejectedValue({name});
+    await expect(openLiveMicrophone({getUserMedia}, () => active)).rejects.toMatchObject({name});
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('separates permission failures from audio setup and hardware issues', () => {
+    expect(liveMicMessage('capture',{name:'NotAllowedError'},true)).toMatch(/blocked/);
+    expect(liveMicMessage('audio',{name:'NotAllowedError'},true)).toMatch(/Audio setup/);
+    for(const name of ['NotReadableError','NotFoundError','AbortError','TypeError']){
+      expect(liveMicMessage('capture',{name},true)).not.toMatch(/permission|settings/i);
+    }
+  });
+});

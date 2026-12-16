@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getAiConsent,hasAiConsent,requestAiConsent } from '../../lib/aiConsent.js';
-import {microphonePcmFrame, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
+import {livePcmEncoder, openLiveMicrophone, liveMicMessage, setMicrophoneMuted, scheduleCoachAudio, stopCoachAudio} from '../../lib/liveCoachAudio.js';
 import {executeLiveCoachTool} from '../../lib/liveCoachTools.js';
 import {registerLiveCoachView} from '../../lib/liveCoachPresence.js';
 import {toolsForLiveContext,isBlockedProgrammeEdit} from '../../lib/liveWorkoutTools.js';
@@ -120,7 +120,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   });
   const selfStream = useRef(null);
   const micStream = useRef(null);
-  const micCtx = useRef(null);
+  const [audioPaused, setAudioPaused] = useState(false);
   const cameraTimer = useRef(null);
   const limitTimer = useRef(null);
   const tickRef = useRef(null);
@@ -172,14 +172,15 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     try { cameraTimer.current && clearInterval(cameraTimer.current); } catch { /* ignore */ }
     try { limitTimer.current && clearTimeout(limitTimer.current); } catch { /* ignore */ }
     try { tickRef.current && clearInterval(tickRef.current); } catch { /* ignore */ }
-    try { micCtx.current?.close(); } catch { /* ignore */ }
+    if (playCtxRef.current) playCtxRef.current.onstatechange = null;
+    setAudioPaused(false);
     try { playCtxRef.current?.close(); } catch { /* ignore */ }
     clearTimeout(repFlashTimer.current);
     try { micStream.current?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
     try { stopCameraStream(selfStream.current); } catch { /* ignore */ }
     try { sessionRef.current?.close(); } catch { /* ignore */ }
     nextPlayTime.current = 0;
-    cameraTimer.current = null; limitTimer.current = null; tickRef.current = null; micCtx.current = null; micStream.current = null; selfStream.current = null; sessionRef.current = null;
+    cameraTimer.current = null; limitTimer.current = null; tickRef.current = null; micStream.current = null; selfStream.current = null; sessionRef.current = null;
     playCtxRef.current = null; masterGain.current = null; playbackAnalyser.current = null; micLevel.current = 0;
   }
 
@@ -456,29 +457,52 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     finally{applying.current.delete(p.id);}
   }
 
-  function startMic(current) {
-    (async () => {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      if(current!==generation.current || !getAiConsent()){stream.getTracks().forEach(t=>t.stop());return;}
+  async function startMic(current) {
+    const active = () => current === generation.current && hasAiConsent('liveAudio');
+    function fail(stage, error) {
+      if (current !== generation.current) return;
+      endAll();
+      setStatus('ended');
+      setMicAvailable(false);
+      setError(new Error(liveMicMessage(stage, error, !!window.GymIQDevice)));
+    }
+
+    let stage = 'capture';
+    try {
+      const stream = await openLiveMicrophone(navigator.mediaDevices, active);
+      if (!active()) { stream.getTracks().forEach(t => t.stop()); return; }
       micStream.current = stream;
-      setMicAvailable(true);
-      setMicrophoneMuted(stream,micMuted.current);
+      const track = stream.getAudioTracks()[0];
+      if (!track || track.readyState === 'ended') return fail('ended');
+      track.addEventListener('ended', () => fail('ended'), {once:true});
+      setMicrophoneMuted(stream, micMuted.current);
+
+      // Share a device-rate context with playback. Only the outgoing PCM needs 16 kHz.
+      stage = 'audio';
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new Ctx({ sampleRate: 16000 });
-      micCtx.current = ctx;
+      const ctx = playCtxRef.current ??= new Ctx();
+      const encode = livePcmEncoder(ctx.sampleRate);
       const source = ctx.createMediaStreamSource(stream);
       const processor = ctx.createScriptProcessor(4096, 1, 1);
       const sink = ctx.createGain(); sink.gain.value = 0; // prevent echo
       processor.onaudioprocess = (e) => {
-        if(current!==generation.current||!hasAiConsent('liveAudio'))return;
+        if (!active()) return;
         const input = e.inputBuffer.getChannelData(0);
         let energy=0;for(let i=0;i<input.length;i++)energy+=input[i]*input[i];
         micLevel.current=micMuted.current?0:Math.sqrt(energy/input.length);micLevelAt.current=performance.now();
-        const int16=microphonePcmFrame(input,micMuted.current);if(!int16)return;
-        try { sessionRef.current?.sendRealtimeInput({ audio: { data: toBase64(int16.buffer), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* ignore */ }
+        const int16=encode(input,micMuted.current);if(!int16)return;
+        try { sessionRef.current?.sendRealtimeInput({ audio: { data: toBase64(int16.buffer), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* socket reconnect is handled separately */ }
       };
       source.connect(processor); processor.connect(sink); sink.connect(ctx.destination);
-    })().catch(() => { if(current===generation.current){endAll();setStatus('ended');setMicAvailable(false);setError(new Error(window.GymIQDevice?'Check Microphone in Settings → Apps → GymIQ → Permissions, then start a new call.':'Microphone unavailable. Check your browser permissions and start a new call.'));} });
+      ctx.onstatechange = () => {
+        if (active()) setAudioPaused(ctx.state !== 'running');
+      };
+      ctx.onstatechange();
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => { /* offer a tap to resume */ });
+      setMicAvailable(true);
+    } catch (error) {
+      fail(stage, error);
+    }
   }
 
   async function startCamera(current, facing=cameraFacingRef.current, switching=false) {
@@ -552,7 +576,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     try {
       const rate = parseInt((/rate=(\d+)/.exec(mimeType || '') || [])[1] || '24000', 10) || 24000;
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!playCtxRef.current) playCtxRef.current = new Ctx({ sampleRate: rate });
+      if (!playCtxRef.current) playCtxRef.current = new Ctx();
       const ctx = playCtxRef.current;
       if (ctx.state === 'suspended') { try { ctx.resume(); } catch { /* ignore */ } }
       const buffer = fromBase64(b64);
@@ -605,10 +629,5 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   const cards=[...notes.map(n=>({key:`note-${n.id}`,order:n.order,kind:'note',title:n.title||'Coach note',summary:n.text})),...proposals.map(p=>({key:`proposal-${p.id}`,order:p.order,kind:'proposal',title:proposalLabel(p),summary:proposalSummary(p),proposal:p}))].sort((a,b)=>b.order-a.order);
   const View=appContext?.kind==='workout'?FloatingLiveCoachView:LiveCoachView;
-  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={{...pose.view,flash:repFlash && pose.view.reps > 0}} poseSound={poseSound} onPoseSound={changePoseSound} onPoseTestSound={()=>void unlockPoseAudio(true)} onPoseExercise={selectPoseExercise}/>;
+  return <View status={status} activity={activity} closing={closing} cameraAvailable={cameraAvailable} cameraEnabled={cameraEnabled} cameraFacing={cameraFacing} cameraSwitching={cameraSwitching} micAvailable={micAvailable} muted={muted} caption={caption} transcript={transcript} cards={cards} error={error} onResumeAudio={audioPaused ? () => void unlockPoseAudio() : null} timeLeft={timeLeft} unlimited={unlimited} videoRef={selfVideoRef} presenceRef={presenceRef} onMute={toggleMute} onCamera={toggleCamera} onSwitchCamera={switchCamera} onClose={close} onApply={applyProposal} poseExercise={poseExercise} poseView={{...pose.view,flash:repFlash && pose.view.reps > 0}} poseSound={poseSound} onPoseSound={changePoseSound} onPoseTestSound={()=>void unlockPoseAudio(true)} onPoseExercise={selectPoseExercise}/>;
 }
-
-
-
-
-
