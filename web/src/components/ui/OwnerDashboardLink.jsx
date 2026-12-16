@@ -1,6 +1,9 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {supabase} from '../../lib/supabaseClient.js';
+import {lazy,Suspense} from 'react';
+import {hasDevice} from '../../lib/healthDevice.js';
+const HealthAddon=lazy(()=>import('./HealthAddon.jsx'));
 import AndroidDownload from './AndroidDownload.jsx';
 
 export default function OwnerDashboardLink({userId,online=true}){
@@ -19,6 +22,6 @@ export default function OwnerDashboardLink({userId,online=true}){
   if(!online || !userId || allowedUser!==userId) return null;
   return <>
     <Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/owner">Owner dashboard ↗</Link>
-    <AndroidDownload key={userId} user={userId}/>
+    {hasDevice()?<Suspense fallback={null}><HealthAddon key={userId} user={userId}/></Suspense>:<AndroidDownload key={userId} user={userId}/>}
   </>;
 }

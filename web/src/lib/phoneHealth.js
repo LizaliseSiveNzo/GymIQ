@@ -154,9 +154,35 @@ export async function readPhone(user,retain=false){
   return {data,history:retain?history:[],
     pending:pending&&Date.now()-pending.created<maxWait?pending:null};
 }
+export function healthTabOn(user){
+  try{return !!user&&localStorage.getItem('gymiq-health-tab-'+user)==='1';}catch{return false;}
+}
+export function toggleHealthTab(user,on){
+  if(!user)return;
+  if(on)localStorage.setItem('gymiq-health-tab-'+user,'1');
+  else localStorage.removeItem('gymiq-health-tab-'+user);
+  window.dispatchEvent(new Event('gymiq-health-tab'));
+}
+
+// Same on-device store as the one-time transfer. A late reply cannot restore
+// a signed-out user's archive or overwrite a newer refresh.
+export async function saveDeviceWeek(user,payload,isActive){
+  const data=healthValues(payload);
+  if(!data||Math.abs(Date.now()-data.at)>300000)throw Error('Invalid week');
+  const {saved}=await store(user);
+  const old=await unpack(user,saved);
+  const next=await seal(user,data,mergeHistory(old.history,data));
+  await store(user,current=>{
+    if(!isActive()||(current.saved?.version||current.saved?.cipher)!==(saved?.version||saved?.cipher))
+      throw Error('Readings changed');
+    return {saved:next};
+  });
+  localStorage.setItem('gymiq-phone-view-'+user,'1');
+  notification();
+}
 export async function clearPhone(user,cancelOnly=false){
   if(!user)return;
-  if(!cancelOnly)try{localStorage.removeItem('gymiq-phone-view-'+user);}catch{/* Optional shortcut. */}
+  if(!cancelOnly)try{toggleHealthTab(user,false);localStorage.removeItem('gymiq-phone-view-'+user);}catch{/* Optional shortcut. */}
   await store(user,old=>cancelOnly&&old.saved?{saved:old.saved}:null);
   notification();
 }

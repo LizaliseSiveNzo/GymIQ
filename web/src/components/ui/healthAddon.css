@@ -1,0 +1,15 @@
+.giq-addon {color:#143927;scroll-margin-top:100px}
+.account-panel.giq-addon .giq-banner{background:linear-gradient(90deg,#082412ee,#11281225),linear-gradient(0deg,#16351dcc,transparent),url(/scenes/cardio.webp) center 38%/cover;color:#fff;padding:19px;border-radius:20px;margin-bottom:15px}
+.account-panel.giq-addon .giq-banner span{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#d9ff93}
+.account-panel.giq-addon .giq-banner h2{color:white;font-size:24px;letter-spacing:-.04em;margin:28px 0 6px}
+.account-panel.giq-addon p,.giq-addon [role=status]:not(:empty){font-size:14px;line-height:1.5;margin:12px 0}
+.account-panel.giq-addon .giq-banner p{color:white;margin:0;max-width:210px;text-shadow:0 1px 5px #0e2d18;font-size:14px}
+.giq-addon fieldset{margin:0;padding:0;border:0;min-width:0}
+.giq-addon legend{font-weight:750;margin:5px 0}
+.giq-addon fieldset label{display:flex;align-items:center;gap:12px;min-height:46px;color:#143927;border-bottom:1px solid #e1eadc;font-weight:600}
+.giq-addon label input[type=checkbox]{width:20px;height:20px;accent-color:#1d5235;margin:0;appearance:auto}
+.giq-addon .giq-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.giq-addon .giq-row button,.giq-addon .giq-text{background:#edf5e6;color:#184d35;flex:1;min-height:44px;font-weight:650;font-size:14px;border:0;border-radius:14px;cursor:pointer}
+.giq-addon .giq-text{background:none;width:100%}
+.giq-addon [role=status]:not(:empty){padding:12px;background:#edf5e6;border-radius:14px}
+.giq-addon button:disabled{opacity:.55}

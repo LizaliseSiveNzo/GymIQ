@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {acceptConnection,clearPhone,healthMetrics,intentFor,readPhone,startConnection} from '../../lib/phoneHealth.js';
+import {healthTabOn,toggleHealthTab,acceptConnection,clearPhone,healthMetrics,intentFor,readPhone,startConnection} from '../../lib/phoneHealth.js';
 import {takePhoneReply} from '../../lib/phoneReturn.js';
 import {Link} from 'react-router-dom';
 import {useOwnerPilot} from '../../lib/ownerPilot.js';
@@ -33,6 +33,7 @@ function Snapshot({data}){
 
 export default function PhoneHealth({user}){
   const pilot=useOwnerPilot(user);
+  const [tab,setTab]=useState(()=>healthTabOn(user));
   const area=useRef(null);
   const [view,setView]=useState({});
   const [note,message]=useState('');
@@ -89,7 +90,7 @@ export default function PhoneHealth({user}){
       }else{
         await clearPhone(user,action==='cancel');
         setView(await readPhone(user,pilot));
-        if(action==='remove')message('Local readings removed. Your Health Connect records are unchanged.');
+        if(action==='remove'){setTab(false);message('Local readings removed. Your Health Connect records are unchanged.');}
       }
     }catch{message('Couldn’t update your local copy. Check Chrome site storage and try again.');}
     finally{setBusy(false);}
@@ -98,6 +99,12 @@ export default function PhoneHealth({user}){
     <div role="status">{note}</div>
     {data&&<Snapshot key={data.at} data={data}/>}
     {pilot&&<Link className="btn btn-secondary btn-block" to="/more/health">Activity, milestones & patterns →</Link>}
+    {pilot&&data&&<>
+      <button type="button" className="btn btn-secondary btn-block" onClick={()=>{
+        try{toggleHealthTab(user,!tab);setTab(!tab)}catch{message('Allow site storage to update your tabs.')}
+      }}>{tab?'Hide Health tab':'Show Health tab'}</button>
+      <p>In Chrome, use the existing phone connection to refresh. Direct sync is available in the unified Android pilot.</p>
+    </>}
     {pilot?<p>Refresh every few days to build up to eight weeks of steps and sleep from the readings you share. Each refresh brings seven days. Leaving a category off clears its history. This encrypted copy stays in this Chrome profile and clears on sign-out.</p>:<p>{data?'Refresh manually to replace this snapshot.':'Already updated to 0.3.0? Bring seven days of readings into Account and Workouts.'} Only this Chrome profile keeps a copy. Signing out clears it.</p>}
     {pending?<div className="ph-pair">
       <span>Match this code in GymIQ Health</span>
