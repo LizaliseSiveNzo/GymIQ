@@ -120,11 +120,19 @@ export function nutritionReport(rows,range){
   const logged=days.filter(d=>d.entries>0),complete=logged.filter(d=>d.complete);
   const avg=xs=>xs.length?Math.round(xs.reduce((n,x)=>n+x.kcal,0)/xs.length):null;
   const paired=complete.filter(d=>d.target>0);
-  return {...range,days_logged:logged.length,days_complete:complete.length,average_complete_kcal:avg(complete),
+  // Compare logging coverage across two full windows, without filling gaps with zeroes.
+  const recentStart=addDays(range.to,-6),previousStart=addDays(range.to,-13);
+  const coverage=xs=>({days_logged:xs.length,average_logged_kcal_per_logged_day:avg(xs)});
+  const weeks=range.from<=previousStart&&logged.some(d=>d.day>=previousStart)?{
+    last_7:coverage(logged.filter(d=>d.day>=recentStart)),
+    previous_7:coverage(logged.filter(d=>d.day>=previousStart&&d.day<recentStart))
+  }:undefined;
+  return {...range,food_entries:logged.reduce((n,d)=>n+d.entries,0),...coverage(logged),
+    missing_days:days.length-logged.length,logging_by_week:weeks,
+    days_complete:complete.length,average_complete_kcal:avg(complete),
     mean_vs_guide_kcal:avg(paired.map(d=>({kcal:d.kcal-d.target}))),days_with_guide:paired.length,
-    missing_days:days.length-logged.length,
-    recent_7_complete_average:avg(complete.filter(d=>d.day>=addDays(range.to,-6))),
-    previous_7_complete_average:avg(complete.filter(d=>d.day>=addDays(range.to,-13)&&d.day<addDays(range.to,-6))),
-    format:'day, logged kcal, entries, marked complete, guide kcal. Partial days are not total intake.',
+    recent_7_complete_average:avg(complete.filter(d=>d.day>=recentStart)),
+    previous_7_complete_average:avg(complete.filter(d=>d.day>=previousStart&&d.day<recentStart)),
+    format:'day, logged kcal, entries, marked complete, guide kcal. Logged averages include partial days and exclude blank days.',
     daily:logged.map(d=>[d.day,d.kcal,d.entries,!!d.complete,d.target])};
 }

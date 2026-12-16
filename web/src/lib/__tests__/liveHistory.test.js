@@ -37,10 +37,37 @@ it('compares performed sets and finds real lifetime bests',()=>{
   expect(lifetimeRecords(history,'row').records[0].heaviest.reps).toBe(10);
   expect(lifetimeRecords(history,'bench').records).toHaveLength(0);
 });
-it('ignores missing and partial days for the average and guide comparison',()=>{
+it('keeps logged-day averages separate from complete-day guide comparisons',()=>{
  const rows=[{day:'2026-03-01',entries:0,kcal:0},{day:'2026-03-02',entries:1,kcal:15},{day:'2026-03-03',entries:3,kcal:1810,complete:true,target:1800}];
- expect(nutritionReport(rows,historyWindow({},today))).toMatchObject({days_logged:2,days_complete:1,average_complete_kcal:1810,mean_vs_guide_kcal:10});
+ expect(nutritionReport(rows,historyWindow({},today))).toMatchObject({food_entries:4,days_logged:2,average_logged_kcal_per_logged_day:913,days_complete:1,average_complete_kcal:1810,mean_vs_guide_kcal:10});
  expect(nutritionReport(rows.slice(0,2),historyWindow({},today)).average_complete_kcal).toBeNull();
+});
+it('reports partial logging patterns from the requested month without treating them as intake',async()=>{
+ const data=Array.from({length:18},(_,i)=>({day:'2026-03-'+String(i+1).padStart(2,'0'),entries:0,kcal:0,complete:false,target:2000}));
+ Object.assign(data[4],{entries:1,kcal:400});
+ Object.assign(data[11],{entries:3,kcal:1200});
+ Object.assign(data[17],{entries:2,kcal:800});
+ data.push({day:'2026-02-28',entries:9,kcal:2000,complete:true});
+ const db={rpc:vi.fn(async()=>({data}))};
+ for(const k of ['from','select','eq','gte','lte','order'])db[k]=()=>db;
+ db.limit=async()=>({data:[]});
+ db.maybeSingle=async()=>({data:{plan:[{name:'Lunch',kcal:600}]}});
+ const report=await liveMemory(db,'owner',()=>true).read({area:'nutrition',period:'month'},today);
+ expect(db.rpc).toHaveBeenCalledWith('nutrition_period',expect.objectContaining({p_day:today}));
+ expect(report).toMatchObject({food_entries:6,days_logged:3,missing_days:15,average_logged_kcal_per_logged_day:800,
+   days_complete:0,average_complete_kcal:null,mean_vs_guide_kcal:null,days_with_guide:0,
+   recent_7_complete_average:null,previous_7_complete_average:null,
+   logging_by_week:{last_7:{days_logged:2,average_logged_kcal_per_logged_day:1000},
+     previous_7:{days_logged:1,average_logged_kcal_per_logged_day:400}}});
+ expect(report.daily.at(-1)).toEqual([today,800,2,false,2000]);
+});
+it('distinguishes an empty diary from zero kcal logged and avoids truncated weekly comparisons',()=>{
+ const day={day:today,entries:0,kcal:0,complete:false};
+ const range=historyWindow({period:'day'},today);
+ expect(nutritionReport([day],range)).toMatchObject({food_entries:0,days_logged:0,average_logged_kcal_per_logged_day:null,daily:[]});
+ const single=nutritionReport([{...day,entries:1}],range);
+ expect(single).toMatchObject({days_logged:1,average_logged_kcal_per_logged_day:0});
+ expect(single.logging_by_week).toBeUndefined();
 });
 it('coalesces reads, suppresses immediate duplicate replies and invalidates on change',async()=>{
  const client={};for(const k of ['select','eq','is','not','gte','lt','order','from'])client[k]=()=>client;
