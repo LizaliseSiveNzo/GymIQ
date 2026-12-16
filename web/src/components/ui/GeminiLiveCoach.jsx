@@ -478,7 +478,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         try { sessionRef.current?.sendRealtimeInput({ audio: { data: toBase64(int16.buffer), mimeType: 'audio/pcm;rate=16000' } }); } catch { /* ignore */ }
       };
       source.connect(processor); processor.connect(sink); sink.connect(ctx.destination);
-    })().catch(() => { if(current===generation.current){endAll();setStatus('ended');setMicAvailable(false);setError(new Error('Microphone unavailable. Check your browser permissions and start a new call.'));} });
+    })().catch(() => { if(current===generation.current){endAll();setStatus('ended');setMicAvailable(false);setError(new Error(window.GymIQDevice?'Check Microphone in Settings → Apps → GymIQ → Permissions, then start a new call.':'Microphone unavailable. Check your browser permissions and start a new call.'));} });
   }
 
   async function startCamera(current, facing=cameraFacingRef.current, switching=false) {
@@ -499,7 +499,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(result.status==='cancelled')return;
       if(result.status==='unavailable'){
         cameraOn.current=false;setCameraEnabled(false);
-        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':'Camera unavailable. Check your browser permissions and try again.'));
+        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':window.GymIQDevice?'Check Camera in Settings → Apps → GymIQ → Permissions, then try again.':'Camera unavailable. Check your browser permissions and try again.'));
         return;
       }
       const {stream}=result;
@@ -541,7 +541,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(isCurrent()){
         stopCameraStream(selfStream.current);selfStream.current=null;
         cameraOn.current=false;setCameraAvailable(false);setCameraEnabled(false);
-        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':'Camera unavailable. Check your browser permissions and try again.'));
+        setError(new Error(switching?'Could not switch cameras. Turn the camera on to try again.':window.GymIQDevice?'Check Camera in Settings → Apps → GymIQ → Permissions, then try again.':'Camera unavailable. Check your browser permissions and try again.'));
       }
     } finally {
       if(cameraRequest.current===request){cameraRequest.current=null;if(isCurrent())setCameraSwitching(false);}

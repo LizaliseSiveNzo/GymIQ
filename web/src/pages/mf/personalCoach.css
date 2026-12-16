@@ -166,3 +166,13 @@ html:has(.coach-page),body:has(.coach-page) {overflow:hidden}
 
 .mf-app .coach-adaptive-entry{display:flex;align-items:center;justify-content:space-between;flex:none;gap:8px;min-height:42px;padding:8px 12px;border-radius:15px;background:#e5f2d8;font-size:14px;font-weight:750;text-decoration:none;color:#20472c}
 .coach-adaptive-entry span{font-size:12px;text-align:right}
+
+/* Android has already resized the web surface to the IME top. Keep the
+   composer at its bottom and give the rest of the space to the thread. */
+html[data-gymiq-ime] .mf-app:has(.coach-page){padding-bottom:8px}
+html[data-gymiq-ime] .mf-app:has(.coach-page) :is(.mf-tabbar,.coach-adaptive-entry,.coach-checkin){display:none}
+html[data-gymiq-ime] .coach-page .coach-workspace{gap:4px}
+@media(max-height:310px){
+  html[data-gymiq-ime] .mf-app:has(.coach-page) .mf-header{display:none}
+  html[data-gymiq-ime] .mf-app:has(.coach-page) .mf-content{margin-top:0}
+}
