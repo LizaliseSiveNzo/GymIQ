@@ -4,6 +4,7 @@
  */
 
 import {signupReferral} from '../lib/referrals.js';
+import {clearPhoneTimers} from '../lib/androidTimers.js';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase,storedSession,clearStoredSession } from '../lib/supabaseClient.js';
 import {readView,saveView,clearViews,profileSnapshot} from '../lib/deviceCache.js';
@@ -101,6 +102,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    clearPhoneTimers();
     clearViews(session?.user?.id);clearStoredSession();setSession(null);setProfile(null);
     // Local state clears immediately, including when the server is unreachable.
     void supabase.auth.signOut({scope:'local'}).catch(()=>{});

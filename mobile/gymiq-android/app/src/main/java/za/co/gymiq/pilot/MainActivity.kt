@@ -21,6 +21,7 @@ import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
     private lateinit var page: WebView
+    private lateinit var timers: TimerBridge
     private lateinit var runBridge: RunBridge
     private lateinit var media: MediaAccess
     private var keyboardOpen = false
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = true
         }
         ViewCompat.requestApplyInsets(frame)
+        timers = TimerBridge(this, page)
         runBridge = RunBridge(this, page)
         media = MediaAccess(this, page)
         page.webChromeClient = media
@@ -103,6 +105,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+            WebViewCompat.addWebMessageListener(page,"GymIQTimers",setOf(ORIGIN)){_,message,origin,main,channel->
+                if(main && origin.toString().trimEnd('/')==ORIGIN && message.type==WebMessageCompat.TYPE_STRING)
+                    timers.receive(message.data.orEmpty(),channel)
+            }
             WebViewCompat.addWebMessageListener(page,"GymIQRun",setOf(ORIGIN)){_,message,origin,main,channel->
                 if(main && origin.toString().trimEnd('/')==ORIGIN && message.type==WebMessageCompat.TYPE_STRING)
                     runBridge.receive(message.data.orEmpty(),channel)
@@ -186,6 +192,17 @@ class MainActivity : ComponentActivity() {
 
         current=null
     }
+    override fun onResume(){
+        super.onResume()
+        if(::timers.isInitialized)timers.refresh()
+    }
+
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        if(intent.action==OPEN_TIMER && trustedPage(page.url))
+            page.evaluateJavascript("window.dispatchEvent(new Event('gymiq-open-timer'))",null)
+    }
+
     override fun onStop(){
         media.stopSpeech()
         super.onStop()

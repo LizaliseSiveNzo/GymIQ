@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { clockSnapshot, pauseClock, restoreClock, resumeClock, stepClock } from '../lib/sessionClock.js';
 
+import { syncWorkoutClock } from '../lib/androidTimers.js';
+
 const CHECKPOINT_MS = 15_000;
 
 // Each mounted workout owns one clock. Only the time displays subscribe to
@@ -43,6 +45,7 @@ export default function useSessionTimer(callbacks) {
   }, [clock]);
   const saveClock = useCallback((next) => {
     clock.update(next);
+    if (!next.restEnded && storageKey.current) syncWorkoutClock(next,latest.current.soundOn);
     persist();
     if (next.restEnded) latest.current.onRestEnd?.();
   }, [clock, persist]);
@@ -60,10 +63,14 @@ export default function useSessionTimer(callbacks) {
     storageKey.current = key;
     const restored = restoreClock(saved, serverSeconds, Date.now());
     clock.update(startFresh && !saved && document.visibilityState !== 'hidden' ? resumeClock(restored, Date.now()) : restored);
+    syncWorkoutClock(clock.read(),latest.current.soundOn);
     lastSync.current = restored.elapsedMs;
     // Caller restores the drafts before saving the initial snapshot.
     return [1, 2].includes(saved?.version) ? saved.recovery : null;
   }, [clock]);
+  useEffect(() => {
+    if (storageKey.current) syncWorkoutClock(clock.read(),callbacks.soundOn);
+  },[clock,callbacks.soundOn]);
   const changeRest = useCallback((seconds) => {
     const next = stepClock(clock.read(), Date.now());
     saveClock({ ...next, restMs: Math.max(0, seconds) * 1000, restEnded: false });
@@ -74,6 +81,7 @@ export default function useSessionTimer(callbacks) {
   }, [clock, saveClock]);
   const complete = useCallback(() => {
     const key = storageKey.current;
+    syncWorkoutClock(null);
     storageKey.current = null;
     clock.update(pauseClock(clock.read(), Date.now()));
     try { if (key) localStorage.removeItem(key); } catch { /* finished log is authoritative */ }
