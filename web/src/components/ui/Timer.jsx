@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTimerAlarm } from '../../lib/timerAlarm.js';
 import './timer.css';
+import TimerNotice from './TimerNotice.jsx';
+import {hasPhoneTimers,syncToolClock} from '../../lib/androidTimers.js';
 
 const TICK_MS = 5000;                 // 5s per tick
 const ROTATION_MS = 300000;           // 5 min per full rotation
@@ -50,6 +52,13 @@ export function advanceTimerDrag(rawMs, fromAngle, toAngle) {
 }
 function vibrate(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch { /* unsupported */ } }
 const timerAlarm = createTimerAlarm();
+function scheduleBell(deadline){
+  if (!syncToolClock(0,deadline)) timerAlarm.schedule(deadline);
+}
+function cancelBell(){
+  syncToolClock();
+  timerAlarm.cancel();
+}
 
 export default function Timer({ onClose, open = true, onRunningChange }) {
   const [mode, setMode] = useState('timer');
@@ -115,9 +124,12 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   useEffect(() => {
     if (mode === 'timer' && tRunning) {
       const deadline=startRef.current+startRemainingRef.current;
-      if(deadline>Date.now())timerAlarm.schedule(deadline);
+      if(deadline>Date.now())scheduleBell(deadline);
     }
   }, [mode, tRunning]);
+  useEffect(() => {
+    if (mode==='stopwatch' && swRunning) syncToolClock(startRef.current-swAccum);
+  },[mode,swRunning,swAccum]);
 
   const elapsedMs = swRunning ? swAccum + (now - startRef.current) : swAccum;
   const remainingMs = tRunning ? Math.max(0, startRemainingRef.current - (now - startRef.current)) : totalMs;
@@ -125,7 +137,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
   // Alarm when the countdown reaches zero.
   useEffect(() => {
     if (mode === 'timer' && tRunning && remainingMs <= 0) {
-      timerAlarm.complete(startRef.current + startRemainingRef.current);
+      if (!hasPhoneTimers()) timerAlarm.complete(startRef.current + startRemainingRef.current);
       setTRunning(false); setTimesUp(true); setTotalMs(0);
       vibrate([180, 140, 180]);
     }
@@ -171,26 +183,26 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
 
   function switchMode(m) {
     setMode(m); setTimesUp(false); setManual(false);
-    if (m === 'timer') { if (swRunning) { setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); } }
-    else { if (tRunning) { timerAlarm.cancel(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); } }
+    if (m === 'timer') { if (swRunning) { syncToolClock(); setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); } }
+    else { if (tRunning) { cancelBell(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); } }
   }
   function startTimer() {
     if (totalMs <= 0) return;
     startRef.current = Date.now(); startRemainingRef.current = totalMs; setNow(startRef.current);
-    timerAlarm.schedule(startRef.current+totalMs);
+    scheduleBell(startRef.current+totalMs);
     setTimesUp(false); setTRunning(true);
   }
-  function pauseTimer() { timerAlarm.cancel(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); }
-  function cancelTimer() { timerAlarm.cancel(); setTRunning(false); setTotalMs(0); setTimesUp(false); }
+  function pauseTimer() { cancelBell(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); }
+  function cancelTimer() { cancelBell(); setTRunning(false); setTotalMs(0); setTimesUp(false); }
   function addMinute() {
     const next = Math.min(MAX_MS, 60000);
     setTotalMs(next); setTimesUp(false);
-    startRef.current = Date.now(); startRemainingRef.current = next; setNow(startRef.current); timerAlarm.schedule(startRef.current+next); setTRunning(true);
+    startRef.current = Date.now(); startRemainingRef.current = next; setNow(startRef.current); scheduleBell(startRef.current+next); setTRunning(true);
   }
 
   function startStopwatch() { startRef.current = Date.now(); setNow(startRef.current); setSwRunning(true); }
-  function stopStopwatch() { setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); }
-  function resetStopwatch() { setSwRunning(false); setSwAccum(0); setLaps([]); }
+  function stopStopwatch() { syncToolClock(); setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); }
+  function resetStopwatch() { syncToolClock(); setSwRunning(false); setSwAccum(0); setLaps([]); }
   function lap() {
     const prevTotal = laps.length ? laps[laps.length - 1].totalMs : 0;
     const current=swAccum + Math.max(0,Date.now()-startRef.current);
@@ -256,7 +268,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
         </div></div>
       </div>
 
-      <p className="timer-hint">{mode === 'timer' ? (tRunning ? 'Time keeps counting in the background. Some phones may delay the bell.' : 'Drag the ring or tap the time to enter minutes and seconds.') : (swRunning ? 'Your stopwatch keeps running when you close this screen.' : 'Track your time, one lap at a time.')}{mode === 'timer' && rotations > 0 ? ` · ${rotations} ${rotations === 1 ? 'full turn' : 'full turns'}` : ''}</p>
+      <p className="timer-hint"><TimerNotice hint={<>{mode === 'timer' ? (tRunning ? hasPhoneTimers() ? 'Swipe down to see the countdown. The bell uses media volume.' : 'Time keeps counting in the background. Some phones may delay the bell.' : 'Drag the ring or tap the time to enter minutes and seconds.') : (swRunning ? 'Your stopwatch keeps running when you close this screen.' : 'Track your time, one lap at a time.')}{mode === 'timer' && rotations > 0 ? ` · ${rotations} ${rotations === 1 ? 'full turn' : 'full turns'}` : ''}</>}/></p>
 
       {mode === 'stopwatch' && laps.length > 0 && (
         <div className="timer-laps">

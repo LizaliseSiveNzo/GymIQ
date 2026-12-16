@@ -1,7 +1,7 @@
 import {useAuth} from '../context/AuthContext.jsx';
 import {useHealthTab} from '../lib/healthDevice.js';
 import {sceneStyle} from '../lib/scenes.js';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import LogSyncBanner from '../components/ui/LogSyncBanner.jsx';
 import InstallPrompt from '../components/ui/InstallPrompt.jsx';
@@ -32,6 +32,11 @@ function TabIcon({ name }) {
 }
 export default function TabShell({ title, active, showTitle = false, showKicker = true, showCoachFab = true, coachDocked = false, sessionHeader, scene, headerTitle, headerAction, coachContext, children, dateSlot }) {
   const [timerOpen, setTimerOpen] = useState(false);
+  useEffect(()=>{
+    const open=()=>setTimerOpen(true);
+    window.addEventListener('gymiq-open-timer',open);
+    return ()=>window.removeEventListener('gymiq-open-timer',open);
+  },[]);
   const [timerRunning, setTimerRunning] = useState(false);
   const [pageCoachContext,setPageCoachContext] = useState(null);
   return <TimerAccess.Provider value={{openTimer:()=>setTimerOpen(true),timerRunning}}><CoachPageContext.Provider value={setPageCoachContext}><div className={`mf-app${coachDocked ? ' has-workout-action' : ''}`}>

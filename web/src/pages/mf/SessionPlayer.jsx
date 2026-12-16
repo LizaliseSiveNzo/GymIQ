@@ -24,6 +24,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import {useLogSync} from '../../context/LogSyncContext.jsx';
 import {subscribeSynced,queueStore} from '../../lib/logQueue.js';
 import { detectPRs, plateBreakdown } from '../../lib/engines/prs.js';
+import TimerNotice from '../../components/ui/TimerNotice.jsx';
+import { hasPhoneTimers } from '../../lib/androidTimers.js';
 import useSessionTimer from '../../hooks/useSessionTimer.js';
 import CanopyLight from '../../shell/CanopyLight.jsx';
 import {SessionBanner,ExerciseStrip,SessionIcon} from '../../components/ui/SessionCanopy.jsx';
@@ -140,9 +142,11 @@ export default function SessionPlayer() {
   const [soundUnavailable, setSoundUnavailable] = useState(false);
   const [timingSyncError, setTimingSyncError] = useState(false);
   const timer = useSessionTimer({
+    soundOn,
     getRecovery: () => ({ drafts: drafts.current, activeIdx, extraRows, readinessChecked, rowMutationIds:rowMutationIds.current }),
     onRestEnd: () => {
       setRestComplete(true);
+      if (hasPhoneTimers()) return;
       void bellRef.current.play().then((played) => { if (soundOn && !played) setSoundUnavailable(true); });
     },
     onCheckpoint: async (seconds) => {
@@ -165,7 +169,7 @@ export default function SessionPlayer() {
   const [restSpan,setRestSpan]=useState(0);
   const beginRest = (seconds) => { setRestSpan(seconds); setRestComplete(false); timer.changeRest(seconds); };
   const pauseSession = () => { timer.pause(); bellRef.current.stop(); };
-  const resumeSession = () => { void bellRef.current.unlock(); timer.resume(); };
+  const resumeSession = () => { if (!hasPhoneTimers()) void bellRef.current.unlock(); timer.resume(); };
   const testBell = async () => { setSoundUnavailable(!await bellRef.current.play()); };
 
   /* ------------------------------ load ------------------------------ */
@@ -385,7 +389,7 @@ export default function SessionPlayer() {
         ...(uni?{weight_left:values.weight,reps_left:values.reps}:{}),target_rep_min:item.scheme.repMin,target_rep_max:item.scheme.repMax,target_rir:item.scheme.rir,completed:true};
       try{
         await sync.enqueue('set',row,id);
-        if(!timer.isPaused())void bellRef.current.unlock();
+        if(!timer.isPaused() && !hasPhoneTimers()) void bellRef.current.unlock();
         beginRest(sessionRestSeconds(item.scheme,DEFAULT_SCHEME.restSeconds));
       }catch(error){delete lastSetTap.current[tapKey];setRowErrors(e=>({...e,[key]:error.message||'Could not save on this device. Your inputs are kept; try again.'}));}
       finally{setRowBusy(rows=>({...rows,[key]:false}));}
@@ -610,14 +614,14 @@ export default function SessionPlayer() {
 
   const restTimer=(
       <SessionTiming defaultSeconds={sessionRestSeconds(active?.scheme,DEFAULT_SCHEME.restSeconds)} restSpan={restSpan}
-        onStartRest={seconds=>{void bellRef.current.unlock();beginRest(seconds);}} timer={timer.clock} soundOn={soundOn} restComplete={restComplete}
+        onStartRest={seconds=>{if (!hasPhoneTimers()) void bellRef.current.unlock();beginRest(seconds);}} timer={timer.clock} soundOn={soundOn} restComplete={restComplete}
         onPause={pauseSession} onResume={resumeSession}
         onAddRest={() => {setRestSpan(s=>(s||Math.ceil(timer.clock.read().restMs/1000))+15);timer.addRest(15);}}
         onSkipRest={() => { setRestComplete(false); timer.changeRest(0); bellRef.current.stop(); }}
         onSoundToggle={() => {
           const enabled = !soundOn;
           bellRef.current.setEnabled(enabled);
-          if (enabled) void bellRef.current.unlock();
+          if (enabled && !hasPhoneTimers()) void bellRef.current.unlock();
           setSoundOn(enabled); setSoundUnavailable(false);
         }} onTestBell={testBell} />
   );
@@ -641,6 +645,7 @@ export default function SessionPlayer() {
         <button type="button" className="btn btn-ghost" onClick={timer.paused?resumeSession:pauseSession}>{timer.paused?'Resume':'Pause'}</button>
         {restTimer}</div>}
       {restComplete&&<p className="session-rest-done" role="status">Rest complete. Ready for your next set.</p>}
+      <TimerNotice/>
       {soundUnavailable && <p className="subtle" role="status">Bell audio is unavailable in this browser. The rest-complete message will still appear.</p>}
       {(timingSyncError || timer.storageError) && <p className="subtle" role="status">{timer.storageError ? 'Device recovery storage is unavailable. Keep this session open until it finishes saving online.' : 'Active time is saved on this device. Cloud sync will retry when connected.'}</p>}
       {hidden.length>0&&<div className="wo-session">

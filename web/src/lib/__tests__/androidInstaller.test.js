@@ -73,12 +73,12 @@ it('denies the unified build to a different owner even with a dashboard grant',a
 });
 it('serves the signed public installer independently of dashboard access and checks the full digest',async()=>{
   const {readFileSync}=await import('node:fs');
-  const bytes=readFileSync(new URL('../../../public/downloads/GymIQ-1.2.0.apk',import.meta.url));
+  const bytes=readFileSync(new URL('../../../public/downloads/GymIQ-1.3.0.apk',import.meta.url));
   const get=vi.fn(async()=>new Response(bytes));
   vi.stubGlobal('fetch',get);
   try{
     expect((await verifiedInstaller(null,undefined,true)).size).toBe(bytes.length);
-    expect(get).toHaveBeenCalledWith('/downloads/GymIQ-1.2.0.apk',expect.objectContaining({credentials:'omit'}));
+    expect(get).toHaveBeenCalledWith('/downloads/GymIQ-1.3.0.apk',expect.objectContaining({credentials:'omit'}));
     bytes[100]^=1;
     await expect(verifiedInstaller(null,undefined,true)).rejects.toThrow('verification');
   }finally{vi.unstubAllGlobals();}

@@ -22,6 +22,27 @@ describe('workout background lifecycle',()=>{
   timer.initialize({key:'workout-test',serverSeconds:0,startFresh:true});
  });
  afterEach(()=>{cleanup.forEach(fn=>fn?.());vi.unstubAllGlobals();vi.useRealTimers();});
+ it('sends Android absolute elapsed and rest anchors only on transitions, not every tick',()=>{
+  const messages=[];
+  window.GymIQTimers={postMessage:s=>messages.push(JSON.parse(s))};
+  const started=Date.now();
+  timer.changeRest(90);
+  expect(messages.at(-1)).toEqual({slot:'workout',since:started,end:started+90000,sound:true});
+  vi.advanceTimersByTime(17000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(messages).toHaveLength(1);
+  timer.addRest(15);
+  expect(messages.at(-1).end).toBe(started+105000);
+  timer.pause();
+  expect(messages.at(-1)).toEqual({slot:'workout'});
+  vi.advanceTimersByTime(5000);
+  timer.resume();
+  expect(messages.at(-1)).toEqual({slot:'workout',since:started+5000,end:started+110000,sound:true});
+  timer.changeRest(0);
+  expect(messages.at(-1).end).toBe(0);
+  timer.complete();
+  expect(messages.at(-1)).toEqual({slot:'workout'});
+ });
  const advanceSuspended=ms=>vi.setSystemTime(Date.now()+ms);
  it('updates subscribers without serialising workout drafts on every tick', () => {
   const writes = vi.spyOn(localStorage, 'setItem');
