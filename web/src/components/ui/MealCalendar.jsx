@@ -2,13 +2,15 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {requestAiConsent} from '../../lib/aiConsent.js';
 import {checkedPlan, EVERY_DAY, resolveSchedule, weekday, weekOf} from '../../lib/mealSchedule.js';
-import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
+import {canPlan} from '../../lib/foodSearch.js';
+import catalogue from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import {buildPlan, buildPresetPlan, shufflePlan, WEEKLY_PLANS, eligibleRecipes, mealTotals} from '../../../../supabase/functions/_shared/nutrition/planner.js';
 import {foodScene, sceneStyle} from '../../lib/scenes.js';
 import NutritionPlan from './NutritionPlan.jsx';
 import MealEditor from './MealEditor.jsx';
 import CanopyLight from '../../shell/CanopyLight.jsx';
 
+const foods=catalogue.filter(canPlan);
 const table = 'meal_schedule_versions';
 const friendly = (day,options) => new Date(day+'T12:00:00').toLocaleDateString('en-ZA',options);
 const pretty = day => friendly(day,{weekday:'long',day:'numeric',month:'short'});

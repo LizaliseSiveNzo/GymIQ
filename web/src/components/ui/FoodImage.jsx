@@ -15,7 +15,7 @@ const EXTENSIONS = ['webp', 'jpg', 'png'];
 export default function FoodImage({ foodId }) {
   const [idx, setIdx] = useState(0);
   useEffect(() => { setIdx(0); }, [foodId]);
-  if (!foodId) return null;
+  if (!foodId || /^(sap-|za-)/.test(foodId)) return null;
   const mapped = images[foodId];
   const sources = mapped ? [mapped] : EXTENSIONS.map((ext) => `/foods/${foodId}.${ext}`);
   if (idx >= sources.length) return null;

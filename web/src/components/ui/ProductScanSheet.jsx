@@ -19,7 +19,7 @@ export default function ProductScanSheet({ preview, product, defaultDay, maxDay,
   const [calories, setCalories] = useState(product?.kcal_per_100g == null ? '' : String(product.kcal_per_100g));
   const [energyUnit, setEnergyUnit] = useState('kcal');
   const [day, setDay] = useState(() => defaultDay || localDay());
-  const [slot, setSlot] = useState('snack');
+  const [slot, setSlot] = useState(product?.slot||'snack');
   const [labelMacros, setLabelMacros] = useState(() => Object.fromEntries(['protein','carbs','fat'].map(key=>[key,product?.[`${key}_per_100g`] == null?'':String(product[`${key}_per_100g`])])));
   const requestId = useRef(null);
   const logging = useRef(false);
@@ -49,10 +49,11 @@ export default function ProductScanSheet({ preview, product, defaultDay, maxDay,
 
   return (
     <div className="product-scan" role="dialog" aria-modal="true" aria-label="Product result">
-      <img src={preview} alt="" className="product-scan-photo" />
+      {preview&&<img src={preview} alt="" className="product-scan-photo" />}
       <div className="product-sheet">
         <div className="product-sheet-handle" aria-hidden="true" />
         <h2>Check your product</h2>
+        {product.fromSearch&&<p className="subtle">Estimated per 100 ml. Check the label and adjust the amount before logging.</p>}
         {product.brand && <p className="subtle">{product.brand}</p>}
         <fieldset className="product-fields" disabled={saving}>
         <div className="product-custom"><label>Product name<input type="text" maxLength="100" value={name} onChange={(e) => setName(e.target.value)} /></label></div>

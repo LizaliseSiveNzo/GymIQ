@@ -59,7 +59,7 @@ describe('Personal coach validated action boundary',()=>{
  });
  it('validates saved pantry/equipment and handles bodyweight-only selection',()=>{
   const kitchen=validateKitchen({pantry:[],equipment:[]},foods,[]);
-  expect(kitchen.pantry).toEqual(foods.filter(f=>f.category!=='junk').map(f=>f.id));
+  expect(kitchen.pantry).toEqual(foods.filter(f=>f.category!=='junk'&&!f.diary_only).map(f=>f.id));
   expect(kitchen.equipment).toEqual([]);
  });
 });

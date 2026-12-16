@@ -1,3 +1,4 @@
+import {diaryMatches} from './foodSearch.js';
 const reads = {programme:'get_training_data',training:'get_training_data',nutrition:'get_nutrition_data',diary:'get_food_diary'};
 const edits = {add:'add_workout_exercise',replace:'replace_workout_exercise',remove:'remove_workout_exercise',targets:'change_workout_targets'};
 const words = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/ +/).filter(Boolean);
@@ -19,7 +20,7 @@ export function focusedTools(tools){
   const declarations=functions.filter(f=>f.name==='get_food_diary'||![...Object.values(reads),...Object.values(edits)].includes(f.name))
     .map(f=>({...f,description:descriptions[f.name]||f.description}));
   declarations.push({
-    name:'search_catalogue',description:'Look up exercises or foods by name, muscle or equipment. Use short terms. Food values per 100g.',
+    name:'search_catalogue',description:'Look up exercises or foods by name, muscle or equipment. For food logging search short names without quantities. Check preparation and portions. Food values per 100g.',
     parameters:{type:'object',properties:{kind:{type:'string',enum:['exercises','foods']},terms:{type:'array',items:text}},required:['kind','terms']}
   },{
     name:'read_records',description:'training = completed workout names, exercises and sets. nutrition = food logging patterns including partial days, complete-day intake. programme = planned workout IDs for editing. schedule = next 14 days. Use last_week for last calendar week. One specific exercise name as query gives exact sets. lifetime needs an exercise. For month use any YYYY-MM-DD in it.',
@@ -55,6 +56,7 @@ export function routePilotCall(fc,args,workout){
 
 export function catalogueMatches(library,{kind,terms}){
   if(!['foods','exercises'].includes(kind)||!library?.[kind]||!Array.isArray(terms))return {error:'Catalogue unavailable or invalid search.'};
+  if(kind==='foods')return diaryMatches(library.foods,terms);
   const results=new Map();
   for(const term of terms.slice(0,12)){
     const tokens=words(term).slice(0,6);
@@ -67,7 +69,7 @@ export function catalogueMatches(library,{kind,terms}){
     }).filter(m=>m.score>0).sort((a,b)=>b.score-a.score);
     for(const {row} of matches.slice(0,terms.length>4?1:3))results.set(row.id,row);
   }
-  return {matches:[...results.values()],note:kind==='foods'?'Only use suitable foods for planning. Values per 100g.':'Use exact IDs. Refine the query if needed.'};
+  return {matches:[...results.values()],note:'Use exact IDs. Refine the query if needed.'};
 }
 
 // Keep programme IDs for edits. Never return the entire training history for a simple question.
