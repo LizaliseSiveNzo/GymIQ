@@ -41,7 +41,7 @@ export default function HealthAddon({user}){
         {healthMetrics.map((name,i)=><label key={name}><input type="checkbox" checked={chosen.includes(i)}
           onChange={e=>setChosen(e.target.checked?[...chosen,i]:chosen.filter(k=>k!==i))}/>{name}</label>)}
       </fieldset>
-      <p>{active?'Leaving a reading off clears its history when you update. Manage Android permissions in Health Connect.':'Health installs only when you choose it. Android will ask for access to the readings you selected.'}</p>
+      <p>{active?'Leaving a reading off clears its history when you update. Manage Android permissions in Health Connect.':'Health is off until you confirm. Android will ask for access to the readings you selected.'}</p>
       <button className="btn btn-primary btn-block" disabled={!!busy||!chosen.length} onClick={()=>run('connect')}>
         {busy||(active?'Update readings':'Add GymIQ Health')}</button>
       {active&&<button className="giq-text" disabled={!!busy} onClick={()=>setEdit(false)}>Cancel</button>}

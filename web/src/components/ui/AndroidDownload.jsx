@@ -1,10 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
-import {installerName,verifiedInstaller} from '../../lib/androidInstaller.js';
+import {useOwnerPilot} from '../../lib/ownerPilot.js';
+import {installerName,unifiedName,verifiedInstaller} from '../../lib/androidInstaller.js';
 import PhoneHealth from './PhoneHealth.jsx';
 import './androidDownload.css';
 
-export default function AndroidDownload({user}){
+function useDownload(unified=false){
+  const filename=unified?unifiedName:installerName;
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [url,setUrl]=useState('');
@@ -23,7 +25,7 @@ export default function AndroidDownload({user}){
     setBusy(true);
     setError('');
     try {
-      const file=await verifiedInstaller(supabase,controller.signal);
+      const file=await verifiedInstaller(supabase,controller.signal,unified);
       if(controller.signal.aborted) return;
       const href=URL.createObjectURL(file);
       current.current=href;
@@ -31,7 +33,7 @@ export default function AndroidDownload({user}){
       guide.current.open=true;
       const link=document.createElement('a');
       link.href=href;
-      link.download=installerName;
+      link.download=filename;
       document.body.appendChild(link);
       try { link.click(); } finally { link.remove(); }
     } catch (e) {
@@ -44,19 +46,58 @@ export default function AndroidDownload({user}){
     }
   }
 
-  return <section className="account-panel android-health" aria-labelledby="android-health-title">
+  return {download,busy,error,url,guide};
+}
+
+function UnifiedDownload(){
+  const {download,busy,error,url,guide}=useDownload(true);
+  const section=useRef(null);
+  useEffect(()=>{
+    if(location.hash==='#gymiq-android')section.current?.scrollIntoView({block:'start'});
+  },[]);
+  return <section ref={section} id="gymiq-android" className="account-panel android-health" aria-labelledby="unified-title">
+    <div className="unified-banner">
+      <span>OWNER PILOT · ANDROID</span><h2 id="unified-title">GymIQ for Android</h2>
+      <p>Workouts, food and optional Health in one app.</p>
+    </div>
+    <p>Health stays off until you enable it. No USB cable or pairing code needed.</p>
+    {url?<div role="status" className="ah-status">Open <b>{unifiedName}</b> in Downloads. If it didn’t save, <a href={url} download={unifiedName}>tap here to download it</a>.</div>:
+     <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={download}>
+       {busy?'Downloading and checking…':'Download GymIQ for Android'}
+     </button>}
+    {error&&<p role="alert">{error}</p>}
+    <div className="ah-size">Version 1.0.1 · 3.5 MB · Health requires Android 9+</div>
+    <details ref={guide}>
+      <summary>Install GymIQ and enable Health</summary>
+      <ol>
+        <li>Open this page in Chrome on your phone. Tap <b>Download GymIQ for Android</b> and open the file from Downloads.</li>
+        <li>This owner test is outside Google Play. If prompted, allow installs from this source, tap <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
+        <li>Open the new <b>GymIQ</b> app and sign in with your owner email and password. Your workouts are linked to your account. Your Chrome health history stays in Chrome.</li>
+        <li>In <b>Account → GymIQ Health</b>, select Steps and tap <b>Add GymIQ Health</b>. Confirm and allow the readings you selected. Health Connect is built into Android 14+. Earlier supported phones may need Google’s Health Connect app.</li>
+        <li>Open the new <b>Health</b> tab. It starts with up to seven days of readings and refreshes when opened. You can disconnect in Account.</li>
+      </ol>
+    </details>
+  </section>;
+}
+
+export default function AndroidDownload({user}){
+  const pilot=useOwnerPilot(user);
+  const {download,busy,error,url,guide}=useDownload();
+  return <>
+  {pilot&&<UnifiedDownload/>}
+  <section className="account-panel android-health" aria-labelledby="android-health-title">
     <div className="ah-heading">
       <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
         <rect width="44" height="44" rx="14" fill="#dcfa94"/>
         <path d="M17 9h10q4 0 4 4v18q0 4-4 4H17q-4 0-4-4V13q0-4 4-4Zm3 22h4M10 22h8l2-5 4 10 2-5h8" stroke="#15452b" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
-      <div><span className="account-eyebrow">OWNER TEST · ANDROID</span><h2 id="android-health-title">GymIQ Health</h2></div>
+      <div><span className="account-eyebrow">CHROME · COMPANION APP</span><h2 id="android-health-title">GymIQ Health</h2></div>
     </div>
     <PhoneHealth user={user}/>
     <div className="ph-install">
     {url?<div role="status" className="ah-status">Check Downloads on your phone. If the file didn’t save, <a href={url} download={installerName}>tap here to save it</a>.</div>:
       <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={download}>
-        {busy?'Downloading and checking…':'Download GymIQ Health for Android'}
+        {busy?'Downloading and checking…':'Download the separate Health companion'}
       </button>}
     {error&&<p role="alert">{error}</p>}
     <div className="ah-size">Version 0.3.0 · 9.9 MB · Android 9+</div>
@@ -74,5 +115,5 @@ export default function AndroidDownload({user}){
       </ol>
       <p>To stop access, open GymIQ Health → Manage access → Disconnect. Remove the separate browser copy with Remove local readings. Your original records stay in Health Connect.</p>
     </details>
-  </section>;
+  </section></>;
 }
