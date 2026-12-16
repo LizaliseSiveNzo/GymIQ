@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {exerciseScene, sceneUrl} from '../../lib/scenes.js';
 import {dailyPick, dailyScene} from '../../lib/insightScenes.js';
+import AppMenu from '../../components/ui/AppMenu.jsx';
 import TabShell from '../../shell/TabShell.jsx';
 import {InsightGuide, useInsightCatalog} from '../../components/ui/ExerciseInsight.jsx';
 import {FoodInsightGuide, foodInsightMatches, mealCard} from '../../components/ui/FoodInsight.jsx';
@@ -109,7 +110,7 @@ function InsightPage({userId}) {
     <Icon name="bookmark"/>Saved{saved.length>0 && <span>{saved.length}</span>}
   </button>;
   return <TabShell scene={dailyScene(tabs[tab][0])} active="insight" title="Insight" showKicker={false}
-    headerTitle={<h1 className="insight-title">Insight</h1>} headerAction={savedButton}>
+    headerTitle={<h1 className="insight-title">Insight</h1>} headerAction={<>{savedButton}<AppMenu/></>}>
     <div className="insight-page">
       <div className="gi-tabs" role="group" aria-label="Insight category" style={{'--at':tab}}>
         {tabs.map(([icon,label],index)=><button type="button" key={icon} aria-pressed={tab===index}

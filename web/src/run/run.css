@@ -240,7 +240,35 @@
 .giqRun .endHero{height:clamp(170px,26dvh,260px);border-radius:0 0 25px 25px}
 .giqRun .hero h2,.giqRun .routeReview h2{color:white}
 .giqRun .status{text-decoration:none}
-.giqRun .setupPage .pagebar{flex-direction:column;align-items:flex-start;gap:12px}
+.mf-app.run-home{padding-bottom:calc(var(--canopy-action) + 8px)}
+.run-home .giqRun{
+  box-sizing:border-box; padding-bottom:0; max-height:calc(100dvh - var(--canopy-action) - 8px);
+  overflow-y:auto; scrollbar-width:thin;
+}
+.run-home .giqRun .setupPage{min-height:0;box-shadow:none}
+.run-home .giqRun .hero{height:clamp(182px,calc(100dvh - var(--canopy-action) - env(safe-area-inset-top) - 397px),390px);background-position:86% center}
+.run-home .giqRun .pagebar{padding:14px 18px 0}
+.run-home .giqRun .canopy-tools .training-tools-panel{position:absolute;top:calc(100% + 8px);right:0}
+.run-home .giqRun .setup{padding:18px}
+.run-home .giqRun .setup .tabs{margin:12px 0}
+.run-home .giqRun .setup .switchrow{min-height:64px}
+@media (max-height:740px) {
+  .run-home .giqRun .setup{padding:14px 16px}
+  .run-home .giqRun .setup .tabs{margin:8px 0}
+  .run-home .giqRun .setup .switchrow{min-height:56px}
+  .run-home .giqRun .setup .guidance,.run-home .giqRun .hint{margin:7px 0}
+  .run-home .giqRun .headline .label{display:none}
+  .run-home .giqRun .headline h2{font-size:30px}
+  .run-home .giqRun .pagebar{padding:10px 16px 0}
+}
+@media (max-height:620px) {
+  .run-home .giqRun .hero{height:150px}
+  .run-home .giqRun .setup .switchrow,.run-home .giqRun .setup .cta{min-height:48px}
+  .run-home .giqRun .setup .tabs button{min-height:44px}
+  .run-home .giqRun .setup .guidance{margin:4px 0 6px}
+  .run-home .giqRun .headline{bottom:36px;left:16px}
+  .run-home .giqRun .headline h2{font-size:26px;margin:0 0 3px}
+}
 .giqRun .guidance,.giqRun p[role]{text-align:center;font-size:13px;margin:12px 0 16px}
 .giqRun [role=alert]{padding:12px 15px;background:#fff2e5;color:#79391c;border-radius:14px}
 .giqRun .previous{font-size:14px;margin-top:16px}
@@ -275,3 +303,45 @@
 .giqRun .posting .hint{margin:10px 0}
 @media(min-width:601px){.giqRun{padding:20px 0}.giqRun .screen,.giqRun .posting{border-radius:28px;min-height:0;box-shadow:var(--shadow)}.giqRun .posting{background:#fff}}
 @media(max-width:359px){.giqRun .posting button{font-size:13px}.giqRun .posting .e{width:17px}.giqRun .stat div+div{padding-left:8px}}
+
+/* The street layer is optional. Keep controls and attribution over either map. */
+.giqRun .map-choice{width:min(360px,92vw);max-height:90dvh;padding:24px;border:0;border-radius:26px;color:var(--ink);text-align:center}
+.giqRun .map-choice::backdrop{background:#062519a8}
+.giqRun .map-choice p{margin:16px 0;line-height:1.55;font-size:14px}
+.giqRun .map-choice .discard{margin-top:8px;min-height:44px}
+.giqRun .maparea.run-overview{height:clamp(270px,37dvh,370px)}
+.giqRun .maparea.run-detail{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.giqRun .run-detail canvas{touch-action:none;cursor:grab}
+.giqRun .run-detail .pagebar{pointer-events:none}
+.giqRun .run-detail .pagebar button{pointer-events:auto}
+.giqRun .map-zoom{position:absolute;bottom:72px;right:14px;display:grid;gap:8px}
+.giqRun .map-zoom button,.giqRun .map-credit button{background:#102e20f2;color:#fff;border:1px solid #ffffff62;border-radius:22px;min-width:44px;min-height:44px;font-size:18px}
+.giqRun .map-zoom button:last-child{font-size:13px}
+.giqRun .map-credit{position:absolute;bottom:9px;width:100%;display:grid;justify-items:center;gap:4px;color:#fff;font-size:10px;z-index:1}
+.giqRun .training .map-credit{bottom:38px}
+.giqRun .map-credit span{padding:3px 8px;border-radius:12px;background:#082817d9}
+.giqRun .map-credit a{color:inherit}
+.giqRun .map-credit button{font-size:13px;padding:0 16px}
+.giqRun .run-heading,.giqRun .post-size{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.giqRun .run-heading{margin:18px 18px 4px}
+.giqRun .run-heading h2{color:var(--ink);font-size:23px}
+.giqRun .gap-note{font-size:13px;margin:12px 18px;color:#625022}
+.giqRun .post-size{margin:12px 0 0;font-weight:650}
+.giqRun .post-size select{color:var(--ink);padding:10px 12px;border-radius:16px;background:#e6f3d9}
+.giqRun .summary .row{flex-wrap:wrap;gap:6px}
+.giqRun .summary .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.giqRun .summary .stat>div{align-items:center;padding:0 3px;white-space:normal;overflow-wrap:anywhere}
+.giqRun .summary .stat b{font-size:clamp(15px,4.35vw,20px)}
+.giqRun .record .distance{font-size:clamp(45px,15vw,70px);letter-spacing:-.05em}
+.giqRun .record .two b{font-size:clamp(21px,6.1vw,28px)}
+.giqRun .split{grid-template-columns:34px minmax(0,1fr) 66px}
+.giqRun .split b{text-align:right}
+.giqRun .finding{width:100%;padding:0 12px;text-align:center}
+.giqRun .maparea .timing{font-size:12px;padding:8px 10px}
+.giqRun .training .maparea{height:clamp(280px,calc(100dvh - 350px),590px)}
+@media(max-width:359px){
+ .giqRun .maparea .pagebar{padding:14px 12px 0}
+ .giqRun .maparea .brand{font-size:19px}
+ .giqRun .summary{padding-inline:10px}
+ .giqRun .summary .stat b{font-size:14px}
+}

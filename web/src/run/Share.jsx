@@ -28,6 +28,7 @@ async function readPhoto(file){
 }
 
 export default function Share({run,back}){
+  const [height,setHeight]=useState(1350)
   const [theme,setTheme]=useState('photo'),[privacy,setPrivacy]=useState(true)
   const [hero,setHero]=useState(null),[photo,setPhoto]=useState(null)
   const [crop,setCrop]=useState(original),[notice,setNotice]=useState('')
@@ -43,7 +44,7 @@ export default function Share({run,back}){
   },[])
   useLayoutEffect(()=>{
     setShown(paintCard(canvas.current,run,theme,image,crop,privacy))
-  },[run,theme,image,crop,privacy])
+  },[run,theme,image,crop,privacy,height])
   async function pick(e){
     const file=e.target.files?.[0]
     e.target.value=''
@@ -56,9 +57,9 @@ export default function Share({run,back}){
   function move(e){
     const start=drag.current
     if(!start||start.id!==e.pointerId||!photo)return
-    const scale=Math.max(1080/photo.width,1160/photo.height)*crop.zoom
+    const scale=Math.max(1080/photo.width,(height-198)/photo.height)*crop.zoom
     const px=1080/canvas.current.clientWidth
-    const dx=photo.width*scale-1080,dy=photo.height*scale-1160
+    const dx=photo.width*scale-1080,dy=photo.height*scale-(height-198)
     setCrop({...crop,x:dx>1?clamp(start.x-(e.clientX-start.cx)*px/dx):.5,
       y:dy>1?clamp(start.y-(e.clientY-start.cy)*px/dy):.5})
   }
@@ -81,13 +82,18 @@ export default function Share({run,back}){
   return <section className="posting">
     <header className="row"><button aria-label="Back to run recap" className="round light" onClick={back}><Icon name="left"/></button>
       <h2>Share your run</h2><button aria-label="Copy post caption" className="round light" disabled={busy} onClick={()=>output('copy')}><Icon name="copy"/></button></header>
-    <canvas ref={canvas} width="1080" height="1350" aria-label="Preview of your run post"
+    <canvas ref={canvas} width="1080" height={height} aria-label="Preview of your run post"
       style={photo&&theme==='photo'?{touchAction:'none',cursor:'grab'}:{}}
       onPointerDown={e=>{
         if(!photo||theme!=='photo')return
         e.currentTarget.setPointerCapture(e.pointerId)
         drag.current={id:e.pointerId,cx:e.clientX,cy:e.clientY,...crop}
       }} onPointerMove={move} onLostPointerCapture={()=>drag.current=null}/>
+    <div className="post-size"><label htmlFor="postFormat">Post size</label>
+      <select id="postFormat" value={height} onChange={e=>setHeight(Number(e.target.value))}>
+        <option value="1350">Portrait · 4:5</option><option value="1080">Square · 1:1</option>
+      </select>
+    </div>
     <div className="tabs">{[['photo','Photo'],['map','Route'],['stats','Stats']].map(([key,title],i)=>
       <button key={key} aria-pressed={key===theme} onClick={()=>{setTheme(key);setNotice('')}}><Icon name={['photo','route','chart'][i]}/>{title}</button>)}</div>
     {theme==='photo'&&<>

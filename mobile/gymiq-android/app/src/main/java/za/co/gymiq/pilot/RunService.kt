@@ -15,7 +15,12 @@ internal object RunBuffer {
         private set
     private val fixes = ArrayDeque<JSONObject>()
 
+    private var sequence = 0L
+    private var delivered = 0L
+
     fun begin(id: String) {
+        sequence = 0
+        delivered = 0
         fixes.clear()
         session = id
     }
@@ -23,7 +28,8 @@ internal object RunBuffer {
     fun add(id: String, fix: Location) {
         if (session != id || !fix.hasAccuracy()) return
         if (fixes.size >= 18000) fixes.removeFirst()
-        fixes.addLast(JSONObject().put("latitude",fix.latitude).put("longitude",fix.longitude)
+        fixes.addLast(JSONObject().put("seq",++sequence)
+            .put("receivedAt",System.currentTimeMillis()).put("latitude",fix.latitude).put("longitude",fix.longitude)
             .put("accuracy",fix.accuracy.toDouble()).put("timestamp",fix.time).apply {
                 if(fix.hasAltitude() && fix.hasVerticalAccuracy()){
                     put("altitude",fix.altitude)
@@ -31,6 +37,20 @@ internal object RunBuffer {
                 }
             })
     }
+    // Keep an unconfirmed page available if WebView sleeps or loses the reply.
+    fun page(id: String, ack: Long): JSONArray? {
+        if (session != id || ack < 0 || ack > delivered) return null
+        while (fixes.isNotEmpty() && fixes.first().getLong("seq") <= ack) fixes.removeFirst()
+        return JSONArray().apply {
+            for (fix in fixes) {
+                put(fix)
+                delivered = maxOf(delivered,fix.getLong("seq"))
+                if (length() == 300) break
+            }
+        }
+    }
+
+    // Older cached web clients still consume a page in a single request.
     fun drain(id: String): JSONArray? {
         if(session != id) return null
         return JSONArray().apply { repeat(minOf(300,fixes.size)) { put(fixes.removeFirst()) } }

@@ -1,6 +1,6 @@
-const native=window.GymIQRun
+const native=globalThis.GymIQRun
 export const isNative=!!native
-export const needsUpdate=!native && !!window.GymIQDevice
+export const needsUpdate=!native && !!globalThis.GymIQDevice
 const pending=new Map()
 if(native)native.onmessage=e=>{
   const {id,code,data}=JSON.parse(e.data)
@@ -20,8 +20,21 @@ function send(action,body={},wait=30000){
   })
 }
 
-export function startGPS(fix,fail){
+// Android 1.4 retains the page until the next read acknowledges it. Older
+// versions return a plain array without sequence numbers or capture times.
+export function receivePage(batch,ack,consume){
+  for(const sample of batch){
+    const seq=sample.seq
+    if(seq!=null&&(!Number.isSafeInteger(seq)||seq<=ack))continue
+    consume(seq!=null&&seq!==ack+1?{...sample,missing:true}:sample)
+    if(seq!=null)ack=seq
+  }
+  return ack
+}
+
+export function startGPS(fix,fail,checkpoint){
   let stopped=false,interval,reading=false,lock
+  let ack=0
   const session=crypto.randomUUID()
   const sendFix=f=>{if(!stopped)fix(f)}
   function error(e){if(!stopped)fail(e.message)}
@@ -31,8 +44,11 @@ export function startGPS(fix,fail){
     try{
       let batch
       do {
-        batch=await send('read',{session})
-        batch.forEach(sendFix)
+        batch=await send('read',{session,ack},8000)
+        if(stopped)return
+        const next=receivePage(batch,ack,sendFix)
+        if(batch.length>=10)checkpoint?.()
+        ack=next
       }while(!stopped&&batch.length===300)
      }catch(e){if(e.message!=='timeout')error(e)}
     finally{reading=false}
@@ -60,7 +76,7 @@ export function startGPS(fix,fail){
   const id=navigator.geolocation.watchPosition(p=>{
     const {latitude,longitude,altitude,accuracy,altitudeAccuracy}=p.coords
     sendFix({timestamp:p.timestamp,latitude,longitude,altitude,accuracy,altitudeAccuracy})
-  },e=>error(Error(e.code===1?'denied':'off')),{enableHighAccuracy:true,maximumAge:0,timeout:45000})
+  },e=>{if(e.code===1)error(Error('denied'))},{enableHighAccuracy:true,maximumAge:0,timeout:45000})
   wake()
   document.addEventListener('visibilitychange',wake)
   return ()=>{

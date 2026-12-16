@@ -30,6 +30,6 @@ export default function Tour() {
         ))}
       </div>
     </section>
-    <p className="tour-footer">This guide lives here under Account → How GymIQ works, so you can come back anytime.</p>
+    <p className="tour-footer">This guide lives under Menu → Account → How GymIQ works, so you can come back anytime.</p>
   </TabShell>;
 }

@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
-import {Link} from 'react-router-dom'
+import {MainDock} from '../shell/TabShell.jsx'
+import CoachLauncher from '../shell/CoachLauncher.jsx'
+import AppMenu from '../components/ui/AppMenu.jsx'
 import {useAuth} from '../context/AuthContext.jsx'
 import {blankRun,clock,km,pace,recorder,rows,runDate,runName} from './metrics.js'
 import {isNative,needsUpdate,startGPS} from './device.js'
-import {paintTrail} from './art.js'
+import RouteMap,{useStreetLayer} from './RouteMap.jsx'
 import Share from './Share.jsx'
 import Icon from './Icon.jsx'
 import './run.css'
@@ -22,11 +24,6 @@ function read(key){
     return Array.isArray(r?.points)&&Array.isArray(r.splits)&&Number.isFinite(r.seconds)&&Number.isFinite(r.metres)?r:null
   }catch{return null}
 }
-function Trail({run,finished}){
-  const ref=useRef()
-  useEffect(()=>paintTrail(ref.current,run,finished),[run.points,run.points.length,finished])
-  return <canvas width="756" height="910" aria-label="Your GPS trace, north up" ref={ref}/>
-}
 export default function Run(){
   const {session,profile}=useAuth()
   const id=profile?.id||session?.user?.id
@@ -39,6 +36,9 @@ export function RunPage({id}){
   const track=useRef(null)
   if(!track.current)track.current=read(draft)||blankRun()
   const [run,setRun]=useState(track.current)
+  const streets=useStreetLayer(run)
+  const mapChoice=useRef(null)
+  const [accuracy,setAccuracy]=useState(null)
   const [mode,setMode]=useState(run.points.length?'paused':'setup')
   const [goal,setGoal]=useState(5),[cues,setCues]=useState(true),[lead,setLead]=useState(true)
   const [message,setMessage]=useState(''),[cue,setCue]=useState(''),[count,setCount]=useState(0)
@@ -89,7 +89,7 @@ export function RunPage({id}){
   function begin(){
     clearInterval(counter.current)
     setCount(0)
-    setMessage('')
+    setMessage('');setAccuracy(null)
     setMode('waiting')
     active.current=true
     const r=track.current
@@ -101,7 +101,10 @@ export function RunPage({id}){
       if(active.current)pause(code==='denied'?'Allow precise location for GymIQ in Settings, then try again.':'GPS unavailable. Turn on location and try outside with a clear view of the sky.')
     }
     function fix(f){
-      if(!active.current||f.timestamp<requested-1500||f.timestamp>Date.now()+2000)return
+      if(!active.current||!Number.isFinite(f.timestamp)||f.timestamp<requested||f.timestamp>Date.now()+1500)return
+      // Only compare with capture time. Sleeping Android screens deliver old pages.
+      const captured=f.receivedAt??(isNative?f.timestamp:Date.now())
+      if(!Number.isFinite(captured)||captured-f.timestamp>6000||f.timestamp-captured>1500)return
       const first=firstTime.current??f.timestamp
       const n=r.splits.length
       if(!record(f,startSeconds.current+(f.timestamp-first)/1000))return
@@ -110,7 +113,9 @@ export function RunPage({id}){
         if(!r.seconds)r.date=first
         setMode('running')
       }
-      lastFix.current=Date.now()
+      lastFix.current=f.timestamp
+      setAccuracy(Math.ceil(f.accuracy))
+      setMessage('')
       time()
       if(r.splits.length>n && cues && Date.now()-f.timestamp<8000){
         const split=r.splits[n]-(r.splits[n-1]||0)
@@ -124,20 +129,24 @@ export function RunPage({id}){
       }
       setRun({...r})
     }
-    try{stop.current=startGPS(fix,fail)}catch{fail('off');return}
+    const checkpoint=()=>{if(r.points.length)persist(draft,r)}
+    try{stop.current=startGPS(fix,fail,checkpoint)}catch{fail('off');return}
     let ticks=0
     timer.current=setInterval(()=>{
       if(!firstTime.current && Date.now()-requested>120000 && !document.hidden){fail('off');return}
-      if(Date.now()-lastFix.current>90000 && !document.hidden && !isNative){fail('off');return}
       if(firstTime.current==null)return
       time()
-      setMessage(Date.now()-lastFix.current>15000?'Weak GPS signal · Distance may be incomplete':'')
+      if(Date.now()-lastFix.current>12000){
+        setAccuracy(null)
+        setMessage('Waiting for GPS · Time continues. Untracked distance will be skipped.')
+      }
       setRun({...r})
-      if(++ticks%12===0)persist(draft,r)
+      if(++ticks%5===0)checkpoint()
     },1000)
   }
-  function start(){
-    track.current=blankRun()
+  function start(streets){
+    mapChoice.current.close()
+    track.current={...blankRun(),streets}
     setMessage('');setRun(track.current)
     if(!lead)return begin()
     let n=3
@@ -166,19 +175,30 @@ export function RunPage({id}){
   const fastest=run.splits.length?Math.min(...scores.slice(0,run.splits.length).map(s=>s.pace)):null
   const slow=Math.max(...scores.map(s=>s.pace),1)
   const back=()=>{setMode('recap');window.scrollTo(0,0)}
-  return <main className="giqRun">
+  // Keep navigation out of countdown, recording, and full-screen review flows.
+  const home=mode==='setup' && !count
+  return <div className={home?'mf-app run-home':undefined}>
+    <main className="giqRun">
     {mode==='setup'&&<section className="screen setupPage">
-      <div className="hero"><div className="pagebar"><Brand/><Link className="status" to="/workout"><Icon name="left"/>Workouts</Link></div>
+      <div className="hero"><div className="pagebar"><Brand/>{home&&<div className="canopy-tools"><AppMenu/></div>}</div>
         <div className="headline"><div className="label"><i className="dot"/>Outdoor run</div><h2>{runName(Date.now())}</h2>
           <div className="mini"><Icon name="pin"/>Precise location requested on start</div></div></div>
       <div className="sheet setup"><h3>Distance goal</h3>
         <div className="tabs">{[0,3,5,10].map(k=><button key={k} aria-pressed={goal===k} onClick={()=>setGoal(k)}>{k?k+' km':'Open'}</button>)}</div>
         <Switch name="sound" title={voice?'Audio cues':'Kilometre alerts'} copy={voice?'Hear each kilometre split':'Show each split on screen'} value={cues} set={setCues}/>
         <Switch name="timer" title="Countdown" copy="3 seconds before you start" value={lead} set={setLead}/>
-        {needsUpdate?<p role="alert">Update to GymIQ 1.2.0 for GPS. In Chrome, open GymIQ → Account → Download GymIQ for Android and choose Update.</p>:<>
+        {needsUpdate?<p role="alert">Update to GymIQ 1.2.0 for GPS. In Chrome, open GymIQ → Menu → Account → Download GymIQ for Android and choose Update.</p>:<>
           <p className="guidance">{isNative?'GPS stays active with the screen locked until you pause or finish.':'Keep this page visible and the screen on while recording.'}</p>
           {message&&<p role="alert">{message}</p>}
-          <button className="cta" onClick={start}><Icon name="play"/>Start run</button>
+          <button className="cta" onClick={()=>mapChoice.current.showModal()}><Icon name="play"/>Start run</button>
+          <dialog className="map-choice" ref={mapChoice} aria-labelledby="map-title">
+            <h3 id="map-title">How should we show your route?</h3>
+            <p>Street map saves your precise route on this device. OpenFreeMap receives requests for the surrounding area when you record or reopen this run.</p>
+            <button className="cta" onClick={()=>start(true)}><Icon name="pin"/>Street map</button>
+            <p>Trace only saves the shape of your route without street requests. Both modes track distance and pace offline.</p>
+            <button className="secondary" onClick={()=>start(false)}><Icon name="route"/>Trace only</button>
+            <button className="discard" onClick={()=>mapChoice.current.close()}>Cancel</button>
+          </dialog>
           <div className="hint"><Icon name="lock"/>Last run saved on this device only</div></>}
         {last&&<button className="secondary previous" onClick={()=>{setRun(last);back()}}>Last run · {km(last)} km · {runDate(last.date)} <Icon name="right"/></button>}
       </div>
@@ -186,10 +206,10 @@ export function RunPage({id}){
         <button className="status" onClick={begin}>Skip countdown<Icon name="right"/></button><button onClick={reset}>Cancel</button></div>}
     </section>}
     {live&&<section className="screen training">
-      <div className="maparea"><Trail run={run}/><div className="pagebar"><Brand/>
-        <span className="timing"><i className="dot"/>{mode==='running'?'Recording':mode==='waiting'?'Finding GPS':'Paused'}</span></div>
+      <div className="maparea"><RouteMap run={run} streets={streets} live/><div className="pagebar"><Brand/>
+        <span className="timing"><i className="dot"/>{mode==='running'?(accuracy?'GPS ±'+accuracy+' m':'Weak GPS'):mode==='waiting'?'Finding GPS':'Paused'}</span></div>
         {cue&&<div id="cue">{cue}</div>}
-        {mode==='waiting'&&<div className="finding">Waiting for a precise GPS signal…<small>Move outdoors for a clearer signal.</small><button onClick={()=>pause()}>Cancel</button></div>}
+        {mode==='waiting'&&<div className="finding">Getting a GPS lock…<small>Waiting for three reliable readings outdoors.</small><button onClick={()=>pause()}>Cancel</button></div>}
       </div>
       <div className="sheet record"><span className="label">Distance</span><div className="distance">{km(run)}<small>km</small></div>
         <div className="two"><div><b>{clock(run.seconds)}</b><span>Run time</span></div><div><b>{pace(run)}</b><span>Avg pace /km</span></div></div>
@@ -205,8 +225,12 @@ export function RunPage({id}){
       </div>
     </section>}
     {mode==='recap'&&<section className="screen recap">
-      <div className="endHero hero"><div className="pagebar"><Brand/><button className="status" onClick={()=>setMode('route')}><Icon name="route"/>View route</button></div>
-        <div className="headline"><h2>{runName(run.date)}</h2><p className="mini">{runDate(run.date)}</p></div></div>
+      <div className="maparea run-overview">
+        <RouteMap run={run} streets={streets}/>
+        <div className="pagebar"><Brand/><button className="status" onClick={()=>setMode('route')}><Icon name="expand"/>Full map</button></div>
+      </div>
+      <div className="run-heading"><h2>{runName(run.date)}</h2><span>{runDate(run.date)}</span></div>
+      {run.gaps&&<p className="gap-note">Orange dots mark pauses or GPS gaps. Untracked distance is excluded.</p>}
       <div className="card summary"><div className="row"><strong>{km(run)} <small>km</small></strong><div className="mini badge"><Icon name={run.record?'cup':'check'}/>{run.record?'5K personal best':'Run complete'}</div></div>
         <div className="stat"><div><b>{clock(run.seconds)}</b><span>Run time</span></div><div><b>{pace(run)}</b><span>Pace /km</span></div>
         <div><b>{run.gain==null?(run.metres*3.6/Math.max(1,run.seconds)).toFixed(1):Math.round(run.gain)+' m'}</b><span>{run.gain==null?'Avg km/h':'Gain'}</span></div></div></div>
@@ -218,9 +242,13 @@ export function RunPage({id}){
       <div className="recapActions"><button className="cta" onClick={()=>{setMode('post');window.scrollTo(0,0)}}><Icon name="share"/>Share run</button>
         <div className="row"><button onClick={reset}>Back to Run</button><button onClick={()=>{if(confirm('Delete this run from this device?')&&persist(key,null)){setLast(null);reset()}}}>Delete run</button></div></div>
     </section>}
-    {mode==='route'&&<div className="routeReview"><div className="row"><Brand/><button className="status" onClick={back}><Icon name="left"/>Recap</button></div>
-      <Trail run={run} finished/><h2>{km(run)} km</h2><p>GPS trace · North up · {clock(run.seconds)}</p></div>}
+    {mode==='route'&&<div className="maparea run-detail">
+      <RouteMap run={run} streets={streets} detail/>
+      <div className="pagebar"><Brand/><button className="status" onClick={back}><Icon name="left"/>Recap</button></div>
+    </div>}
     {mode==='post'&&<Share run={run} back={back}/>}
     {storage&&<p role="alert">{storage}</p>}
-  </main>
+    </main>
+    {home&&<><MainDock/><CoachLauncher context={{kind:'app'}}/></>}
+  </div>
 }

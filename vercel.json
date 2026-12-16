@@ -6,6 +6,14 @@
   "framework": null,
   "headers": [
     {
+      "source": "/downloads/GymIQ-1.4.0.apk",
+      "headers": [
+        {"key":"Content-Type","value":"application/vnd.android.package-archive"},
+        {"key":"Content-Disposition","value":"attachment; filename=GymIQ-1.4.0.apk"},
+        {"key":"X-Content-Type-Options","value":"nosniff"}
+      ]
+    },
+    {
       "source": "/downloads/GymIQ-1.3.0.apk",
       "headers": [
         {"key":"Content-Type","value":"application/vnd.android.package-archive"},
@@ -76,7 +84,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net https://storage.googleapis.com https://*.googleapis.com https://*.googleusercontent.com https://vitals.vercel-insights.com https://api.nuancelabs.ai wss:; media-src 'self' blob: data: https://*.googleapis.com https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com; connect-src 'self' https://tiles.openfreemap.org https://*.supabase.co https://cdn.jsdelivr.net https://storage.googleapis.com https://*.googleapis.com https://*.googleusercontent.com https://vitals.vercel-insights.com https://api.nuancelabs.ai wss:; media-src 'self' blob: data: https://*.googleapis.com https://*.googleusercontent.com; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
         }
       ]
     }
