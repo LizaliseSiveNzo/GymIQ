@@ -40,3 +40,36 @@ describe('coach dictation',()=>{
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
+describe('Android dictation',()=>{
+  function setup(){
+    const port={postMessage:vi.fn()};
+    const onText=vi.fn(),onError=vi.fn(),onEnd=vi.fn();
+    const voice=startCoachDictation({scope:{GymIQSpeech:port},onText,onError,onEnd});
+    const {id,action}=JSON.parse(port.postMessage.mock.calls[0][0]);
+    expect(action).toBe('start');
+    const reply=(code,text='',request=id)=>port.onmessage?.({data:JSON.stringify({id:request,code,text})});
+    return {port,voice,reply,onText,onEnd,onError};
+  }
+  it('updates the active input, ignores late replies and returns final speech once',()=>{
+    const {reply,onText,onEnd}=setup();
+    reply('partial','stale','old');
+    reply('partial','first');
+    reply('end','first and second');
+    reply('end','late');
+    expect(onText.mock.calls).toEqual([['first'],['first and second']]);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+  it('handles denial without writing to the composer',()=>{
+    const {reply,onError,onText,onEnd}=setup();
+    reply('denied');
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining('Permissions'));
+    expect(onText).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+  it('cancels the native listener on close',()=>{
+    const {voice,reply,onText,port}=setup();
+    voice.abort();reply('end','late');
+    expect(onText).not.toHaveBeenCalled();
+    expect(JSON.parse(port.postMessage.mock.calls[1][0]).action).toBe('abort');
+  });
+});

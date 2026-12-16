@@ -7,7 +7,7 @@ const DETAILS={
  liveAudio:['Start Live Coach?','Your microphone audio and a summary of your GymIQ workout, food and goal information are sent to Google Gemini during the call. Your camera starts off.'],
  liveCamera:['Share your camera with Live Coach?','While the camera is on, camera frames are sent to Google Gemini for the conversation. Turn the camera off or end the call to stop new frames being sent.'],
  photo:['Analyse this food photo?','Your selected food or product photo is sent through GymIQ to Google Gemini for analysis. Check the result before logging.'],
- dictation:['Use voice input?','Your browser may send microphone audio to its speech-recognition provider to transcribe your words. You can type instead.'],
+ dictation:['Use voice input?','Your phone or browser may send microphone audio to its speech-recognition provider to transcribe your words. You can type instead.'],
  speech:['Use Gemini read aloud?','The coach reply text is sent to Google Gemini to generate speech. You can select a device voice in Coach settings instead.'],
  review:['Request an AI review?','A limited numerical summary of your training or food records is sent to DeepSeek for this review.'],
  plan:['Create an AI meal plan?','The available recipe catalogue is sent to DeepSeek to select meals. GymIQ applies your preferences and calculates portions.'],

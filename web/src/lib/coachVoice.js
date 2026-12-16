@@ -1,5 +1,43 @@
+// The unified Android app exposes a separate, origin-limited dictation channel.
+// Route results to the current composer only. Never submit the transcript here.
+function androidVoice(scope){
+  return typeof scope.GymIQSpeech?.postMessage==='function'?scope.GymIQSpeech:null;
+}
+function androidDictation(port,onText,onError,onEnd){
+  const id=crypto.randomUUID();
+  let finished=false,timer;
+  const send=action=>port.postMessage(JSON.stringify({action,id}));
+  function finish(error,abort=false){
+    if(finished)return;
+    finished=true;
+    clearTimeout(timer);
+    if(port.onmessage===receive)port.onmessage=null;
+    if(abort||error)try{send('abort')}catch{/* closed */}
+    if(abort)return;
+    if(error)onError?.(error);
+    onEnd?.();
+  }
+  function receive(event){
+    let result;
+    try{result=JSON.parse(event.data)}catch{return}
+    if(finished||result?.id!==id)return;
+    if(result.code==='partial'||result.code==='end'){
+      if(typeof result.text==='string'&&result.text.trim())onText?.(result.text.trim().slice(0,2000));
+      if(result.code==='end')finish();
+    }else if(result.code==='denied')finish('Allow microphone access in Settings → Apps → GymIQ → Permissions to dictate.');
+    else if(result.code==='noSpeech')finish('No speech detected. Tap the microphone to try again.');
+    else finish('Android speech recognition is unavailable. You can still type your message.');
+  }
+  port.onmessage=receive;
+  timer=setTimeout(()=>finish('Voice input timed out. Tap the microphone to try again.'),90000);
+  try{send('start')}catch{finish(null,true);throw Error('Voice input could not start.')}
+  return {
+    stop:()=>{if(!finished){clearTimeout(timer);timer=setTimeout(()=>finish(null),2500);send('stop')}},
+    abort:()=>finish(null,true)
+  };
+}
 export function speechRecognitionClass(scope=globalThis) {
-  return scope.SpeechRecognition || scope.webkitSpeechRecognition || null;
+  return androidVoice(scope) || scope.SpeechRecognition || scope.webkitSpeechRecognition || null;
 }
 export function coachVoices(synthesis=globalThis.speechSynthesis){
  try{return (synthesis?.getVoices?.()||[]).filter(voice=>/^en(?:[-_]|$)/i.test(voice.lang)).slice().sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name));}catch{return [];}
@@ -12,6 +50,8 @@ export function chooseCoachVoice(voices,uri=''){
  return voices.find(voice=>voice.voiceURI===uri)||voices.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||null;
 }
 export function startCoachDictation({scope=globalThis,onText,onError,onEnd,silenceMs=2500}) {
+  const native=androidVoice(scope);
+  if(native)return androidDictation(native,onText,onError,onEnd);
   const Recognition=speechRecognitionClass(scope);
   if(!Recognition)throw Error('Voice input is unavailable in this browser. Type your message instead.');
   const recognition=new Recognition();

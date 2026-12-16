@@ -60,18 +60,19 @@ function UnifiedDownload(){
       <span>OWNER PILOT · ANDROID</span><h2 id="unified-title">GymIQ for Android</h2>
       <p>Workouts, food and optional Health in one app.</p>
     </div>
-    <p>Health stays off until you enable it. No USB cable or pairing code needed.</p>
+    <p>Already installed? Tap Update when prompted. Keep the existing app and your local Health history.</p>
     {url?<div role="status" className="ah-status">Open <b>{unifiedName}</b> in Downloads. If it didn’t save, <a href={url} download={unifiedName}>tap here to download it</a>.</div>:
      <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={download}>
        {busy?'Downloading and checking…':'Download GymIQ for Android'}
      </button>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 1.0.1 · 3.5 MB · Health requires Android 9+</div>
+    <div className="ah-size">Version 1.0.2 · 3.5 MB · Health requires Android 9+</div>
     <details ref={guide}>
-      <summary>Install GymIQ and enable Health</summary>
+      <summary>Install or update GymIQ</summary>
       <ol>
         <li>Open this page in Chrome on your phone. Tap <b>Download GymIQ for Android</b> and open the file from Downloads.</li>
-        <li>This owner test is outside Google Play. If prompted, allow installs from this source, tap <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
+        <li>This owner test is outside Google Play. If prompted, allow installs from this source, tap <b>Update</b> or <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
+        <li>Microphone and camera are optional. Allow access when you use voice or video. You can change these in Settings → Apps → GymIQ → Permissions.</li>
         <li>Open the new <b>GymIQ</b> app and sign in with your owner email and password. Your workouts are linked to your account. Your Chrome health history stays in Chrome.</li>
         <li>In <b>Account → GymIQ Health</b>, select Steps and tap <b>Add GymIQ Health</b>. Confirm and allow the readings you selected. Health Connect is built into Android 14+. Earlier supported phones may need Google’s Health Connect app.</li>
         <li>Open the new <b>Health</b> tab. It starts with up to seven days of readings and refreshes when opened. You can disconnect in Account.</li>
