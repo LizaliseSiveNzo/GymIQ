@@ -3,6 +3,8 @@ import {paintCard} from './art.js'
 import {clock,km,pace} from './metrics.js'
 import {exportImage,isNative} from './device.js'
 import Icon from './Icon.jsx'
+import RunCamera from './RunCamera.jsx'
+import {photoSource,rememberPhoto,rememberPost} from './postDraft.js'
 
 const original={x:.65,y:.5,zoom:1}
 const centred={x:.5,y:.5,zoom:1}
@@ -17,7 +19,7 @@ async function readPhoto(file){
     img.src=url
     await img.decode()
     if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>85000000)throw Error()
-    const scale=Math.min(1,3200/Math.max(img.naturalWidth,img.naturalHeight))
+    const scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight))
     const local=document.createElement('canvas')
     local.width=Math.round(img.naturalWidth*scale)
     local.height=Math.round(img.naturalHeight*scale)
@@ -27,14 +29,38 @@ async function readPhoto(file){
   finally{URL.revokeObjectURL(url)}
 }
 
-export default function Share({run,back}){
-  const [height,setHeight]=useState(1350)
-  const [theme,setTheme]=useState('photo'),[privacy,setPrivacy]=useState(true)
+export default function Share({user,run,restored,back}){
+  const [height,setHeight]=useState(restored?.height??1350)
+  const [theme,setTheme]=useState(restored?.theme??'photo'),[privacy,setPrivacy]=useState(restored?.privacy??true)
   const [hero,setHero]=useState(null),[photo,setPhoto]=useState(null)
-  const [crop,setCrop]=useState(original),[notice,setNotice]=useState('')
+  const [crop,setCrop]=useState(restored?.crop??original),[notice,setNotice]=useState('')
+  const [camera,setCamera]=useState(false)
+  const [restoring,setRestoring]=useState(!!restored?.hasPhoto)
   const [busy,setBusy]=useState(false),[shown,setShown]=useState(true)
-  const canvas=useRef(),camera=useRef(),gallery=useRef(),drag=useRef()
+  const canvas=useRef(),gallery=useRef(),drag=useRef()
   const image=photo||hero
+  useEffect(()=>{
+    if(!restored?.hasPhoto)return
+    let cancelled=false
+    const saved=new Image()
+    const source=photoSource()
+    if(source)saved.src=source
+    saved.decode().then(()=>{
+      if(!cancelled)setPhoto(saved)
+    }).catch(()=>{
+      if(!cancelled){setCrop(original);setNotice('Your run is ready. Take or choose a photo again.')}
+    }).finally(()=>{if(!cancelled)setRestoring(false)})
+    return ()=>{cancelled=true}
+  },[restored])
+  useEffect(()=>{
+    if(!restoring)rememberPost(user,run,{height,theme,privacy,crop,hasPhoto:!!photo})
+  },[user,run,height,theme,privacy,crop,photo,restoring])
+  function applyPhoto(next){
+    setCamera(false)
+    setPhoto(next);setCrop(next?centred:original);setTheme('photo');setNotice('')
+    rememberPhoto(next)
+    window.scrollTo(0,0)
+  }
   useEffect(()=>{
     const img=new Image()
     img.onload=()=>setHero(img)
@@ -50,7 +76,10 @@ export default function Share({run,back}){
     e.target.value=''
     if(!file)return
     setBusy(true);setNotice('')
-    try{setPhoto(await readPhoto(file));setCrop(centred);setTheme('photo')}
+    try{
+      const next=await readPhoto(file)
+      if(canvas.current)applyPhoto(next)
+    }
     catch(err){setNotice(err.message)}
     finally{setBusy(false)}
   }
@@ -78,7 +107,7 @@ export default function Share({run,back}){
         setNotice(action==='copy'?'Couldn’t copy the caption.':action==='share'?'Sharing unavailable. Save the image and share from your photos.':'Couldn’t save. Check available storage and try again.')
     }finally{setBusy(false)}
   }
-  const available=!busy&&(theme!=='photo'||image)
+  const available=!busy&&!restoring&&(theme!=='photo'||image)
   return <section className="posting">
     <header className="row"><button aria-label="Back to run recap" className="round light" onClick={back}><Icon name="left"/></button>
       <h2>Share your run</h2><button aria-label="Copy post caption" className="round light" disabled={busy} onClick={()=>output('copy')}><Icon name="copy"/></button></header>
@@ -89,6 +118,7 @@ export default function Share({run,back}){
         e.currentTarget.setPointerCapture(e.pointerId)
         drag.current={id:e.pointerId,cx:e.clientX,cy:e.clientY,...crop}
       }} onPointerMove={move} onLostPointerCapture={()=>drag.current=null}/>
+    {restoring&&<p role="status">Restoring your photo…</p>}
     <div className="post-size"><label htmlFor="postFormat">Post size</label>
       <select id="postFormat" value={height} onChange={e=>setHeight(Number(e.target.value))}>
         <option value="1350">Portrait · 4:5</option><option value="1080">Square · 1:1</option>
@@ -97,16 +127,16 @@ export default function Share({run,back}){
     <div className="tabs">{[['photo','Photo'],['map','Route'],['stats','Stats']].map(([key,title],i)=>
       <button key={key} aria-pressed={key===theme} onClick={()=>{setTheme(key);setNotice('')}}><Icon name={['photo','route','chart'][i]}/>{title}</button>)}</div>
     {theme==='photo'&&<>
-      <input hidden ref={camera} type="file" accept="image/*" capture="user" onChange={pick}/>
+      {camera&&<RunCamera onPhoto={applyPhoto} onClose={message=>{setCamera(false);setNotice(message||'')}}/>}
       <input hidden ref={gallery} type="file" accept="image/*" onChange={pick}/>
       <div className="photo-buttons">
-        <button className="secondary" disabled={busy} onClick={()=>camera.current.click()}><Icon name="camera"/>Take photo</button>
-        <button className="secondary" disabled={busy} onClick={()=>gallery.current.click()}><Icon name="photo"/>Choose photo</button>
+        <button className="secondary" disabled={busy||restoring} onClick={()=>{setNotice('');setCamera(true)}}><Icon name="camera"/>{photo?'Retake':'Take photo'}</button>
+        <button className="secondary" disabled={busy||restoring} onClick={()=>gallery.current.click()}><Icon name="photo"/>Choose photo</button>
       </div>
       {photo?<><div className="row adjust"><label htmlFor="runZoom">Zoom</label>
         <input id="runZoom" type="range" min="1" max="3" step=".01" value={crop.zoom} onChange={e=>setCrop({...crop,zoom:+e.target.value})}/>
         <button onClick={()=>setCrop(centred)}>Reset</button></div>
-        <div className="row"><small>Drag the photo to frame it.</small><button onClick={()=>{setPhoto(null);setCrop(original);setNotice('')}}>Use GymIQ image</button></div></>:
+        <div className="row"><small>Drag the photo to frame it.</small><button onClick={()=>applyPhoto(null)}>Use GymIQ image</button></div></>:
         <p className="hint"><Icon name="lock"/>Your photo stays on this device.</p>}
     </>}
     {theme!=='stats'?<button className="switchrow" role="switch" aria-checked={privacy} onClick={()=>{setPrivacy(!privacy);setNotice('')}}>

@@ -7,6 +7,7 @@ import {blankRun,clock,km,pace,recorder,rows,runDate,runName} from './metrics.js
 import {isNative,needsUpdate,startGPS} from './device.js'
 import RouteMap,{useStreetLayer} from './RouteMap.jsx'
 import Share from './Share.jsx'
+import {clearPost,readPost} from './postDraft.js'
 import Icon from './Icon.jsx'
 import './run.css'
 
@@ -35,11 +36,12 @@ export function RunPage({id}){
   const [last,setLast]=useState(()=>read(key))
   const track=useRef(null)
   if(!track.current)track.current=read(draft)||blankRun()
-  const [run,setRun]=useState(track.current)
+  const [restored,setRestored]=useState(()=>track.current.points.length?null:readPost(id,last))
+  const [run,setRun]=useState(restored?last:track.current)
   const streets=useStreetLayer(run)
   const mapChoice=useRef(null)
   const [accuracy,setAccuracy]=useState(null)
-  const [mode,setMode]=useState(run.points.length?'paused':'setup')
+  const [mode,setMode]=useState(restored?'post':run.points.length?'paused':'setup')
   const [goal,setGoal]=useState(5),[cues,setCues]=useState(true),[lead,setLead]=useState(true)
   const [message,setMessage]=useState(''),[cue,setCue]=useState(''),[count,setCount]=useState(0)
   const [storage,setStorage]=useState('')
@@ -174,7 +176,10 @@ export function RunPage({id}){
   const scores=rows(run)
   const fastest=run.splits.length?Math.min(...scores.slice(0,run.splits.length).map(s=>s.pace)):null
   const slow=Math.max(...scores.map(s=>s.pace),1)
-  const back=()=>{setMode('recap');window.scrollTo(0,0)}
+  const back=()=>{
+    if(mode==='post'){clearPost();setRestored(null)}
+    setMode('recap');window.scrollTo(0,0)
+  }
   // Keep navigation out of countdown, recording, and full-screen review flows.
   const home=mode==='setup' && !count
   return <div className={home?'mf-app run-home':undefined}>
@@ -246,7 +251,7 @@ export function RunPage({id}){
       <RouteMap run={run} streets={streets} detail/>
       <div className="pagebar"><Brand/><button className="status" onClick={back}><Icon name="left"/>Recap</button></div>
     </div>}
-    {mode==='post'&&<Share run={run} back={back}/>}
+    {mode==='post'&&<Share user={id} run={run} restored={restored} back={back}/>}
     {storage&&<p role="alert">{storage}</p>}
     </main>
     {home&&<><MainDock/><CoachLauncher context={{kind:'app'}}/></>}
