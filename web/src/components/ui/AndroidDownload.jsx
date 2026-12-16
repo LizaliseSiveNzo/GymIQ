@@ -57,7 +57,7 @@ function UnifiedDownload(){
   return <section ref={section} id="gymiq-android" className="account-panel android-health" aria-labelledby="unified-title">
     <div className="unified-banner">
       <span>ANDROID · DIRECT DOWNLOAD</span><h2 id="unified-title">GymIQ for Android</h2>
-      <p>Live workout and rest timers, GymIQ Run, food and optional Health.</p>
+      <p>GymIQ Run with street maps and GPS recovery, workout and rest timers, food and optional Health.</p>
     </div>
     <p>Install on Android 8 or later. Health is optional and stays off until you enable it.</p>
     {url?<div role="status" className="ah-status">Open <b>{unifiedName}</b> in Downloads. If it didn’t save, <a href={url} download={unifiedName}>tap here to download it</a>.</div>:
@@ -65,7 +65,7 @@ function UnifiedDownload(){
        {busy?'Downloading and checking…':'Download GymIQ for Android'}
      </button>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 1.3.0 · 3.5 MB · Health requires Android 9+</div>
+    <div className="ah-size">Version 1.4.0 · 3.5 MB · Health requires Android 9+</div>
     <details ref={guide}>
       <summary>Install or update GymIQ</summary>
       <ol>

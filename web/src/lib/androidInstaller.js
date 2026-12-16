@@ -1,6 +1,6 @@
 export const installerName = 'GymIQ-Health-0.3.0-test.apk';
-export const unifiedName = 'GymIQ-1.3.0.apk';
-const unifiedHash = 'f04aed1c40be9cc1a52b89cf949e5f30d078ce5d240931a64cc41fac939e620c';
+export const unifiedName = 'GymIQ-1.4.0.apk';
+const unifiedHash = '70db98b6face3f2877042b36cdbc66af5d60dd773276debe80fa046e7117fde7';
 const companionHash = 'a81e248dbb879ad5b5166b2f7dd8fc50d14e9744d103abefa430db1563112505';
 
 // Only hand the browser the exact Android build verified at release.

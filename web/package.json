@@ -11,10 +11,12 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
+    "@mapbox/vector-tile": "^2.0.4",
     "@mediapipe/tasks-vision": "^0.10.35",
     "@supabase/supabase-js": "^2.45.0",
     "@vercel/analytics": "^2.0.1",
     "jsqr": "^1.4.0",
+    "pbf": "^4.0.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -20,39 +20,73 @@ export function rows(run){
   return result
 }
 
-// Keep raw positions in this recording session only. Persist a relative track in metres.
+// A single local Mercator origin is sufficient to redraw the run on a map.
+// Trace-only runs never store this origin. Distances use ground metres.
+export function world(lon,lat){
+  return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2]
+}
+const wrap=degrees=>((degrees+540)%360)-180
+function offset(a,b){
+  const x=wrap(b.longitude-a.longitude)*111195*Math.cos((a.latitude+b.latitude)*Math.PI/360)
+  const y=(a.latitude-b.latitude)*111195
+  return {x,y,d:Math.hypot(x,y)}
+}
 export function recorder(run){
-  let prev=null,alt=null
+  let queue=[],prev=null,alt=null,lastSeen=-Infinity,lastGood=-Infinity
   return (fix,elapsed)=>{
     const {latitude:lat,longitude:lon,timestamp:t,accuracy}=fix
-    if(![lat,lon,t,accuracy,elapsed].every(Number.isFinite)||accuracy>30||accuracy<=0||
-      Math.abs(lat)>90||Math.abs(lon)>180||elapsed<0)return false
-    const p=run.points.at(-1)
-    if(prev&&t<=prev.timestamp)return false
-    if(!prev||t-prev.timestamp>45000){
-      run.points.push({x:p?.x||0,y:p?.y||0,d:run.metres,start:true})
-      prev=fix
-      alt=null
-      return true
+    if(![lat,lon,t,accuracy,elapsed].every(Number.isFinite)||accuracy<=0||
+      Math.abs(lat)>90||Math.abs(lon)>180||elapsed<0||t<=lastSeen)return false
+    lastSeen=t
+    if(fix.missing||(prev&&t-lastGood>12000)){
+      prev=null;queue=[];alt=null
     }
-    const dt=(t-prev.timestamp)/1000
-    const dx=((lon-prev.longitude+540)%360-180)*111195*Math.cos((lat+prev.latitude)*Math.PI/360)
-    const dy=(prev.latitude-lat)*111195
-    const distance=Math.hypot(dx,dy)
-    if(distance<Math.max(3,accuracy*.55,prev.accuracy*.55)||distance>dt*11+2)return true
-    const next=run.metres+distance
-    const boundary=(run.splits.length+1)*1000
-    if(next>=boundary)run.splits.push(elapsed-(next-boundary)/distance*dt)
-    if(Number.isFinite(fix.altitude)&&Number.isFinite(fix.altitudeAccuracy)&&fix.altitudeAccuracy<=10){
-      if(alt==null)alt=fix.altitude
-      else if(Math.abs(fix.altitude-alt)>=5){
-        run.gain=(run.gain||0)+Math.max(0,fix.altitude-alt)
-        alt=fix.altitude
+    if(accuracy>(prev?18:12)){queue=[];return false}
+    const tail=queue.at(-1)
+    if(tail){
+      const seconds=(t-tail.timestamp)/1000
+      if(seconds>6)queue=[]
+      else if(offset(tail,fix).d>seconds*9+Math.min(6,accuracy*.55))return false
+    }
+    queue.push(fix)
+    if(queue.length<3)return false
+    if(queue.length>3)queue.shift()
+    const mid=queue[1]
+    const weights=queue.map(q=>1/Math.max(4,q.accuracy)**2)
+    const average=fn=>queue.reduce((sum,q,i)=>sum+weights[i]*fn(q),0)/weights.reduce((a,b)=>a+b)
+    const point={latitude:average(q=>q.latitude),longitude:wrap(mid.longitude+average(q=>wrap(q.longitude-mid.longitude))),
+      timestamp:mid.timestamp,accuracy:mid.accuracy}
+    const last=run.points.at(-1)
+    let x=last?.x||0,y=last?.y||0
+    if(prev){
+      const dt=(mid.timestamp-prev.timestamp)/1000
+      const step=offset(prev,point)
+      if(dt<=0||step.d>9*dt+3){queue.pop();return false}
+      lastGood=t
+      if(step.d<Math.max(3,accuracy*.7,prev.accuracy*.55)||
+        (step.d<Math.max(8,accuracy*1.35)&&step.d/dt<.62))return true
+      x+=step.x;y+=step.y
+      run.metres+=step.d
+      const boundary=(run.splits.length+1)*1000
+      if(run.metres>=boundary)run.splits.push(elapsed-(t-mid.timestamp)/1000-(run.metres-boundary)/step.d*dt)
+    }
+    if(run.streets&&Math.abs(point.latitude)<=85){
+      const [cx,cy]=world(point.longitude,point.latitude)
+      run.projection??={cx,cy,m:40030230*Math.cos(point.latitude*Math.PI/180)}
+      x=wrap((cx-run.projection.cx)*360)/360*run.projection.m
+      y=(cy-run.projection.cy)*run.projection.m
+    }
+    if(Number.isFinite(mid.altitude)&&Number.isFinite(mid.altitudeAccuracy)&&mid.altitudeAccuracy>=0&&mid.altitudeAccuracy<=8){
+      if(alt==null)alt=mid.altitude
+      else if(Math.abs(mid.altitude-alt)>5){
+        run.gain=(run.gain||0)+Math.max(0,mid.altitude-alt)
+        alt=mid.altitude
       }
     }
-    run.metres=next
-    run.points.push({x:p.x+dx,y:p.y+dy,d:next})
-    prev=fix
+    if(!prev&&last)run.gaps=true
+    run.points.push({x,y,d:run.metres,start:!prev})
+    lastGood=t
+    prev=point
     return true
   }
 }

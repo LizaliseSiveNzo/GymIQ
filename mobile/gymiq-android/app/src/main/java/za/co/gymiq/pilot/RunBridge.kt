@@ -91,7 +91,10 @@ internal class RunBridge(private val activity:ComponentActivity,private val page
                 }
             }
             "read"->{
-                val batch=token?.takeIf{it==body.optString("session")}?.let{RunBuffer.drain(it)}
+                val batch=token?.takeIf{it==body.optString("session")}?.let{
+                    if (body.has("ack")) RunBuffer.page(it, body.optLong("ack",-1))
+                    else RunBuffer.drain(it)
+                }
                 if(batch==null)reply("off")else reply("ok",batch)
             }
             "chunk"->{
