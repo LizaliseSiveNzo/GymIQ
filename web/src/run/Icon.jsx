@@ -1,0 +1,21 @@
+const icons={camera:'<path d="M4 6h4l2-3h4l2 3h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/>',
+run:'<circle cx="15.5" cy="4" r="2"/><path d="M4 10l3-3 5.5.5 3.5 5 5 1M12 8l-3 6 6 2 2 6M9 14l-2 4H2"/>',
+expand:'<path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/>',
+shrink:'<path d="M4 8h4V4m8 0v4h4M8 20v-4H4m16 0h-4v4"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+signal:'<path stroke-width="2.8" d="M4 20v-2m5 2v-7m5 7V8m5 12V3"/>',
+pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q6 7 0 14"/>',
+timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 8v4l3 2m4-8 1.5-2"/>',
+play:'<path d="M6 4v16l13-8z" fill="currentColor"/>',pause:'<path stroke-width="4" d="M8 5v14m8-14v14"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+right:'<path d="M9 5l7 7-7 7"/>',left:'<path d="M15 5l-7 7 7 7"/>',
+check:'<path d="M4 12l5 5L20 6"/>',cup:'<path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-4 1h8"/>',
+bolt:'<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="M8 11l7-5m0 12-7-5"/>',
+photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 14-5-4L5 21"/>',route:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h8a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h8"/>',
+chart:'<path stroke-width="3" d="M5 20v-7m7 7V4m7 16V9"/>',
+shield:'<path d="M12 2c2 2 5 3 8 3v6q0 7-8 11-8-4-8-11V5q5 0 8-3zm-4 10 3 3 5-6"/>',
+copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'};
+
+export default function Icon({name}){return <svg className="e" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:icons[name]}}/>}

@@ -1,11 +1,11 @@
 export const installerName = 'GymIQ-Health-0.3.0-test.apk';
-export const unifiedName = 'GymIQ-1.1.0.apk';
-const unifiedHash = '26098e6d8ded4878b22a60d4f5f672fb21d262a097ed181e519102fa3db5b957';
+export const unifiedName = 'GymIQ-1.2.0.apk';
+const unifiedHash = '139cc74bb66919bcc00a3701988489114fd588582b1279dbd0933c1decf92de4';
 const companionHash = 'a81e248dbb879ad5b5166b2f7dd8fc50d14e9744d103abefa430db1563112505';
 
 // Only hand the browser the exact Android build verified at release.
 export async function verifiedInstaller(client, signal, unified = false) {
-  const size = unified ? 3482334 : 9900447;
+  const size = unified ? 3490526 : 9900447;
   const checksum = unified ? unifiedHash : companionHash;
   const {data,error} = unified
     ? await fetch('/downloads/'+unifiedName,{signal,credentials:'omit',redirect:'error'}).then(async response=>{
