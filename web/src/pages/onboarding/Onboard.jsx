@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 /*
  * Copyright © 2026 Lizalise Nzo. All rights reserved.
  * GymIQ — proprietary and confidential. See LICENSE.
@@ -302,6 +303,7 @@ export default function Onboard() {
         icon: form.icon,
       });
       persistedProgramRef.current = id;
+      markFeature('programme');
     } });
 
   add({ key: 'finish', phase: 'legal', title: 'Ready to start',

@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTimerAlarm } from '../../lib/timerAlarm.js';
 import './timer.css';
@@ -190,7 +191,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
     if (totalMs <= 0) return;
     startRef.current = Date.now(); startRemainingRef.current = totalMs; setNow(startRef.current);
     scheduleBell(startRef.current+totalMs);
-    setTimesUp(false); setTRunning(true);
+    markFeature('timer');setTimesUp(false); setTRunning(true);
   }
   function pauseTimer() { cancelBell(); setTotalMs(Math.max(0,startRemainingRef.current-(Date.now()-startRef.current))); setTRunning(false); }
   function cancelTimer() { cancelBell(); setTRunning(false); setTotalMs(0); setTimesUp(false); }
@@ -200,7 +201,7 @@ export default function Timer({ onClose, open = true, onRunningChange }) {
     startRef.current = Date.now(); startRemainingRef.current = next; setNow(startRef.current); scheduleBell(startRef.current+next); setTRunning(true);
   }
 
-  function startStopwatch() { startRef.current = Date.now(); setNow(startRef.current); setSwRunning(true); }
+  function startStopwatch() { markFeature('timer');startRef.current = Date.now(); setNow(startRef.current); setSwRunning(true); }
   function stopStopwatch() { syncToolClock(); setSwAccum(swAccum + Math.max(0,Date.now()-startRef.current)); setSwRunning(false); }
   function resetStopwatch() { syncToolClock(); setSwRunning(false); setSwAccum(0); setLaps([]); }
   function lap() {

@@ -1,3 +1,4 @@
+import {markFeature} from '../lib/featureResearch.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {paintCard} from './art.js'
 import {clock,km,pace} from './metrics.js'
@@ -100,6 +101,7 @@ export default function Share({user,run,restored,back}){
         setNotice('Caption copied')
       }else{
         await exportImage(canvas.current,action)
+        markFeature('run_card')
         if(action==='save')setNotice(isNative?'Image saved':'Download started')
       }
     }catch(err){

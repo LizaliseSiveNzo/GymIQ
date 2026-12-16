@@ -1,3 +1,4 @@
+import {ResearchChoice} from '../../context/Research.jsx';
 import {trainingScene} from '../../lib/scenes.js';
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams,useNavigate} from 'react-router-dom';
@@ -136,6 +137,7 @@ function ProgrammeWorkoutTab(){
     <section className="workout-rest-card"><div className="training-section-heading"><div><h2>Rest / missed days</h2></div><span>{elapsedRestDays.length} this week</span></div>{data.fromDevice&&<p className="subtle">Connect to confirm your training days.</p>}<div className="workout-week-list">{elapsedRestDays.map(({date})=><div key={date} className="workout-rest-row"><span aria-hidden="true">–</span><div><strong>{dateLabel(date)}</strong><small>Rest / missed · no workout logged</small></div><button type="button" className="btn btn-ghost" disabled={busy||!data.can_log_past||!!data.fromDevice} onClick={()=>setRetroDay(date)}>Add workout</button></div>)}</div>{!elapsedRestDays.length&&!data.fromDevice&&<p className="subtle">No rest / missed days so far this week.</p>}</section>
     <section className="training-free-records"><h2>Keep building your progress</h2><p className="subtle">Find your saved records and workout history here.</p><div><Link className="btn btn-secondary" to="/workout/stats">Exercise records →</Link><Link className="btn btn-ghost" to="/workout/history">Workout history →</Link></div></section>{(!showDaily||trainingDates.has(today))&&<div className="training-free-records"><h2>No active programme yet</h2><p className="subtle">Build a programme around your goals, schedule and equipment.</p><div><Link className="btn btn-primary" to="/onboarding?new=1">Build my programme</Link></div></div>}</>}
   </>}
+  {!past&&showDaily&&<ResearchChoice invite/>}
   <MorningDrills/>
   {retroDay&&<PastWorkoutDialog day={retroDay} onClose={()=>setRetroDay(null)} onSaved={()=>{setRetroDay(null);setRetry(n=>n+1);}}/>}
   </div>

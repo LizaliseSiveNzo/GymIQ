@@ -1,3 +1,4 @@
+import {useResearchView} from '../../context/Research.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useInsightCatalog } from './ExerciseInsight.jsx';
 import { ExerciseRecordDetails } from './ExerciseProgressList.jsx';
@@ -60,6 +61,7 @@ export function RecordPanel({ item, progress, historyStatus, onClose }) {
 export default function SessionRecords({ item, progress, historyStatus, icon }) {
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
+  useResearchView(open?'view_records':null);
   useEffect(() => {
     if (open && !dialog.current.open) dialog.current.showModal();
   }, [open]);

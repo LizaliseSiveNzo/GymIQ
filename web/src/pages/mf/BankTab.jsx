@@ -1,3 +1,4 @@
+import {useResearchView} from '../../context/Research.jsx';
 /*
  * Copyright © 2026 Lizalise Nzo. All rights reserved.
  * GymIQ — proprietary and confidential. See LICENSE.
@@ -20,6 +21,7 @@ export default function BankTab() {
   const access=useAccess();
   const [search,setSearch]=useSearchParams();
   const section=resolveBankSection(search);
+  useResearchView(({plan:'view_meal_plan',diary:'view_diary',insights:'view_food_insights'})[section]);
   const [sceneDay,setSceneDay]=useState(()=>localDay());
   const [dateSlot,setDateSlot]=useState(null);
   useEffect(()=>{window.scrollTo({top:0});rememberBankSection(section==='plan'?'home':section);},[section]);

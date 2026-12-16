@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import {useEffect, useRef, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {dayKey} from '../../lib/workoutWeek.js';
@@ -17,7 +18,7 @@ export default function CoachCheckIn({onTalk,autoOpen=false}) {
     if(inFlight.current)return;
     inFlight.current=true;
     setBusy(true);setError('');
-    try {const data=await loadPart('get_weekly_checkin');setResult(weeklyCoachCheckIn(data,data,dayKey()));}
+    try {const data=await loadPart('get_weekly_checkin');setResult(weeklyCoachCheckIn(data,data,dayKey()));markFeature('checkin');}
     catch(e){setError(e.message||'Could not load your check-in. Please try again.');}
     finally{inFlight.current=false;setBusy(false);}
   }
