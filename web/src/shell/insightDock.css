@@ -1,12 +1,12 @@
 .mf-app .mf-tabbar.has-insight {
   --coach-slot:clamp(54px,17vw,66px);
-  grid-template-columns:1fr 1.06fr var(--coach-slot) 1fr 1fr;
+  grid-template-columns:repeat(2,minmax(0,1fr)) var(--coach-slot) repeat(2,minmax(0,1fr));
   box-sizing:border-box; bottom:var(--canopy-bottom); left:3.5vw; right:3.5vw;
   border-radius:40px; height:var(--canopy-dock); padding:5px; background:#fffffc;
   box-shadow:0 6px 22px #172e1426,0 0 0 1px #192e1510,0 0 18px #dafa8830;
 }
-.mf-tabbar.has-insight .mf-tab:nth-child(3){grid-column:4}
-.mf-tabbar.has-insight .mf-tab:nth-child(4){grid-column:5}
+.mf-app:has(.coach-fab) .mf-tabbar.has-insight:not(.odd-tabs) .mf-tab:nth-child(3){grid-column:4}
+.mf-app:not(:has(.coach-fab)) .mf-tabbar.has-insight:not(.odd-tabs){grid-template-columns:repeat(4,minmax(0,1fr))}
 .mf-tabbar.has-insight .mf-tab {
   color:#56695c; font-size:11px; font-weight:650; min-width:0;
   height:100%; gap:4px; border-radius:30px; letter-spacing:-.02em;
@@ -17,14 +17,30 @@
 @media (max-width:345px) {
   .mf-tabbar.has-insight .mf-tab {font-size:10px}
 }
-.mf-app .mf-tabbar.has-insight.with-health{
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:0;max-width:760px;margin:auto
+/* With five destinations the middle tab owns its full tap area.
+   Lift the coach into a white arch and move floating actions up with it. */
+.mf-app .mf-tabbar.has-insight.odd-tabs {
+  grid-template-columns:repeat(5,minmax(0,1fr));
 }
-.mf-tabbar.with-health .mf-tab:nth-child(5){grid-column:6}
-.mf-tabbar.with-health .mf-tab{font-size:clamp(9px,2.7vw,11px);padding-inline:0;letter-spacing:-.03em}
-.mf-app:has(.with-health) .coach-fab{
-  left:calc(50% - min(7.75vw,63.333px) + 0.83px);width:clamp(43px,14vw,62px)
+.mf-app:has(.odd-tabs):has(.coach-fab) {
+  --raised-coach:clamp(46px,13vw,54px);
+  --canopy-action:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--raised-coach) + 14px);
 }
+.mf-app:has(.odd-tabs) .coach-fab {
+  width:var(--raised-coach);
+  font-size:clamp(17px,5vw,20px);
+  bottom:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--raised-coach) / 2 - 3px);
+}
+.mf-app:has(.coach-fab) .mf-tabbar.odd-tabs::before {
+  content:""; position:absolute; pointer-events:none; left:50%; transform:translateX(-50%);
+  bottom:calc(100% - 1px); width:calc(2 * var(--raised-coach) + 8px);
+  height:calc(var(--raised-coach) + 4px); border-radius:100% 100% 0 0 / 200% 200% 0 0;
+  background:inherit; box-shadow:0 -6px 16px -6px #17361c35;
+}
+.mf-app:has(.odd-tabs):has(.coach-fab):not(.has-workout-action,.giq-health-dock) {
+  padding-bottom:calc(var(--canopy-action) + 8px);
+}
+.mf-app .canopy-tools :is(.training-tools-panel,.bank-tools-panel) .menu-account {background:#eaf3df;color:#193e20;font-weight:750}
 .mf-app.giq-health-dock{min-height:0;padding:0}
-.giq-has-dock{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.giq-has-dock{padding-bottom:calc(156px + env(safe-area-inset-bottom))}
 .giq-sync{color:#235337;text-align:center;padding:12px 16px;font-size:14px;background:#edf5e6}

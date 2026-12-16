@@ -72,9 +72,9 @@ function UnifiedDownload(){
         <li>Open this page in Chrome on your phone. Tap <b>Download GymIQ for Android</b> and open the file from Downloads.</li>
         <li>This download is from GymIQ, outside Google Play. If prompted, allow installs from this source, tap <b>Update</b> or <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
         <li>Start a workout or timer and allow notifications. Swipe down to check your time, even while another app is open. Turn on the rest bell and keep media volume audible. If notifications are blocked, open Android Settings → Apps → GymIQ → Notifications.</li>
-        <li>For GPS tracking open Workouts → Menu → GymIQ Run, tap Start run and allow precise location while using the app. Microphone and camera are optional. Allow access when you use voice or video. You can change these in Settings → Apps → GymIQ → Permissions.</li>
+        <li>For GPS tracking, select <b>Run</b> in the bottom bar, tap Start run and allow precise location while using the app. Microphone and camera are optional. Allow access when you use voice or video. You can change these in Settings → Apps → GymIQ → Permissions.</li>
         <li>Open the new <b>GymIQ</b> app and sign in with your GymIQ account. Your workouts are linked to your account. Health history stays in the app or browser where it was collected.</li>
-        <li>In <b>Account → GymIQ Health</b>, select Steps and tap <b>Add GymIQ Health</b>. Confirm and allow the readings you selected. Health Connect is built into Android 14+. Earlier supported phones may need Google’s Health Connect app.</li>
+        <li>In <b>Menu → Account → GymIQ Health</b>, select Steps and tap <b>Add GymIQ Health</b>. Confirm and allow the readings you selected. Health Connect is built into Android 14+. Earlier supported phones may need Google’s Health Connect app.</li>
         <li>Open the new <b>Health</b> tab. It starts with up to seven days of readings and refreshes when opened. You can disconnect in Account.</li>
       </ol>
     </details>

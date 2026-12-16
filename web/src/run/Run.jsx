@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
-import {Link} from 'react-router-dom'
+import {MainDock} from '../shell/TabShell.jsx'
+import CoachLauncher from '../shell/CoachLauncher.jsx'
+import AppMenu from '../components/ui/AppMenu.jsx'
 import {useAuth} from '../context/AuthContext.jsx'
 import {blankRun,clock,km,pace,recorder,rows,runDate,runName} from './metrics.js'
 import {isNative,needsUpdate,startGPS} from './device.js'
@@ -166,16 +168,19 @@ export function RunPage({id}){
   const fastest=run.splits.length?Math.min(...scores.slice(0,run.splits.length).map(s=>s.pace)):null
   const slow=Math.max(...scores.map(s=>s.pace),1)
   const back=()=>{setMode('recap');window.scrollTo(0,0)}
-  return <main className="giqRun">
+  // Keep navigation out of countdown, recording, and full-screen review flows.
+  const home=mode==='setup' && !count
+  return <div className={home?'mf-app run-home':undefined}>
+    <main className="giqRun">
     {mode==='setup'&&<section className="screen setupPage">
-      <div className="hero"><div className="pagebar"><Brand/><Link className="status" to="/workout"><Icon name="left"/>Workouts</Link></div>
+      <div className="hero"><div className="pagebar"><Brand/>{home&&<div className="canopy-tools"><AppMenu/></div>}</div>
         <div className="headline"><div className="label"><i className="dot"/>Outdoor run</div><h2>{runName(Date.now())}</h2>
           <div className="mini"><Icon name="pin"/>Precise location requested on start</div></div></div>
       <div className="sheet setup"><h3>Distance goal</h3>
         <div className="tabs">{[0,3,5,10].map(k=><button key={k} aria-pressed={goal===k} onClick={()=>setGoal(k)}>{k?k+' km':'Open'}</button>)}</div>
         <Switch name="sound" title={voice?'Audio cues':'Kilometre alerts'} copy={voice?'Hear each kilometre split':'Show each split on screen'} value={cues} set={setCues}/>
         <Switch name="timer" title="Countdown" copy="3 seconds before you start" value={lead} set={setLead}/>
-        {needsUpdate?<p role="alert">Update to GymIQ 1.2.0 for GPS. In Chrome, open GymIQ → Account → Download GymIQ for Android and choose Update.</p>:<>
+        {needsUpdate?<p role="alert">Update to GymIQ 1.2.0 for GPS. In Chrome, open GymIQ → Menu → Account → Download GymIQ for Android and choose Update.</p>:<>
           <p className="guidance">{isNative?'GPS stays active with the screen locked until you pause or finish.':'Keep this page visible and the screen on while recording.'}</p>
           {message&&<p role="alert">{message}</p>}
           <button className="cta" onClick={start}><Icon name="play"/>Start run</button>
@@ -222,5 +227,7 @@ export function RunPage({id}){
       <Trail run={run} finished/><h2>{km(run)} km</h2><p>GPS trace · North up · {clock(run.seconds)}</p></div>}
     {mode==='post'&&<Share run={run} back={back}/>}
     {storage&&<p role="alert">{storage}</p>}
-  </main>
+    </main>
+    {home&&<><MainDock/><CoachLauncher context={{kind:'app'}}/></>}
+  </div>
 }

@@ -10,6 +10,12 @@ const renderMenu=(Menu,props={})=>renderToStaticMarkup(createElement(StaticRoute
   createElement(TimerAccess.Provider,{value:{openTimer:vi.fn(),timerRunning:true}},createElement(Menu,props))));
 
 describe('timer shortcuts',()=>{
+  it.each([TrainingMenu,BankMenu])('puts Account first in %s and leaves Run to the dock',Menu=>{
+    const html=renderMenu(Menu);
+    expect(html.match(/href="([^"]+)"/)?.[1]).toBe('/more');
+    expect(html).toContain('Account');
+    expect(html).not.toContain('/workout/run');
+  });
   it('keeps the timer and workout links together in the training menu',()=>{
     const html=renderMenu(TrainingMenu);
     expect(html).toContain('Timer · running');

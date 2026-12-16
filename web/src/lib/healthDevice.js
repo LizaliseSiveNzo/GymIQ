@@ -5,7 +5,7 @@ import {healthTabOn,readPhone,saveDeviceWeek,toggleHealthTab,clearPhone} from '.
 
 export const hasDevice=()=>typeof window!=='undefined'&&typeof window.GymIQDevice?.postMessage==='function';
 export function useHealthTab(user){
-  const [tab,set]=useState(null);
+  const [tab,set]=useState(()=>healthTabOn(user)?user:null);
   useEffect(()=>{
     const update=()=>set(healthTabOn(user)?user:null);
     update();
