@@ -22,7 +22,7 @@ export function focusedTools(tools){
     name:'search_catalogue',description:'Look up exercises or foods by name, muscle or equipment. Use short terms. Food values per 100g.',
     parameters:{type:'object',properties:{kind:{type:'string',enum:['exercises','foods']},terms:{type:'array',items:text}},required:['kind','terms']}
   },{
-    name:'read_records',description:'training = completed workout names, exercises and sets. nutrition = logged intake. programme = planned workout IDs for editing. schedule = next 14 days. Use last_week for last calendar week. One specific exercise name as query gives exact sets. lifetime needs an exercise. For month use any YYYY-MM-DD in it.',
+    name:'read_records',description:'training = completed workout names, exercises and sets. nutrition = food logging patterns including partial days, complete-day intake. programme = planned workout IDs for editing. schedule = next 14 days. Use last_week for last calendar week. One specific exercise name as query gives exact sets. lifetime needs an exercise. For month use any YYYY-MM-DD in it.',
     parameters:{type:'object',properties:{
       area:{type:'string',enum:['training','nutrition','programme','schedule']},
       period:{type:'string',enum:['last_week','this_week','last_7','last_30','month','day','lifetime']},
