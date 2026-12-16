@@ -23,19 +23,21 @@
   grid-template-columns:repeat(5,minmax(0,1fr));
 }
 .mf-app:has(.odd-tabs):has(.coach-fab) {
-  --raised-coach:clamp(46px,13vw,54px);
-  --canopy-action:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--raised-coach) + 14px);
+  --arch-radius:clamp(35px,calc(9.1vw + 2.8px),40.6px);
+  --coach-hit-height:48px;
+  --canopy-action:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--coach-hit-height) + 6px);
 }
-/* The whole arch is the coach button. Clip its rotating rim at the dock. */
+/* The transparent top border keeps a 48px tap target above the Food tab.
+   Only the inner semicircle and its animated rim are painted. */
 .mf-app:has(.odd-tabs) .coach-fab {
-  --arch-radius:calc(var(--raised-coach) + 4px);
-  width:calc(2 * var(--arch-radius)); height:var(--arch-radius);
-  bottom:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--arch-radius) / 2 - 1px);
+  width:calc(2 * var(--arch-radius)); height:var(--coach-hit-height);
+  bottom:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--coach-hit-height) / 2 - 1px);
+  box-sizing:border-box; border-top:calc(var(--coach-hit-height) - var(--arch-radius)) solid transparent;
   border-radius:50% 50% 0 0 / 100% 100% 0 0; overflow:hidden;
-  background:#173f28; box-shadow:0 -4px 14px -5px #163c2859;
-  font-size:clamp(25px,7vw,30px); line-height:1; letter-spacing:-.06em;
+  background:#173f28 padding-box; box-shadow:none; filter:drop-shadow(0 -2px 4px #163c2826);
+  font-size:clamp(17.5px,4.9vw,21px); line-height:1; letter-spacing:-.06em;
 }
-.mf-app:has(.odd-tabs) .coach-fab > span {padding-top:8px}
+.mf-app:has(.odd-tabs) .coach-fab > span {padding-top:6px}
 .mf-app:has(.odd-tabs) .coach-fab::before {
   inset:0 0 auto; height:200%; border-radius:50%; border:none; box-shadow:none;
   pointer-events:none;
