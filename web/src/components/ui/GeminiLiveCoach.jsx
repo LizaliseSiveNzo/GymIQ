@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
+import {traceEvent,lookupNote} from '../../lib/callReview.js';
 import LiveCallReport from './LiveCallReport.jsx';
 import {focusedTools,routePilotCall,catalogueMatches,recordExcerpt} from '../../lib/liveFocus.js';
 import {beginPilot,finishPilot,consumeStandard,recordTurn,compression,hearVoice,firstAudio,shouldRenew} from '../../lib/liveCallStats.js';
@@ -274,6 +275,10 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     });
     if(current!==generation.current||epoch!==socketGeneration.current||!getAiConsent()){session.close();return false;}
     if(data.pilot&&!stats.current)stats.current=beginPilot(data.pilot.mode,account.current,instruction,tools);
+    if(stats.current){
+      if(!stats.current.trace)stats.current.trace={events:[],size:0,lease:data.lease.lease_id};
+      traceEvent(stats.current,'event',`${workout?'In-workout':viewingDay?'Nutrition':'Coach'} · ${handle?'resumed':'connected'} · ${stats.current.mode}`);
+    }
     sessionRef.current = session;
     cameraLastFrame.current=0;
     reconnecting.current=false;
@@ -344,6 +349,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   function addTranscript(speaker,text) {
     const fragment=String(text||'');if(!fragment)return;
+    traceEvent(stats.current,speaker,fragment);
     const sameSpeaker=captionSpeaker.current===speaker;captionSpeaker.current=speaker;
     setCaption(previous=>`${sameSpeaker?previous:''}${fragment}`.slice(-240));
     setTranscript(previous=>{
@@ -367,13 +373,14 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       const usage=liveUsageCounts(m.usageMetadata||call?.latest);
       if(call){
         recordTurn(call,usage);
+        traceEvent(call,'event',usage?'Turn · '+usage.counts.input_text+' text in · '+usage.counts.output_text+' text out · '+usage.counts.output_audio+' audio out':'Turn · no usage');
         call.latest=null;
       }
       if(usage)void supabase.functions.invoke('gymiq-live',{body:{action:'usage',lease_id:liveCredentials.current.lease.lease_id,event_id:crypto.randomUUID(),...usage}}).catch(()=>{});
     }
     resumeHandle.current=updateLiveResumeHandle(resumeHandle.current,m?.sessionResumptionUpdate);
     const c = m?.serverContent;
-    if (c?.interrupted) { setCaption(''); stopCoachAudio(playbackSources.current); nextPlayTime.current = 0; }
+    if (c?.interrupted) { traceEvent(stats.current,'event','Reply interrupted');setCaption(''); stopCoachAudio(playbackSources.current); nextPlayTime.current = 0; }
     if (c?.modelTurn?.parts) {
       for (const part of c.modelTurn.parts) {
         if (part.inlineData?.data) playAudio(part.inlineData.data, part.inlineData.mimeType);
@@ -405,6 +412,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     const isActive=()=>current===generation.current&&getAiConsent()&&!cancelledTools.current.has(fc.id);
     if (!isActive()) return;
     const focused=stats.current?.mode==='focused';
+    const lookupStart=Date.now();
     const original=fc;
     const args=parseArgs(fc)||{};
     const reply=response=>{
@@ -412,6 +420,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(stats.current){
         const lookup=original.name==='read_records'?fc.name:original.name==='search_catalogue'?
           (args.kind==='foods'?'Food search':'Exercise search'):original.name;
+        try{traceEvent(stats.current,'lookup',lookupNote(original.name,args,response,Date.now()-lookupStart));}catch{/* Diagnostics must not block a tool reply. */}
         stats.current.lookups.push({name:lookup,chars:JSON.stringify(response??{}).length});
       }
       const payload={id:original.id,name:original.name,response};

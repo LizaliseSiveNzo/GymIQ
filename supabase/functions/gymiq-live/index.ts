@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { admin, authenticate, json } from '../_shared/launch.ts';
 import { buildCoachContext } from '../_shared/coachContext.js';
+import { ownerReview } from '../_shared/liveReview.js';
 import { pilotMode, pilotWindow, pilotLibrary, focusedPrompt } from '../_shared/livePilot.js';
 import { COACH_TOOLS } from '../_shared/coach.js';
 import { LIVE_ACCOUNT_TOOLS } from '../_shared/liveCoachTools.js';
@@ -56,6 +57,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const db = admin();
+    if(body.action==='save_review'||body.action==='delete_review')return await ownerReview(db,user,body,json);
     if (body.action === 'usage') {
       const {lease_id, event_id, counts, incomplete} = body;
       const uuid = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);

@@ -21,3 +21,10 @@ dialog.lcr[open]{display:flex;flex-direction:column}
 .lcr footer button,.lcr-idle button{width:100%;padding:13px;background:#124b36;color:white;border:0;border-radius:22px;font-weight:700}
 .lcr-idle{position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(310px,88vw);padding:16px;color:#14382b;background:white;border-radius:16px;box-shadow:0 5px 25px #102f2540}
 .lcr-idle button{margin-top:8px}
+
+.lcr-review{padding:0 12px 4px;margin:12px 0;background:#eef5e5;border-radius:14px}
+.lcr-review button{width:100%;min-height:44px;background:#144b39;color:white;font:inherit;font-weight:650;border:0;border-radius:18px}
+.lcr-review .lcr-remove{background:transparent;color:#753033;font-size:13px}
+.lcr-review .lcr-row{white-space:pre-wrap}
+.lcr-review [role=status]{font-weight:650;margin:10px 0 2px;color:#14382b}
+.lcr-review button:disabled{opacity:.7}
