@@ -48,3 +48,8 @@
 .quick-food-copy { min-width:0; flex:1; overflow-wrap:anywhere; }
 .quick-command .quick-command-option input[type="radio"], .nutrition-hub .quick-command-option input[type="radio"] { flex:0 0 20px; width:20px; height:20px; min-width:20px; min-height:0; max-width:20px; padding:0; margin:0; appearance:auto; -webkit-appearance:radio; background:initial; border:initial; accent-color:var(--green-600,#193c31); }
 .quick-command-option input[type="radio"]:focus-visible { outline:3px solid var(--info,#326b9a); outline-offset:3px; }
+
+.quick-command .quick-command-options { max-height:min(32dvh,290px); overflow-y:auto; overscroll-behavior:contain; padding:2px; }
+.quick-command .quick-portion { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.quick-command .quick-portion button { color:#18492f; background:#edf5df; border:1px solid #b8cf9f; border-radius:14px; min-height:40px; padding:6px 14px; font:inherit; font-size:.875rem; cursor:pointer; }
+.quick-command .quick-command-review [role=status] { margin:0 0 10px; }
