@@ -18,7 +18,7 @@
   .mf-tabbar.has-insight .mf-tab {font-size:10px}
 }
 /* With five destinations the middle tab owns its full tap area.
-   Lift the coach into a white arch and move floating actions up with it. */
+   Lift the coach into an arch and move floating actions up with it. */
 .mf-app .mf-tabbar.has-insight.odd-tabs {
   grid-template-columns:repeat(5,minmax(0,1fr));
 }
@@ -26,16 +26,23 @@
   --raised-coach:clamp(46px,13vw,54px);
   --canopy-action:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--raised-coach) + 14px);
 }
+/* The whole arch is the coach button. Clip its rotating rim at the dock. */
 .mf-app:has(.odd-tabs) .coach-fab {
-  width:var(--raised-coach);
-  font-size:clamp(17px,5vw,20px);
-  bottom:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--raised-coach) / 2 - 3px);
+  --arch-radius:calc(var(--raised-coach) + 4px);
+  width:calc(2 * var(--arch-radius)); height:var(--arch-radius);
+  bottom:calc(var(--canopy-bottom) + var(--canopy-dock) + var(--arch-radius) / 2 - 1px);
+  border-radius:50% 50% 0 0 / 100% 100% 0 0; overflow:hidden;
+  background:#173f28; box-shadow:0 -4px 14px -5px #163c2859;
+  font-size:clamp(25px,7vw,30px); line-height:1; letter-spacing:-.06em;
 }
-.mf-app:has(.coach-fab) .mf-tabbar.odd-tabs::before {
-  content:""; position:absolute; pointer-events:none; left:50%; transform:translateX(-50%);
-  bottom:calc(100% - 1px); width:calc(2 * var(--raised-coach) + 8px);
-  height:calc(var(--raised-coach) + 4px); border-radius:100% 100% 0 0 / 200% 200% 0 0;
-  background:inherit; box-shadow:0 -6px 16px -6px #17361c35;
+.mf-app:has(.odd-tabs) .coach-fab > span {padding-top:8px}
+.mf-app:has(.odd-tabs) .coach-fab::before {
+  inset:0 0 auto; height:200%; border-radius:50%; border:none; box-shadow:none;
+  pointer-events:none;
+  background:repeating-conic-gradient(from -90deg,
+    #bce96a38 0deg 24deg, #bce96a8c 76deg, #dcff77 121deg, #ffffd7 134deg, #bce96a38 146deg 180deg);
+  -webkit-mask:radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px), black calc(100% - 3px), transparent calc(100% - 2px));
+  mask:radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px), black calc(100% - 3px), transparent calc(100% - 2px));
 }
 .mf-app:has(.odd-tabs):has(.coach-fab):not(.has-workout-action,.giq-health-dock) {
   padding-bottom:calc(var(--canopy-action) + 8px);
