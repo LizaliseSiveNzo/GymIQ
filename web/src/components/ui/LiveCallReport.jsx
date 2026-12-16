@@ -1,3 +1,4 @@
+import CoachMonth from './CoachMonth.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {supabase,storedSession} from '../../lib/supabaseClient.js';
 import {hasAiConsent} from '../../lib/aiConsent.js';
@@ -50,6 +51,7 @@ export default function LiveCallReport({report:r,onClose,error}){
       <div>Reply delay<b>{latency(r.delay)}</b></div>
     </div>
     <p>{!r.reported?'No usage received. Cost unknown.':r.partial?'Partial estimate. Some usage is missing or unclassified.':'Estimated using published Gemini 3.8 Live rates.'} {r.renewals} scheduled renewals · {r.drops} connection drops</p>
+    {r.mode==='focused'&&<CoachMonth user={r.user}/>}
     {r.trace&&<section className="lcr-review">
       <details>
         <summary>Review transcript and lookups</summary>

@@ -28,3 +28,12 @@ dialog.lcr[open]{display:flex;flex-direction:column}
 .lcr-review .lcr-row{white-space:pre-wrap}
 .lcr-review [role=status]{font-weight:650;margin:10px 0 2px;color:#14382b}
 .lcr-review button:disabled{opacity:.7}
+
+.lcm{padding:0 12px;border:1px solid #d5e4d3;border-radius:14px;margin-bottom:12px}
+.lcm-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lcm-nav button{background:#e2f5ce;border-radius:50%;border:0;width:44px;height:44px;font-size:22px;color:#14382b}
+.lcm-nav button:disabled{opacity:.35}
+.lcm details{border-top:1px solid #dfe9df;padding:0 0 5px}
+.lcm details summary{font-size:13px}
+.lcm details div{font-size:13px;margin:6px 0 12px}
+.lcm h3{margin:12px 0 2px;font-size:15px}

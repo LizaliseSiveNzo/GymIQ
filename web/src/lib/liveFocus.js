@@ -1,4 +1,4 @@
-const reads = {training:'get_training_data',nutrition:'get_nutrition_data',diary:'get_food_diary'};
+const reads = {programme:'get_training_data',training:'get_training_data',nutrition:'get_nutrition_data',diary:'get_food_diary'};
 const edits = {add:'add_workout_exercise',replace:'replace_workout_exercise',remove:'remove_workout_exercise',targets:'change_workout_targets'};
 const words = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/ +/).filter(Boolean);
 const text = {type:'string'};
@@ -16,16 +16,23 @@ const descriptions = {
 export function focusedTools(tools){
   const functions=tools.flatMap(t=>t.functionDeclarations||[]);
   const changes=functions.filter(f=>Object.values(edits).includes(f.name));
-  const declarations=functions.filter(f=>![...Object.values(reads),...Object.values(edits)].includes(f.name))
+  const declarations=functions.filter(f=>f.name==='get_food_diary'||![...Object.values(reads),...Object.values(edits)].includes(f.name))
     .map(f=>({...f,description:descriptions[f.name]||f.description}));
   declarations.push({
     name:'search_catalogue',description:'Look up exercises or foods by name, muscle or equipment. Use short terms. Food values per 100g.',
     parameters:{type:'object',properties:{kind:{type:'string',enum:['exercises','foods']},terms:{type:'array',items:text}},required:['kind','terms']}
   },{
-    name:'read_records',description:'Read training, nutrition or diary. Supply a workout or exercise name for details, day YYYY-MM-DD for diary or nutrition.',
-    parameters:{type:'object',properties:{area:{type:'string',enum:Object.keys(reads)},query:text,day:text},required:['area']}
+    name:'read_records',description:'training = completed workout names, exercises and sets. nutrition = logged intake. programme = planned workout IDs for editing. schedule = next 14 days. Use last_week for last calendar week. One specific exercise name as query gives exact sets. lifetime needs an exercise. For month use any YYYY-MM-DD in it.',
+    parameters:{type:'object',properties:{
+      area:{type:'string',enum:['training','nutrition','programme','schedule']},
+      period:{type:'string',enum:['last_week','this_week','last_7','last_30','month','day','lifetime']},
+      details:{type:'string',enum:['summary','progress','records']},query:text,day:text
+    },required:['area']}
   });
   if(changes.length===4)declarations.push({
+    name:'schedule_workout',description:'Propose a workout date after checking schedule. Exact workout name, original date if assigned, target date YYYY-MM-DD. Default repeat false for this week. True only on explicit request for weekly repetition starting this or next week. Requires confirmation.',
+    parameters:{type:'object',properties:{workout:text,from:text,date:text,repeat:{type:'boolean'}},required:['workout','date','repeat']}
+  },{
     name:'edit_exercise',description:'Programme only. Add needs programme_day_id, other changes need programme_exercise_id. For add/replace include exercise_id, sets, rep_min, rep_max and rest_seconds.',
     parameters:{type:'object',properties:{action:{type:'string',enum:Object.keys(edits)},...Object.assign({},...changes.map(f=>f.parameters.properties))},required:['action']}
   });

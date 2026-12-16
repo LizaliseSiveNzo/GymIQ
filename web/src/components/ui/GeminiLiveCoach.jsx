@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI, Modality } from '@google/genai';
 import {traceEvent,lookupNote} from '../../lib/callReview.js';
 import LiveCallReport from './LiveCallReport.jsx';
+import {liveMemory,memoryInstructions} from '../../lib/liveMemory.js';
+import {scheduleSnapshot,prepareMove,confirmMove} from '../../lib/liveSchedule.js';
 import {focusedTools,routePilotCall,catalogueMatches,recordExcerpt} from '../../lib/liveFocus.js';
 import {beginPilot,finishPilot,consumeStandard,recordTurn,compression,hearVoice,firstAudio,shouldRenew} from '../../lib/liveCallStats.js';
 import { supabase,storedSession } from '../../lib/supabaseClient.js';
@@ -165,10 +167,13 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
   const closeTimer = useRef(null);
   const isClosing = useRef(false);
 
+  const memory=useRef(null);
   const stats=useRef(null),standard=useRef(false),account=useRef(null);
   const [report,setReport]=useState(null),[idle,setIdle]=useState(0);
 
   function endAll() {
+    memory.current?.clear();
+    memory.current=null;
     if(stats.current){
       if(storedSession()?.user?.id===stats.current.user)setReport(finishPilot(stats.current));
       stats.current=null;
@@ -254,7 +259,11 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     const tools=focused?focusedTools(available):available;
     const viewingDay=contextRef.current?.kind==='nutrition'&&/^\d{4}-\d{2}-\d{2}$/.test(contextRef.current?.day||'')?contextRef.current.day:null;
     const appInstruction=workout?'\nThe user is in an active workout. These session-specific instructions take priority over general programme editing instructions. For questions or requested changes about this workout, first call get_current_workout. Use edit_session_workout to add, replace or change planned sets, reps or rest for one requested exercise in the current session only. Removing an exercise by voice is unavailable; direct the user to workout controls. Use exact session keys from get_current_workout and exact exercise IDs from the supplied library. Ask which exercise when ambiguous, and clarify whether reps refer to a target rather than a completed set. Propose the change for user review, never claim it is applied before they confirm it in the app. Never change completed set records or the rest of the programme. If the user wants a permanent programme change, explain that it can be done after finishing or cancelling this workout.':viewingDay?`\nThe user is viewing the Calorie Bank for ${viewingDay}. Food logging tools log today only. If the viewed day differs from today, clarify the intended day before logging and never claim you logged to another date.`:contextRef.current?.kind==='checkin'?'\nThe user opened you from their weekly check-in. Use the training and nutrition account tools to discuss recorded trends when asked.':'\nThe user may be viewing another area of GymIQ. Food logging tools log today unless the tool explicitly says otherwise.';
-    const instruction=(data.systemInstruction || SYSTEM_PROMPT)+appInstruction;
+    if(focused&&!memory.current){
+      const user=account.current;
+      memory.current=liveMemory(supabase,user,()=>current===generation.current&&storedSession()?.user?.id===user&&hasAiConsent('liveAudio'));
+    }
+    const instruction=(data.systemInstruction || SYSTEM_PROMPT)+appInstruction+(focused?memoryInstructions():'');
     const ai = new GoogleGenAI({ httpOptions: { apiVersion: 'v1beta' }, apiKey: data.token });
     const session = await ai.live.connect({
       model: data.model || 'gemini-3.8-live',
@@ -418,7 +427,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     const reply=response=>{
       if(!isActive())return;
       if(stats.current){
-        const lookup=original.name==='read_records'?fc.name:original.name==='search_catalogue'?
+        const lookup=original.name==='read_records'?'Records · '+args.area:original.name==='search_catalogue'?
           (args.kind==='foods'?'Food search':'Exercise search'):original.name;
         try{traceEvent(stats.current,'lookup',lookupNote(original.name,args,response,Date.now()-lookupStart));}catch{/* Diagnostics must not block a tool reply. */}
         stats.current.lookups.push({name:lookup,chars:JSON.stringify(response??{}).length});
@@ -428,6 +437,32 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
       if(fc.id)pendingReplies.current.set(fc.id,payload);
     };
     if(focused){
+      const cache=memory.current,user=account.current;
+      const authorised=()=>isActive()&&hasAiConsent('liveAudio')&&storedSession()?.user?.id===user;
+      if(!authorised()||!cache)return;
+      if(fc.name==='schedule_workout'){
+        try{
+          if(contextRef.current?.kind==='workout')throw Error('Finish this workout before changing your schedule.');
+          if(fc.id&&localToolResults.current.has(fc.id)){reply(localToolResults.current.get(fc.id));return;}
+          const snapshot=await scheduleSnapshot(supabase,user);
+          const change=prepareMove(snapshot,args);
+          if(!authorised())return;
+          const id=crypto.randomUUID(),order=++cardSequence.current;
+          sessionReviews.current.set(id,()=>confirmMove(supabase,user,snapshot,args,authorised));
+          setProposals(p=>[...p,{id,kind:'session_change',status:'draft',payload:{title:'Review schedule change',details:change.details},order}]);
+          const result={status:'awaiting_confirmation',details:change.details};
+          if(fc.id)localToolResults.current.set(fc.id,result);
+          reply(result);
+        }catch(e){reply({error:e.message||'Schedule unavailable.'});}
+        return;
+      }
+      if(fc.name==='read_records'&&['training','nutrition','schedule'].includes(args.area)){
+        try{
+          const data=await cache.read(args);
+          if(authorised())reply(cache.response(fc.name,args,data));
+        }catch(e){if(authorised())reply({error:e.message||'Records unavailable.'});}
+        return;
+      }
       if(fc.name==='search_catalogue'){
         reply(catalogueMatches(liveCredentials.current?.pilot?.library,args));return;
       }
@@ -483,12 +518,22 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     try{
       let requestId=fc.id?toolRequests.current.get(fc.id):null;
       if(!requestId){requestId=crypto.randomUUID();if(fc.id)toolRequests.current.set(fc.id,requestId);}
-      const result=await executeLiveCoachTool({client:supabase,name:fc.name,args:parseArgs(fc),offset:new Date().getTimezoneOffset(),requestId,directActions:directActions.current,isActive});
+      const execute=()=>executeLiveCoachTool({client:supabase,name:fc.name,args:parseArgs(fc),offset:new Date().getTimezoneOffset(),requestId,directActions:directActions.current,isActive});
+      const reusable=focused&&['get_training_data','get_food_diary','get_nutrition_data'].includes(fc.name);
+      const result=reusable?await memory.current.cached(fc.name+JSON.stringify(fc.args),execute):await execute();
       if(result.type==='cancelled')return;
       if(result.type==='error'){setError(new Error(result.message));reply({status:'rejected',error:result.message});return;}
       const {data}=result;
       if(result.type==='account'){
-        setError(null);reply(focused&&original.name==='read_records'?recordExcerpt(data,args):data);
+        setError(null);
+        let output=data;
+        if(focused&&original.name==='read_records'){
+          if(args.area==='programme'){
+            const plan=recordExcerpt(data,{...args,area:'training'}).programme;
+            output={planned_only:true,programme:plan};
+          }else output=recordExcerpt(data,args);
+        }
+        reply(reusable?memory.current.response(original.name,args,output):output);
         if(fc.name==='remove_logged_food'&&data?.status==='removed'){
           const order=++cardSequence.current;
           setNotes(n=>[...n,{id:requestId,order,title:'Food removed',text:`${data.entry?.name||'Food'} · ${data.day}${data.message?` · ${data.message}`:''}`}]);
@@ -540,6 +585,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         if(error||data?.status!==(discard?'discarded':'applied'))throw Error(error?.message||'This change was not applied. Please try again.');
         if(!discard)window.dispatchEvent(new Event('gymiq-coach-updated'));
       }
+      if(!discard)memory.current?.clear();
       setProposals(list=>list.map(x=>x.id===p.id?{...x,status:discard?'discarded':'applied',token:undefined}:x));
       report(discard?'discarded':'applied');
     }catch(e){setError(new Error(e.message||'Could not apply this change.'));report('failed');}
