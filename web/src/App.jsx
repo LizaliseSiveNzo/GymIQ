@@ -15,6 +15,7 @@ const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/TermsOfService.jsx'));
 const Glossary = lazy(() => import('./pages/Glossary.jsx'));
 const SkillProgress = lazy(() => import('./pages/mf/SkillProgress.jsx'));
+const Run = lazy(() => import('./run/Run.jsx'));
 const Workout = lazy(() => import('./pages/mf/WorkoutTab.jsx'));
 const Bank = lazy(() => import('./pages/mf/BankTab.jsx'));
 const HealthActivity = lazy(() => import('./pages/mf/HealthActivity.jsx'));
@@ -49,6 +50,7 @@ export default function App() {
       <Route path="/glossary" element={<Glossary />} />
       <Route path="/skills" element={secure(<SkillProgress />)} />
       <Route path="/onboarding" element={secure(<Onboard />,true)} />
+      <Route path="/workout/run" element={secure(<WorkoutUpdateGuard><Run /></WorkoutUpdateGuard>)} />
       <Route path="/workout" element={secure(<Workout />)} />
       <Route path="/bank" element={secure(<Bank />)} />
       <Route path="/more" element={secure(<Account />)} />

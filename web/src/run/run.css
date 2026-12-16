@@ -1,0 +1,277 @@
+
+.giqRun *{box-sizing:border-box}
+
+.giqRun{--ink:#143a2a;--muted:#51695e;--lime:#ddff8b;--sage:#e6f3d9;--line:#dce7dc;--bg:#f3f6f5;--shadow:0 6px 20px #163c2610;--run:url("/scenes/cardio.webp");--canopy:url("/canopy.webp")}
+
+.giqRun button, .giqRun select{cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0;touch-action:manipulation}
+
+.giqRun button{transition:filter .15s,transform .15s;display:inline-flex;justify-content:center;align-items:center;gap:8px;font-weight:700}
+
+.giqRun button:hover{filter:brightness(.94)}
+.giqRun button:active{transform:translateY(1px)}
+.giqRun button:focus-visible, .giqRun select:focus-visible{outline:3px solid #65ad71;outline-offset:3px}
+
+.giqRun svg{display:block}
+.giqRun i{font-style:normal}
+.giqRun h1, .giqRun h2, .giqRun h3, .giqRun p{margin:0}
+.giqRun h1, .giqRun h2, .giqRun h3, .giqRun strong, .giqRun .brand{letter-spacing:-.043em;line-height:1.13}
+
+.giqRun .e{width:20px;height:20px;flex-shrink:0}
+.giqRun .row, .giqRun .brand, .giqRun .mini, .giqRun .status, .giqRun .stat, .giqRun .goal, .giqRun .switchrow, .giqRun .label, .giqRun .mhead, .giqRun .pagebar, .giqRun .tabs{display:flex;align-items:center}
+
+.giqRun .row, .giqRun .switchrow, .giqRun .stat, .giqRun .mhead, .giqRun .pagebar, .giqRun .goal{justify-content:space-between}
+.giqRun .go .e{color:var(--lime);width:17px}
+
+.giqRun .screen{background:var(--bg);height:800px;width:100%;border-radius:34px;overflow:hidden;position:relative;box-shadow:0 19px 43px -15px #1f492a32,0 1px 5px #2547221a,0 0 0 1px #17351a13;isolation:isolate}
+
+.giqRun .brand{font-size:22px;font-weight:900;letter-spacing:-1.3px}
+.giqRun .brand i{color:#ebff99}
+.giqRun .brand span{font-size:20px;letter-spacing:-.9px;display:flex;align-items:center;font-weight:800}
+.giqRun .brand span:before{content:"";height:17px;width:1px;background:#ffffff8c;margin:0 10px}
+
+.giqRun .pagebar{padding:23px 20px 0;position:relative;z-index:2;color:#fff}
+
+.giqRun .status, .giqRun .mini, .giqRun .label{gap:7px}
+.giqRun .status{border:1px solid #ffffff44;background:#0b291ecf;border-radius:30px;font-size:12px;font-weight:700;padding:8px 12px;color:white}
+.giqRun .status .e{width:16px;height:16px;color:var(--lime)}
+
+.giqRun .mini{font-size:13px;font-weight:500;line-height:1.3}
+.giqRun .mini .e, .giqRun .label .e{width:16px;height:16px}
+
+.giqRun .label{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.25px;line-height:1.2}
+
+.giqRun .dot{width:7px;height:7px;background:var(--lime);box-shadow:0 0 11px #d4ff6f;border-radius:50%}
+
+.giqRun .hero{height:384px;position:relative;background:linear-gradient(180deg,#061e16a6,transparent 32%,#031d100d 43%,#062618 100%),var(--run) 65% center/cover;color:#fff}
+
+.giqRun .headline{position:absolute;bottom:47px;left:22px}
+.giqRun .headline h2{font-size:39px;margin:6px 0 8px;font-weight:750}
+.giqRun .headline .label{color:#eaffab}
+
+.giqRun .sheet{position:absolute;background:#fff;bottom:0;left:0;width:100%;border-radius:28px 28px 0 0;padding:24px 21px 20px}
+
+.giqRun .setup{height:446px}
+.giqRun .setup h3{font-size:22px}
+.giqRun .setup .mini{color:var(--muted)}
+
+.giqRun .tabs{gap:7px;margin:15px 0 22px}
+.giqRun .tabs button{flex:1;font-size:14px;min-height:47px;border:1px solid var(--line);border-radius:14px;background:#f6f9f4;white-space:nowrap}
+.giqRun .tabs [aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink);box-shadow:0 3px 8px #1838291a}
+
+.giqRun .setup .tabs [aria-pressed=true]{color:var(--lime)}
+
+.giqRun .switchrow{min-height:75px;border-top:1px solid var(--line);gap:12px;width:100%;text-align:left}
+.giqRun .switchrow>span:nth-child(2){flex:1}
+.giqRun .switchrow b{font-size:15px;display:block;letter-spacing:-.3px}
+.giqRun .switchrow small{font-weight:400;display:block;font-size:13px;color:var(--muted);margin-top:3px}
+
+.giqRun .ico{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;background:#e6f2de;color:#234d34}
+
+.giqRun .toggle{width:44px;background:#d3dcd4;border-radius:50px;padding:3px}
+.giqRun .toggle:before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002;transition:transform .2s}
+
+.giqRun [aria-checked=true] .toggle{background:#1b5035}
+.giqRun [aria-checked=true] .toggle:before{transform:translateX(18px);background:#e3ffac}
+
+.giqRun .actions{position:absolute;bottom:21px;left:20px;right:20px}
+.giqRun .cta, .giqRun .secondary{width:100%;border-radius:16px;min-height:56px;font-size:16px;letter-spacing:-.24px}
+
+.giqRun .cta{background:linear-gradient(110deg,#235338,#123724);box-shadow:0 2px 0 #102b20,0 6px 14px #153f2420;color:#fff}
+.giqRun .cta .e{color:var(--lime)}
+
+.giqRun .hint{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);margin-top:15px}
+.giqRun .hint .e{width:14px;height:14px}
+
+.giqRun #count{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:20px;background:#06281be8;backdrop-filter:blur(8px);color:white}
+.giqRun #count strong{font-size:132px;color:var(--lime)}
+
+.giqRun [hidden]{display:none!important}
+
+.giqRun #tracker{background:#133626}
+.giqRun .maparea{position:absolute;top:0;width:100%;height:455px;transition:height .25s;overflow:hidden}
+.giqRun .maparea:after{content:"";position:absolute;inset:0;background:linear-gradient(#062318aa,transparent 22%);pointer-events:none}
+.giqRun .round{width:42px;height:42px;border-radius:50%;background:#102e24e0;color:white;border:1px solid #ffffff57;box-shadow:0 2px 6px #102e2420;z-index:2}
+
+.giqRun .record{height:385px;text-align:center;padding:24px 22px}
+.giqRun .record>.label{justify-content:center;color:#567062}
+.giqRun .distance{font-size:88px;font-weight:750;line-height:1.07;letter-spacing:-5px;font-variant-numeric:tabular-nums;margin:0 0 13px}
+.giqRun .distance small{font-size:26px;letter-spacing:-1px;margin-left:6px}
+
+.giqRun .two{display:grid;grid-template-columns:repeat(2,1fr);margin:4px 0 20px}
+.giqRun .two div+div{border-left:1px solid var(--line)}
+.giqRun .two b{display:block;font-size:31px;letter-spacing:-1.25px;font-weight:700;line-height:1.15}
+.giqRun .two span{color:var(--muted);font-size:13px;display:block;margin-top:3px}
+
+.giqRun .goal{color:#516959;font-size:13px}
+.giqRun .goal b{color:var(--ink)}
+
+.giqRun .progress{margin:9px 0 0;height:7px;background:#eaf0e8;border-radius:9px;overflow:hidden}
+.giqRun .progress i{height:100%;display:block;background:linear-gradient(90deg,#397451,#8bb841);border-radius:9px}
+
+.giqRun .record .actions{display:flex;gap:11px;bottom:26px}
+.giqRun .secondary{border:1px solid #cddccf;background:#f3f8f1}
+.giqRun .record .secondary{flex:0 0 37%}
+
+.giqRun .timing{display:flex;align-items:center;gap:8px;font-weight:700;color:#fff;background:#0b2d21c9;border:1px solid #ffffff3d;border-radius:40px;padding:9px 13px;font-size:13px}
+
+.giqRun #tracker.paused .timing .dot{background:#ffd287;box-shadow:none}
+
+.giqRun #tracker.paused #pointer{opacity:.6}
+
+.giqRun .endHero{height:220px;border-radius:0 0 25px 25px;background:linear-gradient(180deg,#04231188,transparent 40%,#041f12f0),linear-gradient(90deg,#081f1460,transparent 88%),var(--canopy) 65% center/cover;color:white}
+
+.giqRun .endHero .headline{bottom:25px}
+.giqRun .endHero h2{font-size:34px;margin-bottom:7px}
+.giqRun .endHero .headline .mini{color:#eef5e9;font-size:13px}
+
+.giqRun .card{margin:13px 16px 0;background:white;box-shadow:var(--shadow);border:1px solid var(--line);border-radius:22px;padding:15px 17px}
+
+.giqRun .summary{padding:15px 16px 17px}
+.giqRun .summary strong{font-size:42px;letter-spacing:-2px}
+.giqRun .summary strong small{font-size:19px;letter-spacing:-.5px}
+
+.giqRun .summary .badge{color:#284527;font-weight:700;border-radius:22px;background:#e6f6cc;font-size:12px;padding:8px 10px}
+
+.giqRun .stat{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.giqRun .stat>div{display:flex;flex-direction:column;gap:3px;white-space:nowrap}
+.giqRun .stat b{font-size:19px;letter-spacing:-.7px}
+.giqRun .stat span{font-size:12px;color:var(--muted)}
+
+.giqRun .stat div+div{border-left:1px solid var(--line);padding-left:13px}
+.giqRun .splits{padding:17px 18px 13px}
+.giqRun .splits h3{font-size:21px}
+.giqRun .splits .row>span{font-size:12px;color:var(--muted)}
+
+.giqRun .split{display:grid;grid-template-columns:34px 1fr 40px;align-items:center;gap:6px;font-size:13px;min-height:28px}
+.giqRun .split b{text-align:right;font-size:14px}
+.giqRun .split i{height:10px;border-radius:6px;background:#a4c696}
+.giqRun .split.fast i{background:#215038}
+.giqRun .split:first-child{margin-top:10px}
+.giqRun .split.fast{font-weight:700}
+
+.giqRun .best{margin-top:9px;border-top:1px solid var(--line);padding:11px 0 2px;font-size:13px;color:#295735;font-weight:600}
+.giqRun .light{background:#fff;color:var(--ink);border-color:var(--line)}
+
+@media(max-width:600px){.giqRun .screen{height:max(800px,calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:0;box-shadow:none;max-width:480px;margin:auto}
+
+.giqRun .hero{height:calc(100% - 416px)}
+.giqRun .maparea{height:calc(100% - 345px)}
+
+.giqRun .endHero{height:calc(100% - 580px)}
+
+}
+
+@media(max-width:359px){.giqRun .stat div+div{padding-left:6px}
+.giqRun .stat span{font-size:11px}
+.giqRun .stat b{font-size:17px}
+.giqRun .summary strong{font-size:36px}
+.giqRun .summary .badge{padding:7px;font-size:11px}
+.giqRun .setup .tabs button{font-size:13px}
+.giqRun .headline h2{font-size:34px}
+.giqRun .switchrow{gap:8px}
+.giqRun .brand{font-size:20px}
+.giqRun .brand span{font-size:18px}
+}
+
+.giqRun #before .pagebar{flex-direction:column;align-items:flex-start;gap:12px}
+
+.giqRun #before .status{font-size:12px;padding:6px 11px;background:#09291ddb}
+
+.giqRun #count small{margin:0 0 15px;font-size:14px;color:#ebffcf}
+
+@media(max-width:600px){
+.giqRun .screen{--h:max(622px,calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));height:var(--h)}
+
+}
+
+@media(max-width:600px) and (max-height:835px){
+.giqRun .setup{height:391px;padding:19px 18px}
+.giqRun .setup .tabs{margin:12px 0 14px}
+.giqRun .setup .switchrow{min-height:67px}
+.giqRun .setup .actions{bottom:16px}
+
+.giqRun .hero{height:calc(100% - 362px)}
+
+.giqRun .headline{bottom:43px}
+.giqRun .headline h2{font-size:34px}
+
+.giqRun .record{height:340px;padding:18px 20px}
+.giqRun .record .actions{bottom:19px}
+
+.giqRun .distance{font-size:77px;margin-bottom:9px}
+.giqRun .two{margin:3px 0 15px}
+
+.giqRun .maparea{height:calc(100% - 307px)}
+
+.giqRun .endHero{height:calc(100% - 504px)}
+.giqRun .endHero .headline{bottom:15px}
+.giqRun .endHero h2{font-size:30px}
+
+.giqRun .pagebar{padding:16px 18px 0}
+.giqRun .card{margin-top:10px}
+
+.giqRun .summary{padding:10px 14px 12px}
+.giqRun .summary strong{font-size:35px}
+
+.giqRun .stat{padding-top:10px;margin-top:8px}
+.giqRun .splits{padding:12px 15px 11px}
+
+.giqRun .split{min-height:25px}
+.giqRun .best{margin-top:7px;padding-top:8px}
+
+}
+
+.giqRun #cue{position:absolute;left:50%;top:75px;transform:translateX(-50%);padding:10px 15px;display:flex;align-items:center;gap:8px;white-space:nowrap;color:#fff;background:#103626f5;font-weight:650;font-size:13px;border-radius:20px;box-shadow:0 6px 16px #04281955}
+.giqRun #cue svg{width:16px;color:var(--lime)}
+
+@media(max-height:687px) and (max-width:600px){
+.giqRun .endHero .headline{bottom:11px}
+.giqRun .endHero h2{font-size:26px;margin:0 0 4px}
+
+.giqRun .endHero .pagebar{padding-top:10px}
+
+}
+
+
+.giqRun{margin:auto;max-width:460px;font:15px/1.35 "Segoe UI",sans-serif;color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.giqRun .screen{height:auto;min-height:100dvh;border-radius:0;display:flex;flex-direction:column}
+.giqRun .sheet{height:auto;position:relative;bottom:auto;margin-top:-30px;flex:1}
+.giqRun .hero{height:clamp(280px,44dvh,410px);border-radius:0}
+.giqRun .endHero{height:clamp(170px,26dvh,260px);border-radius:0 0 25px 25px}
+.giqRun .hero h2,.giqRun .routeReview h2{color:white}
+.giqRun .status{text-decoration:none}
+.giqRun .setupPage .pagebar{flex-direction:column;align-items:flex-start;gap:12px}
+.giqRun .guidance,.giqRun p[role]{text-align:center;font-size:13px;margin:12px 0 16px}
+.giqRun [role=alert]{padding:12px 15px;background:#fff2e5;color:#79391c;border-radius:14px}
+.giqRun .previous{font-size:14px;margin-top:16px}
+.giqRun button:disabled{opacity:.55;cursor:default}
+.giqRun .maparea{position:relative;top:auto;height:clamp(320px,57dvh,590px);background:#123422}
+.giqRun .maparea canvas{width:100%;height:100%;position:absolute;object-fit:contain}
+.giqRun .routeReview{background:#123422;color:#fff;padding:22px;border-radius:20px}
+.giqRun .routeReview canvas{width:100%;display:block}
+.giqRun .routeReview h2{font-size:42px}
+.giqRun .finding{display:grid;justify-items:center;gap:12px;position:absolute;top:40%;left:0;right:0;color:white;font-size:16px;font-weight:650}
+.giqRun .finding button{color:var(--lime);padding:10px}
+.giqRun .training .photo-buttons{margin-top:22px}
+.giqRun .training .discard{padding:14px}
+.giqRun .distance{font-size:clamp(56px,18vw,82px)}
+.giqRun .two b{font-size:clamp(24px,6.6vw,32px)}
+.giqRun .recapActions{padding:18px 16px}
+.giqRun .recapActions .row button{padding:15px 3px;font-size:14px}
+.giqRun .summary .stat>div{flex:1}
+.giqRun .split{grid-template-columns:34px 1fr 54px}
+.giqRun .posting{padding:14px 16px 24px}
+.giqRun .posting header{margin-bottom:13px}
+.giqRun .posting h2{font-size:clamp(20px,6vw,25px)}
+.giqRun .posting canvas{width:100%;max-width:clamp(265px,44dvh,395px);display:block;margin:auto;border-radius:22px;box-shadow:0 10px 24px #0f352224}
+.giqRun .posting .tabs{margin:14px 0 10px}
+.giqRun .posting button{font-size:14px;gap:6px;min-height:44px}
+.giqRun .photo-buttons{display:flex;gap:9px}
+.giqRun .posting .switchrow{border:0;min-height:66px;margin:5px 0}
+.giqRun .adjust{margin:8px 0 0;gap:12px;font-size:13px}
+.giqRun .adjust input{flex:1;min-width:0;accent-color:#1d5230}
+.giqRun .export{margin-top:12px}
+.giqRun .export button{min-height:53px;font-size:16px}
+.giqRun .posting .hint{margin:10px 0}
+@media(min-width:601px){.giqRun{padding:20px 0}.giqRun .screen,.giqRun .posting{border-radius:28px;min-height:0;box-shadow:var(--shadow)}.giqRun .posting{background:#fff}}
+@media(max-width:359px){.giqRun .posting button{font-size:13px}.giqRun .posting .e{width:17px}.giqRun .stat div+div{padding-left:8px}}

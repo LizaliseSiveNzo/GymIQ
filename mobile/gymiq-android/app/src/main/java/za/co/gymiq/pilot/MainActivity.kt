@@ -21,6 +21,7 @@ import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
     private lateinit var page: WebView
+    private lateinit var runBridge: RunBridge
     private lateinit var media: MediaAccess
     private var keyboardOpen = false
     private val updateKeyboard = Runnable {
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = true
         }
         ViewCompat.requestApplyInsets(frame)
+        runBridge = RunBridge(this, page)
         media = MediaAccess(this, page)
         page.webChromeClient = media
         page.settings.apply {
@@ -85,6 +87,7 @@ class MainActivity : ComponentActivity() {
                 return true
             }
             override fun onPageStarted(view:WebView,url:String?,favicon:android.graphics.Bitmap?){
+                runBridge.close()
                 media.clear()
                 clearRequest()
             }
@@ -100,6 +103,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+            WebViewCompat.addWebMessageListener(page,"GymIQRun",setOf(ORIGIN)){_,message,origin,main,channel->
+                if(main && origin.toString().trimEnd('/')==ORIGIN && message.type==WebMessageCompat.TYPE_STRING)
+                    runBridge.receive(message.data.orEmpty(),channel)
+            }
             WebViewCompat.addWebMessageListener(page,"GymIQSpeech",setOf(ORIGIN)){_,message,origin,main,channel->
                 if(main && origin.toString().trimEnd('/')==ORIGIN && message.type==WebMessageCompat.TYPE_STRING)
                     media.speech(message.data.orEmpty(),channel)
@@ -188,6 +195,7 @@ class MainActivity : ComponentActivity() {
         page.removeCallbacks(updateKeyboard)
         media.clear()
         clearRequest()
+        runBridge.close()
         page.destroy()
         super.onDestroy()
     }
