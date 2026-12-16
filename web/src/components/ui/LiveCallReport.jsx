@@ -41,16 +41,16 @@ export default function LiveCallReport({report:r,onClose,error}){
  const relative=r.prior?.input&&r.reported?100*(perReport*r.prior.reported/r.prior.input-1):null;
  const done=()=>{if(saving)return;nextMode(r.user,standard);onClose();};
  return <dialog ref={ref} className="lcr" aria-labelledby="lcr-heading" onCancel={e=>{e.preventDefault();done();}}>
-   <header><span>GYMIQ LIVE · OWNER TEST</span><button type="button" aria-label="Close call report" onClick={done}>×</button></header>
+   <header><span>GYMIQ LIVE{r.trace?' · OWNER TEST':''}</span><button type="button" aria-label="Close call report" onClick={done}>×</button></header>
    <div className="lcr-body">
     <h2 id="lcr-heading">Call summary</h2>
-    <p>{name(r.mode)} context · {clock(r.duration)} connected · {r.reported} usage reports</p>
+    <p>{clock(r.duration)} connected{r.trace?' · '+name(r.mode)+' context · '+r.reported+' usage reports':''}</p>
     {error&&<p role="alert">{error.message}</p>}
-    <div className="lcr-totals">
+    {r.trace&&<><div className="lcr-totals">
       <div>Estimated USD<b>{r.reported?money(r.cost):'—'}</b></div>
       <div>Reply delay<b>{latency(r.delay)}</b></div>
     </div>
-    <p>{!r.reported?'No usage received. Cost unknown.':r.partial?'Partial estimate. Some usage is missing or unclassified.':'Estimated using published Gemini 3.8 Live rates.'} {r.renewals} scheduled renewals · {r.drops} connection drops</p>
+    <p>{!r.reported?'No usage received. Cost unknown.':r.partial?'Partial estimate. Some usage is missing or unclassified.':'Estimated using published Gemini 3.8 Live rates.'} {r.renewals} scheduled renewals · {r.drops} connection drops</p></>}
     {r.mode==='focused'&&<CoachMonth user={r.user}/>}
     {r.trace&&<section className="lcr-review">
       <details>
@@ -70,7 +70,7 @@ export default function LiveCallReport({report:r,onClose,error}){
       <tbody>{Object.entries(label).map(([key,title])=><tr key={key}><td>{title}</td><td>{number(r.counts[key])}</td><td>{money(rates[key]*r.counts[key]/1e6)}</td></tr>)}</tbody></table>}
     {r.prior&&<p className="lcr-prior">Previous · {name(r.prior.mode)} · {clock(r.prior.duration)}<br/>{number(r.prior.input)} text in · {money(r.prior.cost)} {r.prior.partial?'(partial)':''} · {latency(r.prior.delay)} delay
       {relative!=null&&<><br/>{Math.abs(relative).toFixed(1)}% {relative>0?'more':'less'} text input per report than the previous call.</>}</p>}
-    <details><summary>Turn details and context</summary>
+    {r.trace&&<><details><summary>Turn details and context</summary>
       <p>Setup · {number(r.instructionChars)} instruction characters and {number(r.toolChars)} tool characters. Lookups below show reply sizes in characters, not tokens.</p>
       <p>Median estimated delay from the last detected speech to the first scheduled audio across {r.waits.length} replies.</p>
       {r.rows.map((row,i)=><div className="lcr-row" key={i}><b>{clock(row.time)}</b> · {row.counts?number(row.counts.input_text)+' in / '+number(row.counts.output_text)+' out · '+money(usd(row.counts)):'No usage'}{row.partial?' *':''}
@@ -80,7 +80,7 @@ export default function LiveCallReport({report:r,onClose,error}){
       {r.lookups.map((t,i)=><div className="lcr-row" key={i}>Unreported · {t.name} · {number(t.chars)} chars</div>)}
     </details>
     <label><input type="checkbox" checked={standard} onChange={e=>setStandard(e.target.checked)}/>Compare with standard context on the next call</label>
-    <p>Repeat the same questions in this tab. The standard test sends the full catalogues and can cost more. Both tests use five-minute windows.</p>
+    <p>Repeat the same questions in this tab. The standard test sends the full catalogues and can cost more. Both tests use five-minute windows.</p></>}
    </div>
    <footer><button type="button" onClick={done}>Done</button></footer>
  </dialog>;

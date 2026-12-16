@@ -19,9 +19,9 @@ export default function OwnerDashboardLink({userId,online=true}){
     }
     return ()=>{active=false;};
   },[userId,online]);
-  if(!online || !userId || allowedUser!==userId) return null;
+  if(!userId) return null;
   return <>
-    <Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/owner">Owner dashboard ↗</Link>
-    {hasDevice()?<Suspense fallback={null}><HealthAddon key={userId} user={userId}/></Suspense>:<AndroidDownload key={userId} user={userId}/>}
+    {online&&allowedUser===userId&&<Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/owner">Owner dashboard ↗</Link>}
+    {hasDevice()?<Suspense fallback={null}><HealthAddon key={userId} user={userId}/></Suspense>:online&&<AndroidDownload key={userId} user={userId} legacy={allowedUser===userId}/>}
   </>;
 }

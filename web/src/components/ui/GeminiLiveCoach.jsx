@@ -244,7 +244,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
 
   async function connectLive(current,handle) {
     let data=handle&&Date.parse(liveCredentials.current?.lease?.expires_at)>Date.now()+5000?liveCredentials.current:null,error=null;
-    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {live_pilot_version:1,compare_standard:standard.current,offset:new Date().getTimezoneOffset(),workout_edit_version:1,privacy_consent:'live-audio-v1',review_version:1} });data=result.data;error=result.error;}
+    if(!data){const result=await supabase.functions.invoke('gymiq-live', { body: {live_pilot_version:1,focused_version:1,compare_standard:standard.current,offset:new Date().getTimezoneOffset(),workout_edit_version:1,privacy_consent:'live-audio-v1',review_version:1} });data=result.data;error=result.error;}
     if(current!==generation.current || !getAiConsent()) return false;
     const msg = (error && ((await error.context?.json?.().catch?.(() => null))?.error || error.message)) || data?.error;
     if (!data?.token) throw new Error(msg || 'The voice coach is unavailable right now.');
@@ -285,7 +285,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
     if(current!==generation.current||epoch!==socketGeneration.current||!getAiConsent()){session.close();return false;}
     if(data.pilot&&!stats.current)stats.current=beginPilot(data.pilot.mode,account.current,instruction,tools);
     if(stats.current){
-      if(!stats.current.trace)stats.current.trace={events:[],size:0,lease:data.lease.lease_id};
+      if(data.pilot?.diagnostics&&!stats.current.trace)stats.current.trace={events:[],size:0,lease:data.lease.lease_id};
       traceEvent(stats.current,'event',`${workout?'In-workout':viewingDay?'Nutrition':'Coach'} · ${handle?'resumed':'connected'} · ${stats.current.mode}`);
     }
     sessionRef.current = session;
@@ -328,7 +328,7 @@ export default function GeminiLiveCoach({ open, onClose, appContext }) {
         setStatus('reconnecting');
         connectLive(current,handle).catch(e=>{if(current===generation.current){endAll();setStatus('ended');setError(e);}});
       };
-      limitTimer.current=setTimeout(renew,Math.max(0,expiry-Date.now()-(last?0:data.pilot?15000:4000)));
+      limitTimer.current=setTimeout(renew,Math.max(0,expiry-Date.now()-(last?0:data.pilot?.diagnostics?15000:4000)));
     }
     for(const [id,response] of pendingReplies.current){
       if(!cancelledTools.current.has(id)){try{session.sendToolResponse({functionResponses:[response]});pendingReplies.current.delete(id);}catch{/* Keep the reply for another reconnect. */}}

@@ -1,7 +1,7 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {Link,Navigate,useLocation,useNavigate} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
-import {useOwnerPilot} from '../../lib/ownerPilot.js';
+import {isHealthAccount} from '../../lib/healthAccount.js';
 import {MainDock} from '../../shell/TabShell.jsx';
 import CoachLauncher from '../../shell/CoachLauncher.jsx';
 import {deviceAction,deviceMessage,hasDevice} from '../../lib/healthDevice.js';
@@ -13,7 +13,7 @@ const PerformancePatterns=React.lazy(()=>import('./PerformancePatterns.jsx'));
 
 export default function HealthActivity(){
  const {profile}=useAuth();
- const allowed=useOwnerPilot(profile?.id);
+ const allowed=isHealthAccount(profile?.id);
  const {state,hash}=useLocation();
  const navigate=useNavigate();
  const from=state?.fromWorkout;

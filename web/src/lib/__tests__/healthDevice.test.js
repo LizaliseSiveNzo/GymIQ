@@ -1,10 +1,8 @@
 import {it,expect,vi,beforeEach,afterEach} from 'vitest';
-import {ownerPilot} from '../ownerPilot.js';
 import {storedSession} from '../supabaseClient.js';
 import {deviceAction} from '../healthDevice.js';
 import {saveDeviceWeek,healthTabOn,clearPhone,toggleHealthTab} from '../phoneHealth.js';
 
-vi.mock('../ownerPilot.js',()=>({ownerPilot:vi.fn(),useOwnerPilot:vi.fn()}));
 vi.mock('../supabaseClient.js',()=>({storedSession:vi.fn()}));
 vi.mock('../phoneHealth.js',()=>({
   healthTabOn:vi.fn(),clearPhone:vi.fn(),saveDeviceWeek:vi.fn(),toggleHealthTab:vi.fn(),readPhone:async()=>({data:null})
@@ -22,13 +20,12 @@ beforeEach(()=>{
   vi.resetAllMocks();
   vi.stubGlobal('window',{GymIQDevice:port});
   storedSession.mockReturnValue({user:{id:user}});
-  ownerPilot.mockResolvedValue(true);
   healthTabOn.mockReturnValue(false);
 });
 afterEach(()=>vi.unstubAllGlobals());
 it('does not request installation or readings on a denied account or inactive tab',async()=>{
   await deviceAction(user,'refresh');
-  ownerPilot.mockResolvedValue(false);
+  storedSession.mockReturnValue({user:{id:'another'}});
   await deviceAction(user,'connect',[0]);
   expect(port.postMessage).not.toHaveBeenCalled();
 });

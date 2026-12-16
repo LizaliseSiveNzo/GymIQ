@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {storedSession} from './supabaseClient.js';
-import {ownerPilot,useOwnerPilot} from './ownerPilot.js';
+import {isHealthAccount} from './healthAccount.js';
 import {healthTabOn,readPhone,saveDeviceWeek,toggleHealthTab,clearPhone} from './phoneHealth.js';
 
 export const hasDevice=()=>typeof window!=='undefined'&&typeof window.GymIQDevice?.postMessage==='function';
@@ -13,8 +13,8 @@ export function useHealthTab(user){
     window.addEventListener('storage',update);
     return ()=>{window.removeEventListener('gymiq-health-tab',update);window.removeEventListener('storage',update)};
   },[user]);
-  const pilot=useOwnerPilot(tab===user?user:null);
-  return !!user&&tab===user&&pilot===true;
+  const allowed=isHealthAccount(tab===user?user:null);
+  return !!user&&tab===user&&allowed;
 }
 
 const messages={
@@ -22,7 +22,7 @@ const messages={
   denied:'Access wasn’t granted for all selected readings. Choose fewer readings or check permissions in Health Connect.',
   update:'Install or update Health Connect on this phone, then try again.',
   unavailable:'Health Connect isn’t available on this phone. Your workouts still work.',
-  installFailed:'The download didn’t finish. Check your connection and the Android test installation, then try again.',
+  installFailed:'The download didn’t finish. Check your connection and the Android installation, then try again.',
   missing:'Re-enable GymIQ Health in Account to restore the module.',
   cancel:'Installation cancelled. Your workouts are unchanged.',
   retry:'Couldn’t read this week. Try again in Account.',
@@ -54,7 +54,7 @@ export async function deviceAction(user,action,chosen=[],progress=()=>{}){
   if(!hasDevice()||!active())return 'retry';
   pending=true;
   try{
-    if(!await ownerPilot(user)||!active())return 'retry';
+    if(!isHealthAccount(user)||!active())return 'retry';
     const {code,payload}=await request(user,action,chosen,progress);
     if(!active())return 'retry';
     if(action==='disconnect'){

@@ -1,5 +1,5 @@
 import {it,expect,vi} from 'vitest';
-import {pilotMode,pilotWindow,pilotLibrary} from '../../../../supabase/functions/_shared/livePilot.js';
+import {pilotMode,pilotWindow,pilotLibrary,liveContext} from '../../../../supabase/functions/_shared/livePilot.js';
 import {COACH_TOOLS} from '../../../../supabase/functions/_shared/coach.js';
 import {LIVE_ACCOUNT_TOOLS} from '../../../../supabase/functions/_shared/liveCoachTools.js';
 import {toolsForLiveContext} from '../liveWorkoutTools.js';
@@ -71,4 +71,14 @@ it('reconciles partial usage, reply delay, and per-account comparisons',()=>{
  expect(r.delay).toBe(750);expect(r.partial).toBe(true);expect(r.reported).toBe(1);
  expect(finishPilot(beginPilot('standard','other','',[])).prior).toBeNull();
  nextMode('abc',true);expect(consumeStandard('abc')).toBe(true);expect(consumeStandard('abc')).toBe(false);
+});
+
+it('enables focused context for members without unlocking owner reports or extending a single metered lease',()=>{
+ const lease={lease_id:'test',expires_at:'unchanged',unlimited:false};
+ const body={focused_version:1,compare_standard:true,diagnostics:true};
+ expect(liveContext(null,body,lease,0)).toEqual({mode:'focused',expires_at:'unchanged',diagnostics:false});
+ expect(liveContext(null,body,{...lease,unlimited:true},0).diagnostics).toBe(false);
+ expect(liveContext(null,{},lease,0)).toBeNull();
+ expect(liveContext(null,body,{},0)).toBeNull();
+ expect(liveContext('focused',body,{...lease,unlimited:true},0)).toMatchObject({diagnostics:true,expires_at:new Date(300000).toISOString()});
 });

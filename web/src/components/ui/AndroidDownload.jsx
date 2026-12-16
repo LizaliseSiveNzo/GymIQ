@@ -1,6 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
-import {useOwnerPilot} from '../../lib/ownerPilot.js';
 import {installerName,unifiedName,verifiedInstaller} from '../../lib/androidInstaller.js';
 import PhoneHealth from './PhoneHealth.jsx';
 import './androidDownload.css';
@@ -57,23 +56,23 @@ function UnifiedDownload(){
   },[]);
   return <section ref={section} id="gymiq-android" className="account-panel android-health" aria-labelledby="unified-title">
     <div className="unified-banner">
-      <span>OWNER PILOT · ANDROID</span><h2 id="unified-title">GymIQ for Android</h2>
+      <span>ANDROID · DIRECT DOWNLOAD</span><h2 id="unified-title">GymIQ for Android</h2>
       <p>Workouts, food and optional Health in one app.</p>
     </div>
-    <p>Already installed? Tap Update when prompted. Keep the existing app and your local Health history.</p>
+    <p>Install on Android 8 or later. Health is optional and stays off until you enable it.</p>
     {url?<div role="status" className="ah-status">Open <b>{unifiedName}</b> in Downloads. If it didn’t save, <a href={url} download={unifiedName}>tap here to download it</a>.</div>:
      <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={download}>
        {busy?'Downloading and checking…':'Download GymIQ for Android'}
      </button>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 1.0.3 · 3.5 MB · Health requires Android 9+</div>
+    <div className="ah-size">Version 1.1.0 · 3.5 MB · Health requires Android 9+</div>
     <details ref={guide}>
       <summary>Install or update GymIQ</summary>
       <ol>
         <li>Open this page in Chrome on your phone. Tap <b>Download GymIQ for Android</b> and open the file from Downloads.</li>
-        <li>This owner test is outside Google Play. If prompted, allow installs from this source, tap <b>Update</b> or <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
+        <li>This download is from GymIQ, outside Google Play. If prompted, allow installs from this source, tap <b>Update</b> or <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
         <li>Microphone and camera are optional. Allow access when you use voice or video. You can change these in Settings → Apps → GymIQ → Permissions.</li>
-        <li>Open the new <b>GymIQ</b> app and sign in with your owner email and password. Your workouts are linked to your account. Your Chrome health history stays in Chrome.</li>
+        <li>Open the new <b>GymIQ</b> app and sign in with your GymIQ account. Your workouts are linked to your account. Health history stays in the app or browser where it was collected.</li>
         <li>In <b>Account → GymIQ Health</b>, select Steps and tap <b>Add GymIQ Health</b>. Confirm and allow the readings you selected. Health Connect is built into Android 14+. Earlier supported phones may need Google’s Health Connect app.</li>
         <li>Open the new <b>Health</b> tab. It starts with up to seven days of readings and refreshes when opened. You can disconnect in Account.</li>
       </ol>
@@ -81,11 +80,13 @@ function UnifiedDownload(){
   </section>;
 }
 
-export default function AndroidDownload({user}){
-  const pilot=useOwnerPilot(user);
+export default function AndroidDownload({user,legacy=false}){
+  return <><UnifiedDownload/>{legacy&&<LegacyDownload user={user}/>}</>;
+}
+
+function LegacyDownload({user}){
   const {download,busy,error,url,guide}=useDownload();
   return <>
-  {pilot&&<UnifiedDownload/>}
   <section className="account-panel android-health" aria-labelledby="android-health-title">
     <div className="ah-heading">
       <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">

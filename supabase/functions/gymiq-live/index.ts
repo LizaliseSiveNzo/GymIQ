@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { admin, authenticate, json } from '../_shared/launch.ts';
 import { buildCoachContext } from '../_shared/coachContext.js';
 import { ownerReview } from '../_shared/liveReview.js';
-import { pilotMode, pilotWindow, pilotLibrary, focusedPrompt } from '../_shared/livePilot.js';
+import { pilotMode, liveContext, pilotLibrary, focusedPrompt } from '../_shared/livePilot.js';
 import { COACH_TOOLS } from '../_shared/coach.js';
 import { LIVE_ACCOUNT_TOOLS } from '../_shared/liveCoachTools.js';
 
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     try {
       const { context, facts } = await buildCoachContext(scoped, { userId: user.id, day, offset });
       facts.name = user.user_metadata?.name || user.user_metadata?.full_name || '';
-      if(mode==='focused'){
+      if(mode==='focused'||body.focused_version===1){
         focused += '\nProfile data: '+compactFacts(facts);
         library = pilotLibrary(context);
       }
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     const lease = reservation.data;
     if (!lease?.lease_id) return json({error:'You have used your Live allowance for this month. It resets on the first day of next month (South African time).',code:'live_quota_exhausted',reset_at:lease?.reset_at},429);
     const now = Date.now();
-    const pilot = pilotWindow(mode,lease,now);
+    const pilot = liveContext(mode,body,lease,now);
     if(pilot){
       lease.expires_at=pilot.expires_at;
       if(pilot.mode==='focused')systemInstruction=focused;
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     if (typeof data.name !== 'string' || !data.name) { await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false); return json({ error: 'Could not start the voice coach. Please try again.' }, 502); }
     const issued = await db.from('live_coach_leases').update(pilot?{issued:true,expires_at:pilot.expires_at}:{issued:true}).eq('id',lease.lease_id);
     if (issued.error) { await db.from('live_coach_leases').delete().eq('id',lease.lease_id).eq('issued',false); return json({error:'Could not start the voice coach. Please try again.'},503); }
-    return json({ token: data.name, model: 'gemini-3.8-live', systemInstruction, tools, lease, ...(pilot?{pilot:{mode:pilot.mode,account:user.id,library}}:{}), capabilities:{account_actions_v2:true} });
+    return json({ token: data.name, model: 'gemini-3.8-live', systemInstruction, tools, lease, ...(pilot?{pilot:{mode:pilot.mode,diagnostics:pilot.diagnostics,account:user.id,library}}:{}), capabilities:{account_actions_v2:true} });
   } catch { return json({ error: 'Could not start the voice coach. Please try again.' }, 500); }
 });
 
