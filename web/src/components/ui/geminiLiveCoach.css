@@ -119,7 +119,7 @@
   background:#fcfdf7; box-shadow:var(--canopy-shadow); pointer-events:auto;
 }
 .floating-live-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.floating-live-heading strong,.floating-live-heading small{display:block}.floating-live-heading strong{font-size:15px}.floating-live-heading small{margin-top:3px;color:var(--text-muted);font-size:11px}.floating-live-collapse{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink);cursor:pointer}.floating-live-collapse svg{width:18px;height:18px}
-.floating-live-drag-hint{margin:0 0 11px;color:var(--text-muted);font-size:11px}.floating-live-error{padding:9px;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-size:12px;line-height:1.4}
+.floating-live-drag-hint{margin:0 0 11px;color:var(--text-muted);font-size:11px}.floating-live-error{margin:10px 0;padding:12px;border-radius:10px}
 .floating-live-actions {
   position:absolute; inset:auto 0 var(--canopy-bottom); margin:auto; z-index:4;
   width:min(520px,calc(100vw - 24px)); height:var(--canopy-dock);
@@ -233,10 +233,19 @@
   color:#e4eedb; font-size:16px; line-height:1.4; max-height:3.1em; overflow-y:auto; overflow-wrap:anywhere;
 }
 .live-presence-wrap .live-caption {margin:10px auto 0;pointer-events:auto}
+.live-error[role="alert"], .floating-live-error[role="alert"] {
+  box-sizing:border-box; background:#fff; color:#8c1d24;
+  border:1px solid #efcccc; box-shadow:0 6px 22px #091c1840;
+  font-size:14px; line-height:1.45; font-weight:600; overflow-wrap:anywhere;
+}
+.live-error button, .floating-live-error button {
+  display:block; min-height:44px; width:100%; padding:8px;
+  background:#154833; color:white; border:0; border-radius:10px; font:inherit;
+}
 .live-error {
   position:absolute; z-index:9; top:calc(75px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-  width:min(92%,480px); padding:12px; background:var(--danger-bg); border-radius:14px;
-  color:var(--danger); font-size:13px; max-height:22%;overflow:auto;overflow-wrap:anywhere;
+  width:min(92%,480px); padding:12px 16px; border-radius:14px;
+  max-height:35%; overflow:auto;
 }
 .live-bottom {position:relative; z-index:8; padding:8px 16px calc(11px + env(safe-area-inset-bottom))}
 .live-controls {

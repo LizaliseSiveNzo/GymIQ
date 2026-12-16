@@ -68,10 +68,11 @@ it('denies the unified build to a different owner even with a dashboard grant',a
   const {handle,download}=setup({id:'other'},{data:{enabled:true}});
   expect((await handle('POST','1.0.1-pilot')).status).toBe(403);
   expect((await handle('POST','1.0.2-pilot')).status).toBe(403);
+  expect((await handle('POST','1.0.3-pilot')).status).toBe(403);
   expect(download).not.toHaveBeenCalled();
 });
 it('requests the unified pilot explicitly and rejects a substituted file',async()=>{
-  const invoke=vi.fn(async()=>({data:new Blob([new Uint8Array(3465593)])}));
+  const invoke=vi.fn(async()=>({data:new Blob([new Uint8Array(3465753)])}));
   await expect(verifiedInstaller({functions:{invoke}},undefined,true)).rejects.toThrow('verification');
-  expect(invoke).toHaveBeenCalledWith('owner-android',expect.objectContaining({body:{version:'1.0.2-pilot'}}));
+  expect(invoke).toHaveBeenCalledWith('owner-android',expect.objectContaining({body:{version:'1.0.3-pilot'}}));
 });

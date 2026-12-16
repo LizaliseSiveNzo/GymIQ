@@ -66,7 +66,7 @@ function UnifiedDownload(){
        {busy?'Downloading and checking…':'Download GymIQ for Android'}
      </button>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 1.0.2 · 3.5 MB · Health requires Android 9+</div>
+    <div className="ah-size">Version 1.0.3 · 3.5 MB · Health requires Android 9+</div>
     <details ref={guide}>
       <summary>Install or update GymIQ</summary>
       <ol>

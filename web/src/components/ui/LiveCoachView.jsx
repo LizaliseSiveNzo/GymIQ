@@ -6,6 +6,14 @@ import './geminiLiveCoach.css';
 import CoachHalo from './CoachHalo.jsx';
 import MovementTracking, { MovementOverlay } from './MovementTracking.jsx';
 
+function LiveNotice({floating, error, onResumeAudio}) {
+  if (!error && !onResumeAudio) return null;
+  return <div className={floating ? 'floating-live-error' : 'live-error'} role="alert">
+    {error?.message}
+    {onResumeAudio && <button type="button" onClick={onResumeAudio}>Tap to resume call audio</button>}
+  </div>;
+}
+
 const icons = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></>,
   camera: <><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></>,
@@ -44,7 +52,7 @@ function previewPosition(x, y, width, height) {
   };
 }
 
-export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise,initiallyOpen=false}){
+export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,onResumeAudio,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise,initiallyOpen=false}){
  const [open,setOpen]=useState(initiallyOpen);
  const [position,setPosition]=useState(null);
  const [dismissed,setDismissed]=useState([]);
@@ -53,7 +61,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
  const bubble=useRef(null), drag=useRef(null);
  const visible=cards.filter(card=>!dismissed.includes(card.key));
  const stateLabel=status==='reconnecting'?'Reconnecting':status==='connecting'||status==='idle'?'Connecting':status==='ended'?'Call ended':activity==='speaking'?'Speaking':activity==='thinking'?'Thinking':activity==='hearing'?'Hearing you':'Listening';
- useEffect(()=>{if(error)setOpen(true);},[error]);
+ useEffect(()=>{if(error || onResumeAudio)setOpen(true);},[error,!!onResumeAudio]);
  useEffect(()=>{
    function resetPreview(){drag.current=null;setPosition(null)}
    window.addEventListener('resize',resetPreview);
@@ -115,7 +123,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
   {open&&<div id="floating-live-controls" className="floating-live-panel">
    <div className="floating-live-heading"><div><strong>Coach Live</strong><small>{stateLabel}{status==='live'?(unlimited?' · Unlimited Live time':` · ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} left`):''}</small></div><button type="button" className="floating-live-collapse" aria-label="Minimise coach controls" onClick={collapse}><Icon name="close"/></button></div>
    {cameraEnabled&&<p className="floating-live-drag-hint">Drag the camera preview to move it.</p>}
-   {error&&<p className="floating-live-error" role="alert">{error.message}</p>}
+   <LiveNotice floating error={error} onResumeAudio={onResumeAudio}/>
    <MovementTracking cameraEnabled={cameraEnabled} cameraAvailable={cameraAvailable} exercise={poseExercise} view={poseView} onChange={value=>{onPoseExercise?.(value);setLargeCamera(!!value);if(value)setOpen(false);}} sound={poseSound} onSound={onPoseSound} onTestSound={onPoseTestSound}/>
    {visible.map(card=><article className="floating-live-card" key={card.key}><div><strong>{card.title}</strong><button type="button" aria-label="Dismiss card" onClick={()=>setDismissed(v=>[...v,card.key])}><Icon name="close"/></button></div><p>{card.summary}</p>{card.kind==='proposal'&&<ProposalDetails proposal={card.proposal}/>}{card.kind==='proposal'&&card.proposal.kind==='workout'&&card.proposal.status==='draft'&&<><p>This replaces your entire training programme. Your workout history stays saved.</p><details className="live-workout-review"><summary>Review every workout</summary>{(card.proposal.payload?.generated?.days||[]).map((day,i)=><div key={`${day.label}-${i}`}><strong>{day.label} · {day.name}</strong><ul>{(day.exercises||[]).map((exercise,j)=><li key={`${exercise.exerciseId}-${j}`}>{exercise.name} · {exercise.sets} × {exercise.repMin}–{exercise.repMax}</li>)}</ul></div>)}</details></>}{card.kind==='proposal'&&card.proposal.status==='draft'&&<div className="floating-card-actions"><button type="button" onClick={()=>onApply(card.proposal,false)}>{card.proposal.kind==='workout'?'Replace programme':card.proposal.kind==='log_food'?'Confirm & log':'Confirm change'}</button><button type="button" onClick={()=>onApply(card.proposal,true)}>Discard</button></div>}</article>)}
    {!!caption&&<p className="floating-live-caption">{caption}</p>}
@@ -124,7 +132,7 @@ export function FloatingLiveCoachView({status,activity,closing,cameraAvailable,c
  </section>;
 }
 
-export default function LiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise}){
+export default function LiveCoachView({status,activity,closing,cameraAvailable,cameraEnabled,cameraFacing='user',cameraSwitching=false,micAvailable,muted,caption,transcript,cards,error,onResumeAudio,timeLeft,unlimited=false,videoRef,presenceRef,onMute,onCamera,onSwitchCamera,onClose,onApply,poseExercise,poseView,poseSound,onPoseSound,onPoseTestSound,onPoseExercise}){
  const [captions,setCaptions]=useState(false),[transcriptOpen,setTranscriptOpen]=useState(false),[expanded,setExpanded]=useState(false),[corner,setCorner]=useState('top-left'),[cardIndex,setCardIndex]=useState(0),[dismissed,setDismissed]=useState([]);
  const [ambientScene]=useState(()=>dailyScene('live'));
  const drag=useRef(null),cardTouch=useRef(null),sheetTouch=useRef(null),camera=useRef(null),cardRef=useRef(null),lastCards=useRef(0),screen=useRef(null),sheet=useRef(null);
@@ -172,11 +180,8 @@ export default function LiveCoachView({status,activity,closing,cameraAvailable,c
   </section>}
   </div>
   {(expanded||active)&&captionLine}
-  {error&&<div className="live-error" role="alert">{error.message}</div>}
+  <LiveNotice error={error} onResumeAudio={onResumeAudio}/>
   <div className="live-bottom"><MovementTracking cameraEnabled={cameraEnabled} cameraAvailable={cameraAvailable} exercise={poseExercise} view={poseView} onChange={value=>{onPoseExercise?.(value);setExpanded(!!value);}} sound={poseSound} onSound={onPoseSound} onTestSound={onPoseTestSound}/><div className="live-controls"><Control name="mic" label={micAvailable===false?'Microphone unavailable':muted?'Unmute microphone':'Mute microphone'} active={!muted&&micAvailable!==false} disabled={status!=='live'||micAvailable===false} onClick={onMute}/><Control name="camera" label={cameraEnabled?'Turn camera off':'Turn camera on'} active={cameraEnabled&&cameraAvailable} disabled={cameraSwitching||(!cameraEnabled&&status!=='live')} onClick={onCamera}/><Control name="captions" label={captions?'Hide captions':'Show captions'} active={captions} onClick={()=>setCaptions(v=>!v)}/><Control name="end" label="End call" danger onClick={onClose}/></div><button type="button" className="live-transcript-button" onClick={()=>setTranscriptOpen(true)}><Icon name="transcript"/> View transcript</button></div>
   {transcriptOpen&&<div className="live-sheet-backdrop" onClick={()=>setTranscriptOpen(false)}><section ref={sheet} className="live-sheet" role="dialog" aria-modal="true" aria-label="Call transcript" onClick={e=>e.stopPropagation()} onTouchStart={e=>{sheetTouch.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(sheetTouch.current!=null&&e.changedTouches[0].clientY-sheetTouch.current>80)setTranscriptOpen(false);sheetTouch.current=null;}}><div className="live-sheet-grip"/><div className="live-sheet-header"><div><span className="live-sheet-kicker">THIS CALL</span><h2>Transcript</h2></div><button type="button" aria-label="Close transcript" onClick={()=>setTranscriptOpen(false)}><Icon name="close"/></button></div><div className="live-transcript-list">{transcript.length?transcript.map((turn,i)=><div key={i}><strong>{turn.speaker==='user'?'You':'Coach'}</strong><p>{turn.text}</p></div>):<p>Your conversation will appear here as you speak.</p>}</div><p className="live-sheet-note">Transcript is available during this call.</p></section></div>}
  </div>;
 }
-
-
-
