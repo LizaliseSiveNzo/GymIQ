@@ -13,3 +13,9 @@
 .android-health .ah-status a{color:inherit;font-weight:800;text-decoration:underline}
 .account-redesign .android-health p[role=alert]{color:#8c341e}
 .account-redesign .android-health details p{margin-bottom:0}
+#gymiq-android{scroll-margin-top:95px}
+#gymiq-android .unified-banner{padding:18px;border-radius:20px;background:linear-gradient(90deg,#082412eb,#10291330),linear-gradient(0deg,#0b220fae,transparent),url(/scenes/cardio.webp) center 38%/cover}
+#gymiq-android .unified-banner span{font-size:10px;font-weight:800;letter-spacing:.1em;color:#d9ff93}
+#gymiq-android .unified-banner h2{color:white;font-size:23px;margin:26px 0 5px}
+#gymiq-android .unified-banner p{color:white;max-width:210px;margin:0;font-size:14px}
+#gymiq-android>p{font-size:14px;color:#234a36}

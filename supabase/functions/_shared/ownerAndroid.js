@@ -29,6 +29,13 @@ export async function serveInstaller(req, authenticate, admin) {
       case undefined: file = 'GymIQ-Health-0.1.0-test.apk'; break;
       case '0.2.0-test': file = 'GymIQ-Health-0.2.0-test.apk'; break;
       case '0.3.0-test': file = 'GymIQ-Health-0.3.0-test.apk'; break;
+      case '1.0.1-pilot': {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gymiq-owner-choice-v1:' + user.id));
+        const owner = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        if (owner !== 'c7f929b365b871fb686eace606de1b49e978f8ee8854c73b3cba42b3ca025113') return fail(403);
+        file = 'GymIQ-1.0.1-pilot.apk';
+        break;
+      }
       default: return fail(400);
     }
     const result = await db.storage.from(bucket).download(user.id + '/' + file);
