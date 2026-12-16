@@ -2,7 +2,10 @@ import React,{useState,useRef,useEffect} from 'react';
 import {Link,Navigate,useLocation,useNavigate} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
 import {useOwnerPilot} from '../../lib/ownerPilot.js';
-import {readPhone} from '../../lib/phoneHealth.js';
+import {MainDock} from '../../shell/TabShell.jsx';
+import CoachLauncher from '../../shell/CoachLauncher.jsx';
+import {deviceAction,deviceMessage,hasDevice} from '../../lib/healthDevice.js';
+import {healthTabOn,readPhone} from '../../lib/phoneHealth.js';
 import {weekly,awards} from '../../lib/stepMilestones.js';
 import {dayKey} from '../../lib/workoutWeek.js';
 import './healthActivity.css';
@@ -15,6 +18,8 @@ export default function HealthActivity(){
  const navigate=useNavigate();
  const from=state?.fromWorkout;
  const [result,set]=useState(null);
+ const [notice,message]=useState('');
+ const enabled=allowed&&healthTabOn(profile?.id);
  useEffect(()=>{
    if(!allowed)return;
    let generation=0;
@@ -26,22 +31,37 @@ export default function HealthActivity(){
      }catch{if(token===generation)set({user:profile.id,error:true});}
    }
    function refresh(e){if(e.type==='pageshow'||e.key==='gymiq-phone-reload')load();}
+   let active=true;
    load();
+   const timer=setTimeout(async()=>{
+     if(enabled&&hasDevice()){
+       message('Refreshing on this phone…');
+       const code=await deviceAction(profile.id,'refresh');
+       if(!active)return;
+       message(code==='ok'?'':deviceMessage(code));
+       if(code==='ok')load();
+     }
+   },0);
    window.addEventListener('storage',refresh);
    window.addEventListener('pageshow',refresh);
-   return ()=>{generation++;window.removeEventListener('storage',refresh);window.removeEventListener('pageshow',refresh);};
- },[allowed,profile?.id]);
+   return ()=>{active=false;clearTimeout(timer);generation++;window.removeEventListener('storage',refresh);window.removeEventListener('pageshow',refresh);};
+ },[allowed,profile?.id,enabled]);
  if(allowed===false)return <Navigate replace to="/more"/>;
  if(!allowed||!result||result.user!==profile?.id)return <div className="app-loading">Opening activity…</div>;
  const back=()=>navigate(from?'/workout':'/more#phone-health',{replace:true});
- if(hash==='#patterns'&&result.data)return <React.Suspense fallback={<div className="app-loading">Opening patterns…</div>}>
+ const content=hash==='#patterns'&&result.data? <React.Suspense fallback={<div className="app-loading">Opening patterns…</div>}>
    <PerformancePatterns key={profile.id+result.data.at} user={profile.id} history={result.history||[]} data={result.data}
      back={()=>navigate('/more/health',{state,replace:true})}/>
- </React.Suspense>;
- return <div className="pilot-activity">
+ </React.Suspense>:<div className="pilot-activity">
    {result.data?<Activity key={result.data.at} data={result.data} back={back} source={from?'Workouts':'Account'}/>:
-     <div className="shell"><h1>Your activity</h1><p>{result.error?'Couldn’t open this device’s readings.':'Connect GymIQ Health in Account to see your activity on this phone.'}</p>
+     <div className="shell"><h1>Your activity</h1><p>{result.error?'Couldn’t open this device’s readings.':enabled&&hasDevice()?'No readings saved yet. Open Account to manage access or refresh.':'Connect GymIQ Health in Account to see your activity on this phone.'}</p>
      <Link className="manage" to="/more#phone-health">Open Account →</Link></div>}
+ </div>;
+ if(!enabled)return content;
+ return <div className="giq-has-dock">
+   {notice&&<div className="giq-sync" role="status">{notice}</div>}
+   {content}
+   <div className="mf-app giq-health-dock"><MainDock/><CoachLauncher context={{kind:'app'}}/></div>
  </div>;
 }
 const labels=['Steps','Sleep','Resting HR'];
