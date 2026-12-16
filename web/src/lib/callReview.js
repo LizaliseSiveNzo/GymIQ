@@ -25,6 +25,14 @@ export function lookupNote(name,args,response,elapsed){
     fields:Object.keys(r).slice(0,24),status:r.error?'error':r.status||'returned'};
   if(name==='read_records'||name==='search_catalogue'){
     result.topic=String(topic||'').slice(0,40);
+    result.period=args.period;
+    result.range=[r.from,r.to];
+    result.reused=r.already_returned;
+    if(topic==='training'){
+      result.completed=r.completed;
+      result.sessions=r.sessions?.slice(0,12).map(s=>[s.day,s.workout,s.exercises.length]);
+      result.comparisons=r.comparisons?.map(c=>c.exercise);
+    }
     if(topic==='training'||topic==='exercises'){
       result.search=String(args.query||args.terms||'').slice(0,160);
       result.matches=(r.matches||r.selected_history||[]).slice(0,12).map(e=>e.exercise||e.name);
