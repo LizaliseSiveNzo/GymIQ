@@ -38,9 +38,10 @@ export function pilotLibrary(context) {
   return {
     exercises:context.exercises.map(({id,name,equipment_ids,movement_pattern,primary_muscle_id})=>
       ({id,name,equipment:equipment_ids,movement:movement_pattern,muscle:primary_muscle_id})),
-    foods:context.foods.filter(f=>context.kitchen.pantry.includes(f.id)).map(f=>({
+    foods:context.foods.map(f=>({
+      synonyms:f.synonyms,category:f.category,brand:f.brand,portion_grams:f.portion_grams,
       id:f.id,name:f.name,kcal:f.kcal,protein:f.protein,
-      suitable:(context.diet==='regular'||!!f[context.diet])&&!f.allergens.some(a=>context.excludes.includes(a))
+      suitable:context.kitchen.pantry.includes(f.id)&&(context.diet==='regular'||!!f[context.diet])&&!f.allergens.some(a=>context.excludes.includes(a))
     }))
   };
 }

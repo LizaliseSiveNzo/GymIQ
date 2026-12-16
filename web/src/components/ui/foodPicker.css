@@ -10,3 +10,13 @@
 .food-picker-item:hover{background:var(--surface-2,#242424);}
 .food-picker-more{display:block;width:100%;min-height:40px;padding:8px 10px;background:transparent;border:0;border-radius:8px;color:var(--accent,#718c28);font:inherit;font-size:.875rem;text-align:left;cursor:pointer;}
 .food-picker-more:hover,.food-picker-more:focus-visible{background:var(--surface-2,#242424);}
+
+.food-picker .food-result{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere;line-height:1.28}
+.food-picker .food-result small,.diary-portions small,.food-missing p{color:var(--text-muted);font-size:.77rem}
+.food-picker .food-picker-item{min-height:44px;padding-block:9px}
+.food-missing{padding:10px;overflow-wrap:anywhere}
+.food-missing p{margin:5px 0}
+.diary-portions{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.diary-portions button{font:inherit;font-size:.75rem;line-height:1.25;color:inherit;background:var(--surface-2);border:1px solid var(--border);padding:7px 10px;border-radius:12px;cursor:pointer}
+.meal-editor .food-picker-popover{width:min(390px,calc(100vw - 90px));max-width:calc(100% + 84px)}
+.meal-editor .food-picker-list{max-height:min(35dvh,310px);overscroll-behavior:contain}

@@ -1,4 +1,5 @@
 import foods from '../../../supabase/functions/_shared/nutrition/foods.json';
+import {householdPortion} from './householdPortion.js';
 import {searchFoods} from './foodSearch.js';
 import {localDay} from '../../../supabase/functions/_shared/nutrition/planner.js';
 
@@ -50,10 +51,22 @@ export function prepareQuickCommand(text,{day=localDay()}={}) {
  if(/[+\-−]\s*\d|\d\s*,\s*\d|\b\d+\.\d{3}\b|(?:^|\s)\.\d+\s*(?:grams?|g)\b|\b\d*\.\d+\s+(?:whole\s+)?(?:bananas?|apples?|oranges?|peaches?|pears?|plums?|kiwis?)\b/i.test(original))return {status:'clarify',message:'Please enter an unsigned weight in grams without commas or ambiguous separators.',options:[]};
  if(/\b(and|plus|with)\b/i.test(original)||/[&+]/.test(original))return {status:'unsupported',message:'Please log one food at a time.',options:[]};
  const quantities=[...original.matchAll(unit)];
+ if(!quantities.length){
+   const phrase=original.replace(/\b(?:please|can you|could you|i ate|i had|add|log|record|track|today|for|breakfast|lunch|dinner|snack)\b/gi,' ').trim().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+   const portion=householdPortion(phrase);
+   if(portion){
+     const slot=original.toLowerCase().match(/\b(breakfast|lunch|snack|dinner)\b/)?.[1]||'snack';
+     const item=foods.find(f=>f.id===portion.id);
+     return {status:'ready',message:'Estimated portion. Check the grams before saving.',slot,day,grams:portion.grams,
+       estimatedPortion:true,options:[option(item,portion.grams)]};
+   }
+   if(/^(?:[1-6]|an?|one|two|three|four|five|six) eggs?$/i.test(phrase))
+     return {status:'clarify',message:'How were the eggs prepared? Try “two boiled eggs” or add a weight in grams.',options:[]};
+ }
  const fruitMatch=quantities.length===0?original.toLowerCase().match(/\b(one|two|three|four|five|a|an|1|2|3|4|5)\s+(?:whole\s+)?(bananas?|apples?|oranges?|peaches?|pears?|plums?|kiwis?)\b/):null;
  const singular=fruitMatch?.[2]==='peaches'?'peach':fruitMatch?.[2].replace(/s$/,'');
  const fruit=wholeFruit[singular];
- if(quantities.length!==1&&!fruit)return {status:'clarify',message:'Include the weight in grams, or say one whole banana, apple, orange, peach, pear, plum or kiwi.',options:[]};
+ if(quantities.length!==1&&!fruit)return {status:'clarify',message:'Try a weight in grams, two boiled eggs, one slice of brown bread or a whole fruit.',options:[]};
  const count=fruit?({one:1,a:1,an:1,two:2,three:3,four:4,five:5}[fruitMatch[1]]||Number(fruitMatch[1])):null;
  const grams=fruit?fruit.grams*count:Number(quantities[0][1]);
  if(!Number.isFinite(grams)||grams<1||grams>1500)return {status:'clarify',message:'Choose a weight between 1 and 1,500 grams.',options:[]};
@@ -72,14 +85,14 @@ export function prepareQuickCommand(text,{day=localDay()}={}) {
  const minced=/\b(mince|minced|ground)\b/i;
  const state=/\b(raw|dry|cooked|boiled|baked|roasted|grilled|microwaved)\b/i.exec(query)?.[1]?.toLowerCase();
  candidates=candidates.filter(f=>{
-  if(!processed.test(query)&&processed.test(f.name))return false;
+  if(!processed.test(query)&&processed.test(f.name)&&!/^baked beans?$/i.test(query)&&f.name.toLowerCase()!==query.toLowerCase())return false;
   if(!minced.test(query)&&minced.test(f.name))return false;
   if(!state)return true;
   const label=`${f.name} ${(f.synonyms||[]).join(' ')}`.toLowerCase();
   if(state==='raw'||state==='dry')return new RegExp(`\\b${state}\\b`).test(label)&&!/\b(cooked|boiled|roasted|grilled|baked)\b/.test(f.name.toLowerCase());
   return new RegExp(`\\b${state==='cooked'?'(?:cooked|boiled|roasted|grilled|baked|microwaved)':state}\\b`).test(label)&&!/\b(raw|dry)\b/.test(f.name.toLowerCase());
  }).slice(0,12);
- const options=candidates.map(food=>({id:food.id,name:food.name,kcalPer100:food.kcal,kcal:Math.round(food.kcal*grams/100),protein:Math.round(food.protein*grams/100),carbs:Math.round(food.carbs*grams/100),fat:Math.round(food.fat*grams/100)}));
+ const options=candidates.map(food=>option(food,grams));
  if(!options.length)return {status:'clarify',message:'No matching food found. Try a more specific food name or use the food diary.',grams,slot,query,options:[]};
  return {status:options.length===1?'ready':'choose',message:fruit?'Estimated edible weight for an average whole fruit. Adjust the grams if needed.':'Check the food and weight before saving.',day,grams,slot,query,options,estimatedPortion:!!fruit};
 }
@@ -92,3 +105,5 @@ export async function executeQuickCommand({client,foodId,grams,slot='snack',requ
  if(typeof window!=='undefined')window.dispatchEvent(new Event('gymiq-coach-updated'));
  return {id:requestId,day,slot,name:food.name,grams};
 }
+
+function option(food,grams){return {id:food.id,name:food.name,kcalPer100:food.kcal,kcal:Math.round(food.kcal*grams/100),protein:Math.round(food.protein*grams/100),carbs:Math.round(food.carbs*grams/100),fat:Math.round(food.fat*grams/100)};}

@@ -1,3 +1,4 @@
+import {canPlan} from './nutrition/search.js';
 import {mealTotals,SLOTS} from './nutrition/planner.js';
 
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
@@ -5,7 +6,7 @@ const title=(text,max=100)=>{if(typeof text!=='string'||!text.trim()||text.lengt
 export function validateKitchen(settings,foods,equipment) {
   // Auto-assume a full pantry and equipment: everyone can cook with and train with everything.
   // Junk/treat foods stay out of meal building but remain camera-identifiable.
-  return {pantry:foods.filter(f=>f.category!=='junk').map(f=>f.id),equipment:equipment.map(e=>e.id)};
+  return {pantry:foods.filter(canPlan).map(f=>f.id),equipment:equipment.map(e=>e.id)};
 }
 export function validateMeal(input,context) {
   const {foods,kitchen,diet='regular',excludes=[]}=context;
@@ -26,13 +27,13 @@ export function validateMeal(input,context) {
   return {name:title(input.name),slot:input.slot,items,...totals,recipe_id:'coach-custom',preparation:title(input.preparation,800)};
 }
 export function validateLoggedFood(input,context) {
-  const {foods,kitchen}=context;
+  const {foods}=context;
   if(!SLOTS.includes(input?.slot))throw Error('Choose breakfast, lunch, snack or dinner.');
   if(!Array.isArray(input.items)||input.items.length<1||input.items.length>12)throw Error('Use between one and twelve ingredients.');
   const seen=new Set();
   const items=input.items.map(i=>{
     const food=foods.find(f=>f.id===i.food_id);
-    if(!food||!kitchen.pantry.includes(food.id)||seen.has(food.id))throw Error('Use each available catalogue ingredient once per meal.');
+    if(!food||seen.has(food.id))throw Error('Choose each diary food once.');
     seen.add(food.id);
     if(typeof i.grams!=='number'||!Number.isFinite(i.grams)||i.grams<1||i.grams>1500)throw Error('Use ingredient portions from 1 to 1,500 grams.');
     return {food_id:food.id,grams:Math.round(i.grams*10)/10};
@@ -80,7 +81,7 @@ const meal=object({name:string,slot:{type:'string',enum:SLOTS},preparation:{type
 const loggedFood=object({name:string,slot:{type:'string',enum:SLOTS},items:{type:'array',items:object({food_id:string,grams:{type:'number'}})}});
 export const COACH_TOOLS=[
   {type:'function',function:{name:'draft_meal',description:'Prepare one custom meal from the saved available ingredients, for review and saving to Meal builder. Never logs intake.',parameters:meal}},
-  {type:'function',function:{name:'log_food',description:'Log a food or meal the user has already eaten into their food diary for today. Use the saved available ingredients and a realistic portion.',parameters:loggedFood}},
+  {type:'function',function:{name:'log_food',description:'Log a food or meal the user has already eaten into their food diary for today. Use exact catalogue IDs and a confirmed portion.',parameters:loggedFood}},
   {type:'function',function:{name:'draft_meal_plan',description:'Prepare four custom meals for today. GymIQ balances portions to the saved calorie guide. Needs a saved goal.',parameters:object({meals:{type:'array',items:meal}})}},
   {type:'function',function:{name:'draft_workout',description:'Prepare a replacement training programme using only library exercises and available equipment. User reviews and applies; keeps completed history.',parameters:object({name:string,goal:{type:'string',enum:['hypertrophy','strength','both','fat_loss','calisthenics']},session_minutes:integer,days:{type:'array',items:object({name:string,exercises:{type:'array',items:object({exercise_id:string,sets:integer,rep_min:integer,rep_max:integer,rest_seconds:integer})}})}})}},
 ];
