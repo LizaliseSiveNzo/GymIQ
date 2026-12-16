@@ -71,8 +71,15 @@ it('denies the unified build to a different owner even with a dashboard grant',a
   expect((await handle('POST','1.0.3-pilot')).status).toBe(403);
   expect(download).not.toHaveBeenCalled();
 });
-it('requests the unified pilot explicitly and rejects a substituted file',async()=>{
-  const invoke=vi.fn(async()=>({data:new Blob([new Uint8Array(3465753)])}));
-  await expect(verifiedInstaller({functions:{invoke}},undefined,true)).rejects.toThrow('verification');
-  expect(invoke).toHaveBeenCalledWith('owner-android',expect.objectContaining({body:{version:'1.0.3-pilot'}}));
+it('serves the signed public installer independently of dashboard access and checks the full digest',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const bytes=readFileSync(new URL('../../../public/downloads/GymIQ-1.1.0.apk',import.meta.url));
+  const get=vi.fn(async()=>new Response(bytes));
+  vi.stubGlobal('fetch',get);
+  try{
+    expect((await verifiedInstaller(null,undefined,true)).size).toBe(bytes.length);
+    expect(get).toHaveBeenCalledWith('/downloads/GymIQ-1.1.0.apk',expect.objectContaining({credentials:'omit'}));
+    bytes[100]^=1;
+    await expect(verifiedInstaller(null,undefined,true)).rejects.toThrow('verification');
+  }finally{vi.unstubAllGlobals();}
 });

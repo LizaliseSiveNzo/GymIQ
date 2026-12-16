@@ -103,7 +103,7 @@ export default function PhoneHealth({user}){
       <button type="button" className="btn btn-secondary btn-block" onClick={()=>{
         try{toggleHealthTab(user,!tab);setTab(!tab)}catch{message('Allow site storage to update your tabs.')}
       }}>{tab?'Hide Health tab':'Show Health tab'}</button>
-      <p>In Chrome, use the existing phone connection to refresh. Direct sync is available in the unified Android pilot.</p>
+      <p>In Chrome, use the existing phone connection to refresh. Direct sync is available in the GymIQ Android app.</p>
     </>}
     {pilot?<p>Refresh every few days to build up to eight weeks of steps and sleep from the readings you share. Each refresh brings seven days. Leaving a category off clears its history. This encrypted copy stays in this Chrome profile and clears on sign-out.</p>:<p>{data?'Refresh manually to replace this snapshot.':'Already updated to 0.3.0? Bring seven days of readings into Account and Workouts.'} Only this Chrome profile keeps a copy. Signing out clears it.</p>}
     {pending?<div className="ph-pair">

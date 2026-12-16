@@ -3,11 +3,11 @@ import {Link} from 'react-router-dom';
 import {dayKey} from '../../lib/workoutWeek.js';
 import {readView,removeView,saveView} from '../../lib/deviceCache.js';
 import {choiceKey,matchesChoice,workoutOptions} from '../../lib/workoutOption.js';
-import {useOwnerPilot} from '../../lib/ownerPilot.js';
+import {isHealthAccount} from '../../lib/healthAccount.js';
 import './workoutOption.css';
 
 export function useWorkoutOption(user,day,date,rows,minutes){
-  const allowed=useOwnerPilot(day?user:null);
+  const allowed=isHealthAccount(day?user:null);
   const options=allowed?workoutOptions(rows,minutes):null;
   const [,render]=useState(0);
   const [error,setError]=useState('');

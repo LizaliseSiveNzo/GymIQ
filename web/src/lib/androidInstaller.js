@@ -1,14 +1,18 @@
 export const installerName = 'GymIQ-Health-0.3.0-test.apk';
-export const unifiedName = 'GymIQ-1.0.3-pilot.apk';
-const unifiedHash = '91fdaa85e12f1e6bd5e8f378976eac33fc6714cdbe621cd6a435f4e21126ab67';
+export const unifiedName = 'GymIQ-1.1.0.apk';
+const unifiedHash = '26098e6d8ded4878b22a60d4f5f672fb21d262a097ed181e519102fa3db5b957';
 const companionHash = 'a81e248dbb879ad5b5166b2f7dd8fc50d14e9744d103abefa430db1563112505';
 
-// Only hand the browser the exact Android test build verified at release.
+// Only hand the browser the exact Android build verified at release.
 export async function verifiedInstaller(client, signal, unified = false) {
-  const size = unified ? 3465753 : 9900447;
+  const size = unified ? 3482334 : 9900447;
   const checksum = unified ? unifiedHash : companionHash;
-  const version = unified ? '1.0.3-pilot' : '0.3.0-test';
-  const {data, error} = await client.functions.invoke('owner-android', {body: {version}, signal});
+  const {data,error} = unified
+    ? await fetch('/downloads/'+unifiedName,{signal,credentials:'omit',redirect:'error'}).then(async response=>{
+        if(!response.ok)throw Error('Couldn’t download GymIQ. Try again in Chrome.');
+        return {data:await response.blob()};
+      })
+    : await client.functions.invoke('owner-android', {body: {version:'0.3.0-test'}, signal});
   if (error) {
     const status = error.context?.status;
     if (status === 401 || status === 403) throw Error('Sign in with the owner account to download this app.');

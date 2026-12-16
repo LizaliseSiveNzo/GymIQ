@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ownerPilot} from '../../lib/ownerPilot.js';
+import {isHealthAccount} from '../../lib/healthAccount.js';
 import {readPhone} from '../../lib/phoneHealth.js';
 import './phoneHealth.css';
 
@@ -13,7 +13,7 @@ export default function PhoneSummary({user}){
       setSnapshot(null);
       try{
         if(!user||!navigator.onLine||!localStorage.getItem('gymiq-phone-view-'+user))return;
-        if(!await ownerPilot(user)||token!==generation)return;
+        if(!isHealthAccount(user)||token!==generation)return;
         const result=await readPhone(user);
         if(token===generation)setSnapshot(result.data);
       }catch{/* An unavailable reading must never block a workout. */}

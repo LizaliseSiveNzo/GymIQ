@@ -7,7 +7,7 @@ import {hasPremium} from '../../lib/premium.js';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '../../components/ui/workoutOption.css';
-import {ownerPilot} from '../../lib/ownerPilot.js';
+import {isHealthAccount} from '../../lib/healthAccount.js';
 import {readView,saveView,removeView} from '../../lib/deviceCache.js';
 import {choiceKey,runningKey,sessionChoice,hiddenForSession} from '../../lib/workoutOption.js';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -263,7 +263,7 @@ export default function SessionPlayer() {
         let selection=null;
         if(dayId){
           const running=readView(profile.id,runningKey)?.data;
-          if((running?.log===log.id||ticket)&&await ownerPilot(profile.id)){
+          if((running?.log===log.id||ticket)&&isHealthAccount(profile.id)){
             if(cancelled)return;
             selection=sessionChoice({pending:readView(profile.id,choiceKey)?.data,running,ticket,day:dayId,
               date:dayKey(),log,items,resume:resumeId!==null,hasSets:!!existing.data?.length});
