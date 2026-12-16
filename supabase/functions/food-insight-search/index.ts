@@ -1,3 +1,4 @@
+import {hasPremium} from '../_shared/premium.ts';
 import {admin,authenticate,json} from '../_shared/launch.ts';
 import {foodInsightRecipe} from '../_shared/nutrition/foodInsightRecipes.js';
 import {englishVideoQuery,extractInsightVideos,VIDEO_LANGUAGE_VERSION} from '../_shared/insightVideos.js';
@@ -17,6 +18,10 @@ Deno.serve(async(req:Request)=>{
   const cached=await db.from('food_insight_search_cache').select('videos,sources,status,updated_at,language_version').eq('recipe_id',recipe.id).maybeSingle();
   if(cached.error)return json({error:'Recipe search is temporarily unavailable.'},503);
   if(cached.data?.language_version===VIDEO_LANGUAGE_VERSION&&cacheFresh(cached.data))return cached.data.status==='unavailable'?json({error:'Recipe search is temporarily unavailable.'},503):json({videos:cached.data.videos,sources:cached.data.sources,partial:cached.data.status==='partial'});
+  if (!await hasPremium(req)) {
+    const valid = cached.data?.language_version === VIDEO_LANGUAGE_VERSION && cached.data.status !== 'unavailable';
+    return json({videos: valid ? cached.data.videos : [], sources: valid ? cached.data.sources : [], premium_required: true});
+  }
   const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();if(!key)return json({error:'Recipe search is temporarily unavailable.'},503);
   async function search(query:string){
    const reserved=await db.rpc('reserve_insight_search',{p_user:user.id});

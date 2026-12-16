@@ -50,8 +50,7 @@ Deno.serve(async(req:Request)=>{
   const sessions=(activity.data||[]).filter((s:any)=>s.day>=week),previous=(activity.data||[]).filter((s:any)=>s.day<week);
   const exercises=exercisesForWeek(base.data||[],week,sessions,week===current?today:null);
   const fullWeek=week>first||createdDay===week;
-  const member=await scoped.rpc('has_active_membership');
-  const canWrite=!member.error&&member.data===true&&programme.is_active===true;
+  const canWrite=programme.is_active===true;
   const db=admin();let extras=saved.data?.extras||[];
   if(week===current&&!saved.data&&canWrite){
    const sourceWeek=addDays(week,-7);

@@ -92,7 +92,7 @@ export function PatternView({data,retry}){
   const [weeks,setWeeks]=useState(4);
   const r=useMemo(()=>trainingPatterns({...data,weeks}),[data,weeks]);
   return <div className="pt">
-    <div className="pt-nav"><Link to="/workout">← Workouts</Link><span className="pt-tag">GymIQ Premium</span></div>
+    <div className="pt-nav"><Link to="/workout">← Workouts</Link><span className="pt-tag">GymIQ</span></div>
     <h1>Training patterns</h1>
     <div className="pt-switch" role="group" aria-label="Completed weeks">
       {[4,8].map(n=><button key={n} aria-pressed={weeks===n} onClick={()=>setWeeks(n)}>{n} weeks</button>)}

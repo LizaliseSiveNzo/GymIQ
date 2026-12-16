@@ -149,7 +149,7 @@ export default function WeeklyReport(){
   const report=result?.scope===scope?result.report:null;
   return <TabShell title="Weekly progress" active="workout" showKicker={false}>
     <div className="wr">
-      <div className="wr-nav"><Link to="/workout">← Workouts</Link><span className="wr-tag">GymIQ Premium</span></div>
+      <div className="wr-nav"><Link to="/workout">← Workouts</Link><span className="wr-tag">GymIQ</span></div>
       <h1>Weekly progress</h1>
       <div className="wr-switch" role="group" aria-label="Reporting week">
         <button type="button" aria-pressed={!previous} onClick={()=>setSearch({})}>This week</button>

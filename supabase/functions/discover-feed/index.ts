@@ -1,3 +1,4 @@
+import {hasPremium} from '../_shared/premium.ts';
 import {admin,authenticate,json} from '../_shared/launch.ts';
 import {callDeepSeek,deepseekPayload} from '../_shared/deepseek.js';
 import {buildDiscover} from '../_shared/discoverPipeline.js';
@@ -13,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const db=admin();
  try{
   const existing=await readFeed(db);const stale=!existing.updated_at||Date.now()-Date.parse(existing.updated_at)>86400000;
-  if(!stale)return json(existing);
+  if(!stale || !await hasPremium(req))return json(existing);
   const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();if(!key)return json({...existing,unavailable:true});
   const token=crypto.randomUUID();const claim=await db.rpc('claim_discover_refresh',{p_token:token});
   if(claim.error)return json({...existing,unavailable:true});if(!claim.data)return json({...existing,unavailable:!existing.refreshing});

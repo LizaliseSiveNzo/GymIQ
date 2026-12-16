@@ -1,5 +1,3 @@
-import {loadMembership} from '../../lib/membership.js';
-import {hasPremium} from '../../lib/premium.js';
 /*
  * Copyright © 2026 Lizalise Nzo. All rights reserved.
  * GymIQ — proprietary and confidential. See LICENSE.
@@ -197,9 +195,8 @@ export default function SessionPlayer() {
             const optional=await optionalWithTimeout(async()=>{
               const dayLookup=await supabase.from('programme_days').select('programme_id,name').eq('id',dayId).single();
               if(dayLookup.error)throw dayLookup.error;
-              const premium=hasPremium(await loadMembership(profile.id));
               const logWeek=weekStart(dayKey(new Date(log.created_at)));
-              const week=premium?await loadWorkoutWeek({programmeId:dayLookup.data.programme_id,week:logWeek}):null;
+              const week=await loadWorkoutWeek({programmeId:dayLookup.data.programme_id,week:logWeek});
               return {name:dayLookup.data.name,programmeId:dayLookup.data.programme_id,week};
             });
             workoutName=optional.name||workoutName;weekly=optional.week;

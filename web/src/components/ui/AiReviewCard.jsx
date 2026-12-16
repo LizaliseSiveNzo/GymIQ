@@ -1,14 +1,17 @@
+import {Link} from 'react-router-dom';
+import {useAccess} from '../../context/Membership.js';
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { requestAiConsent } from '../../lib/aiConsent.js';
 export default function AiReviewCard({ domain }) {
   const {profile}=useAuth();
+  const {premium}=useAccess();
   const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const training=domain==='training';
   async function review(withAi){
     if(busy)return;
-    if(withAi&&!await requestAiConsent('review'))return;
+    if(withAi&&(!premium||!await requestAiConsent('review')))return;
     setBusy(true);setError('');
     const date=new Date();
     const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -33,7 +36,7 @@ export default function AiReviewCard({ domain }) {
   const notice=result?.source==='rules'&&result.reason!=='basic_selected' ? {
     not_configured:'AI reviews are not available yet. Your basic review is ready.',
     more_data_needed:'Add more completed records first. Your basic review explains what is missing.',
-    membership_required:'AI reviews are only for paid users. Your basic review is ready.',
+    membership_required:'AI reviews require Premium. Your basic review is ready.',
     user_limit:'Your fresh AI review limit is reached for today. Your basic review is ready.',
     app_limit:'Today’s AI allowance is used up. Your basic review is ready.',
     busy:'AI reviews are busy right now. Your basic review is ready.',
@@ -42,7 +45,10 @@ export default function AiReviewCard({ domain }) {
   return <section className="mf-card ai-review-card" aria-label={`${training?'Training':'Calorie'} review`}>
     <div className="section-heading"><h2>{training?'Training insights':'Food & calorie insights'}</h2><span className="badge badge-neutral">Optional</span></div>
     <p className="subtle">{training?'Review recent finished working sets and spot what to focus on next.':'Review logged food and calorie estimates. This is a food-logging review, not a personalised diet prescription.'}</p>
-    <div className="launch-actions"><button className="btn btn-primary" disabled={busy} onClick={()=>review(true)}>{busy?'Preparing review…':'Review with AI'}</button><button className="btn btn-secondary" disabled={busy} onClick={()=>review(false)}>Basic review</button></div>
+    <div className="launch-actions">
+      <button className="btn btn-primary" disabled={busy} onClick={()=>review(false)}>Basic review</button>
+      {premium?<button className="btn btn-secondary" disabled={busy} onClick={()=>review(true)}>{busy?'Preparing review…':'Review with AI'}</button>:<Link className="btn btn-secondary" to="/more?upgrade=1#membership">Review with AI · Premium</Link>}
+    </div>
     {error&&<p className="inline-error" role="alert">{error}</p>}
     {result&&<div className="ai-review-result" aria-live="polite">
       <div className="row between"><strong>{result.source==='deepseek'?'DeepSeek AI review':'Basic review · rules-based'}</strong>{result.cached&&<span className="subtle">Saved review</span>}</div>

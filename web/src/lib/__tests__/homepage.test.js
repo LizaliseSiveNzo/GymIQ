@@ -24,6 +24,9 @@ describe('Public homepage', () => {
     const data = JSON.parse(home.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
     const product = data['@graph'].find(entity => entity['@type'] === 'WebApplication');
     expect(product.offers.map(o => [o.price, o.priceCurrency])).toEqual([[0, 'ZAR'], [100, 'ZAR']]);
+    expect(home).toContain('Personal workout programmes and schedules');
+    expect(home).toContain('Meal and food label photo scans');
+    expect(home).not.toMatch(/7 days of Premium|free trial|3 meal photo scans|free for 7 days/i);
     expect(home).toContain('R100');
     expect(home).toContain('for 30 days');
   });

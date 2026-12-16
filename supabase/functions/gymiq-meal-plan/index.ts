@@ -33,8 +33,6 @@ Deno.serve(async(req:Request)=>{
       if(saved.error)throw Error('Goal save failed');
       return json({result,settings});
     }
-    const membership=await scoped.rpc('has_active_membership');
-    if(membership.error||membership.data!==true)return json({error:'This feature is only for paid users.'},403);
     if(!['draft','plan','shuffle','preset','default'].includes(body.action))return json({error:'Invalid action'},400);
     const goal=await scoped.from('nutrition_goals').select('settings,result').eq('user_id',user.id).single();
     if(goal.error||!goal.data)return json({error:'Save your monthly goal first.'},400);
@@ -70,6 +68,10 @@ Deno.serve(async(req:Request)=>{
     }
     try{buildPlan(Number(result.target),foods,settings.diet,settings.excludes);}catch(e){return json({error:(e as Error).message},400);}
     let source='rules',reason='basic_selected',selection={};
+    if(body.consent===true){
+      const membership=await scoped.rpc('has_active_membership');
+      if(membership.error||membership.data!==true)return json({error:'AI meal planning requires GymIQ Premium. Build a basic plan for free.',code:'membership_required'},403);
+    }
     const model=Deno.env.get('DEEPSEEK_MODEL')?.trim()||'deepseek-flash';
     const key=Deno.env.get('DEEPSEEK_API_KEY')?.trim();
     if(body.consent===true&&body.privacy_consent!=='meal-plan-v1')return json({error:'Update GymIQ and confirm AI sharing before creating an AI meal plan.',code:'privacy_consent_required'},403);

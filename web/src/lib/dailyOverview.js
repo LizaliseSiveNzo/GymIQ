@@ -39,7 +39,7 @@ export function exerciseBrief(item, progress, feedback, now=Date.now()) {
   return {...result,message:'Check your readiness and review the progression coach’s suggestion in your session.'};
 }
 
-export function dayOverview({days,completed,sessions,today,plan,premium}) {
+export function dayOverview({days,completed,sessions,today,plan}) {
   const next = days.find(d=>d.id===plan.next);
   const finished = sessions.filter(s=>s.day===today);
   const allDone = days.length>0 && completed===days.length;
@@ -52,7 +52,7 @@ export function dayOverview({days,completed,sessions,today,plan,premium}) {
   switch (state) {
     case 'complete': return {state,title:'Week complete',message:'Every workout in your programme is logged. See how this week compares with last week.',to:'/workout/report',action:'Review my week'};
     case 'logged': return {state,title:'Workout logged',message:finished.length>1 ? 'You logged '+finished.length+' workouts today. Check your history for the details.' : 'Your session is saved. Review it in workout history.',to:finished.length>1?'/workout/history':history,action:finished.length>1?'View history':'View saved workout'};
-    case 'freestyle': return {state,title:premium?'Plan your training':'Freestyle workout',message:premium?'Choose your training days, goals and equipment to get a personal programme.':'Choose your exercises and log your sets. Open Records to see previous sessions as you train.',to:premium?'/onboarding?new=1':'/workout/session/free',action:premium?'Build my programme':'Start freestyle workout'};
+    case 'freestyle': return {state,title:'Plan your training',message:'Choose your training days, goals and equipment to get a personal programme.',to:'/onboarding?new=1',action:'Build my programme'};
     case 'rest':
     case 'later':
     case 'open':

@@ -18,7 +18,7 @@ const latest = (userId,day,scope) => supabase.from(table).select('starts_on,week
   .eq('user_id',userId).eq('weekday',scope).lte('starts_on',day)
   .order('starts_on',{ascending:false}).order('created_at',{ascending:false}).limit(1).maybeSingle();
 
-export default function MealCalendar({userId,goal,day,today,dated,onDate,onReview,onBuilder,onGoals,invoke,saved,busy}) {
+export default function MealCalendar({premium=false,userId,goal,day,today,dated,onDate,onReview,onBuilder,onGoals,invoke,saved,busy}) {
   const [loaded,setLoaded]=useState(null);
   const [draft,setDraft]=useState(null);
   const [edit,setEdit]=useState(null);
@@ -73,7 +73,7 @@ export default function MealCalendar({userId,goal,day,today,dated,onDate,onRevie
   }
   function generate(ai){
     return run(async()=>{
-      if(ai&&!await requestAiConsent('plan'))return;
+      if(ai&&(!premium||!await requestAiConsent('plan')))return;
       const result=ai?await invoke({action:'draft',consent:true,privacy_consent:'meal-plan-v1'}):
         {plan:buildPlan(target,foods,settings.diet,settings.excludes),source:'rules'};
       preview(result.plan,result.source,result.target??target);
@@ -137,7 +137,7 @@ export default function MealCalendar({userId,goal,day,today,dated,onDate,onRevie
         <button className="btn btn-ghost" disabled={locked} onClick={()=>{setDraft(null);setError('');setMessage('')}}>Discard</button>
       </div>}
       {!current&&!canEdit&&<p>No meals were planned for this date.</p>}
-      <NutritionPlan goal={goal} plan={display} isToday={canEdit} busy={locked} calendar
+      <NutritionPlan premium={premium} goal={goal} plan={display} isToday={canEdit} busy={locked} calendar
         onGenerate={generate} onApply={preset} onShuffle={shuffle} onAdjust={m=>{setEdit(m);setError('');setMessage('')}}
         allowLog={reviewAllowed} onReview={m=>onReview(m,day)}/>
       {canEdit&&!draft&&current&&<div className="meal-links">

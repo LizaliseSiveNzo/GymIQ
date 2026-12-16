@@ -4,12 +4,11 @@
  */
 
 import { Navigate, useLocation } from 'react-router-dom';
+import {Membership} from '../context/Membership.js';
 import useMembership from '../hooks/useMembership.js';
-import PremiumPaywall from '../components/ui/PremiumPaywall.jsx';
-import TabShell from '../shell/TabShell.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
-export default function ProtectedRoute({ roles, premium=false, children }) {
+export default function ProtectedRoute({ roles, children }) {
   const { session, profile, profileError, role, loading, logout } = useAuth();
   const location = useLocation();
   const access=useMembership(profile?.id);
@@ -34,10 +33,6 @@ export default function ProtectedRoute({ roles, premium=false, children }) {
 
   if (roles && !roles.includes(role)) return <Navigate to="/login" replace />;
 
-  if(premium&&!access.premium){
-    if(access.checking)return <div className="app-loading" role="status">Checking your GymIQ access…</div>;
-    return <TabShell title="GymIQ Premium"><PremiumPaywall/>{access.error&&<p role="alert">{access.error}</p>}</TabShell>;
-  }
-  if (!session.demo && profile && !profile.onboarded_at && access.premium && !['/onboarding','/more','/owner'].includes(location.pathname))return <Navigate to="/onboarding" replace/>;
-  return children;
+  if (!session.demo && profile && !profile.onboarded_at && !['/onboarding','/more','/owner'].includes(location.pathname))return <Navigate to="/onboarding" replace/>;
+  return <Membership.Provider value={access}>{children}</Membership.Provider>;
 }

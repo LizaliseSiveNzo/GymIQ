@@ -1,3 +1,5 @@
+import {authenticate} from '../_shared/launch.ts';
+import {hasPremium} from '../_shared/premium.ts';
 // form-coach: turns measured form-check metrics into a short, friendly coaching
 // paragraph using Gemini Flash (cheap). The heavy lifting (pose estimation,
 // scoring) happens on-device for free; this only rewrites the wording.
@@ -13,6 +15,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...cors, 'content-type': 'application/json' } });
   try {
+    if (!await authenticate(req) || !await hasPremium(req)) return json({ summary: null, premium_required: true });
     const key = Deno.env.get('GEMINI_API_KEY');
     if (!key) return json({ summary: null });
     const { exercise, score, reps, metrics, cues } = await req.json();

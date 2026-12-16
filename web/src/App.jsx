@@ -38,7 +38,7 @@ const AdaptiveCoach = lazy(() => import('./pages/mf/AdaptiveCoach.jsx'));
 const PersonalCoach = lazy(() => import('./pages/mf/PersonalCoach.jsx'));
 const Tour = lazy(() => import('./pages/mf/Tour.jsx'));
 const OwnerDashboard = lazy(() => import('./pages/mf/OwnerDashboard.jsx'));
-const secure = (page, premium=false) => <ProtectedRoute premium={premium}>{page}</ProtectedRoute>;
+const secure = page => <ProtectedRoute>{page}</ProtectedRoute>;
 export default function App() {
   useEffect(()=>{captureReferral();},[]);
   return <RouteLoadBoundary><Suspense fallback={<div className="app-loading" role="status">Opening GymIQ…</div>}>
@@ -49,7 +49,7 @@ export default function App() {
       <Route path="/terms" element={<Terms />} />
       <Route path="/glossary" element={<Glossary />} />
       <Route path="/skills" element={secure(<SkillProgress />)} />
-      <Route path="/onboarding" element={secure(<Onboard />,true)} />
+      <Route path="/onboarding" element={secure(<Onboard />)} />
       <Route path="/workout/run" element={secure(<WorkoutUpdateGuard><Run /></WorkoutUpdateGuard>)} />
       <Route path="/workout" element={secure(<Workout />)} />
       <Route path="/bank" element={secure(<Bank />)} />
@@ -57,22 +57,22 @@ export default function App() {
       <Route path="/more/health" element={secure(<HealthActivity />)} />
       <Route path="/insight" element={secure(<Insight />)} />
       <Route path="/owner" element={secure(<OwnerDashboard />)} />
-      <Route path="/coach/adaptive" element={secure(<AdaptiveCoach />,true)} />
-      <Route path="/coach" element={secure(<PersonalCoach />,true)} />
+      <Route path="/coach/adaptive" element={secure(<AdaptiveCoach />)} />
+      <Route path="/coach" element={secure(<PersonalCoach />)} />
       <Route path="/tour" element={secure(<Tour />)} />
       <Route path="/exercises" element={secure(<Exercises />)} />
-      <Route path="/workout/day/:dayId" element={secure(<Summary />,true)} />
+      <Route path="/workout/day/:dayId" element={secure(<Summary />)} />
       <Route path="/workout/session/free" element={secure(<WorkoutUpdateGuard><Session /></WorkoutUpdateGuard>)} />
       <Route path="/workout/session/:dayId" element={secure(<WorkoutUpdateGuard><Session /></WorkoutUpdateGuard>)} />
       <Route path="/workout/history" element={secure(<History />)} />
       <Route path="/workout/stats" element={secure(<Stats />)} />
       <Route path="/workout/achievements" element={secure(<Achievements />)} />
-      <Route path="/workout/patterns" element={secure(<TrainingPatterns />,true)} />
+      <Route path="/workout/patterns" element={secure(<TrainingPatterns />)} />
       <Route path="/workout/readiness" element={secure(<Readiness />)} />
       <Route path="/workout/partners" element={secure(<TrainingPartners />)} />
-      <Route path="/workout/reviews" element={secure(<ProgressReviews />,true)} />
-      <Route path="/workout/report" element={secure(<WeeklyReport />,true)} />
-      <Route path="/workout/analytics" element={secure(<Analytics />,true)} />
+      <Route path="/workout/reviews" element={secure(<ProgressReviews />)} />
+      <Route path="/workout/report" element={secure(<WeeklyReport />)} />
+      <Route path="/workout/analytics" element={secure(<Analytics />)} />
       <Route path="/workout/progress-story" element={<Navigate to="/workout/analytics" replace />} />
       <Route path="/workout/check-in" element={<Navigate to="/workout/analytics" replace />} />
       <Route path="/workout/history/:logId" element={secure(<Detail />)} />

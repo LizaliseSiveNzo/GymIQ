@@ -9,7 +9,7 @@ declare member public.memberships; first_exp timestamptz; id1 uuid; id2 uuid; li
 begin
  member:=public.ensure_membership(); first_exp:=member.expires_at;
  member:=public.ensure_membership();
- if member.expires_at<>first_exp then raise exception 'FAIL trial reset'; end if;
+ if member.expires_at<>first_exp or member.kind is distinct from 'free' or public.has_active_membership() then raise exception 'FAIL automatic trial'; end if;
  if (select count(*) from public.users)<>1 then raise exception 'FAIL profile isolation'; end if;
  begin
  update public.memberships set expires_at=now()+interval '100 years';
@@ -60,14 +60,12 @@ begin
  perform public.confirm_yoco_payment('launch-test-checkout','launch-test-payment','live');
  if expires<>(select expires_at from public.memberships where user_id='f9010000-0000-4000-8000-000000000001') then raise exception 'FAIL webhook retry extends twice'; end if;
 end $$;
-update public.memberships set expires_at=now()-interval '1 day' where user_id='f9010000-0000-4000-8000-000000000002';
+insert into public.memberships(user_id,kind,expires_at) values('f9010000-0000-4000-8000-000000000002','trial',now()-interval '1 day');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','f9010000-0000-4000-8000-000000000002',true);
 do $$ begin
- begin
+ if public.has_active_membership() then raise exception 'FAIL expired Premium'; end if;
  perform public.open_workout(null);
- raise exception 'FAIL expired membership can start workout';
- exception when insufficient_privilege then null; end;
  if (select count(*) from public.memberships)<>1 then raise exception 'FAIL membership isolation'; end if;
 end $$;
 reset role;
@@ -77,4 +75,4 @@ do $$ begin
  exists(select 1 from public.workout_logs where client_id='f9010000-0000-4000-8000-000000000001') then raise exception 'FAIL deletion cascade'; end if;
 end $$;
 rollback;
-select 'PASS: ownership, role protection, trial idempotency, programme atomicity/retry, session recovery, completion, export isolation, payment replay' as result;
+select 'PASS: ownership, role protection, free signup, programme atomicity/retry, session recovery, completion, export isolation, payment replay' as result;

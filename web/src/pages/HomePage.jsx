@@ -39,7 +39,7 @@ const features = [
   },
   {
     id:'food', title:'Calorie Bank', heading:'From plate to food diary',
-    copy:'Search South African foods, scan a barcode or snap a meal. Check the portion and calorie estimate before saving. See how much protein, carbohydrate and fat you’ve logged today, then schedule meals you eat regularly.',
+    copy:'Search South African foods or scan a barcode for free. Premium can also estimate a meal from a photo. Check the portion and calorie estimate before saving. See how much protein, carbohydrate and fat you’ve logged today, then schedule meals you eat regularly.',
     screens:[
       ['calorie-bank','Food diary','The Calorie Bank shows calories and macros for beef sirloin and brown rice'],
       ['snap-a-meal','Snap a meal','A chicken thigh photo with a calorie estimate and an editable serving size before logging'],
@@ -47,7 +47,7 @@ const features = [
   },
   {
     id:'coach', title:'AI coaching', heading:'Ask about your routine',
-    copy:'Ask Chat Coach how your training week looks. In this example it spots a gap in lower-body training and suggests how to adjust the split. Prefer to talk? Open Live Coach for a voice conversation, with an optional camera where available.',
+    copy:'With Premium, ask Chat Coach how your training week looks. In this example it spots a gap in lower-body training and suggests how to adjust the split. Prefer to talk? Open Live Coach for a voice conversation, with an optional camera where available.',
     screens:[
       ['chat-coach','Chat Coach','Chat Coach reviews a five-day routine and suggests balancing the training split'],
       ['live-coach','Live Coach','Live Coach connecting with controls for the microphone, camera and captions'],
@@ -103,9 +103,9 @@ function FeatureTour() {
 
 const questions = [
   ['What is GymIQ?', 'GymIQ is a workout tracker and calorie counter built for South Africa. Use it in your phone browser to plan training, record sets, log meals and see your progress. You can also add it to your home screen.'],
-  ['Can I keep using GymIQ after the trial?', 'Yes. You get seven days of Premium without a card. If you choose not to pay, freestyle workouts, history, exercise records and manual food logging stay free.'],
+  ['What can I do with GymIQ Free?', 'Build and schedule workouts, track runs, plan meals, scan barcodes and review your progress for free. Premium adds AI coaching, meal photo scans, AI meal planning, AI reviews and fresh video and recipe searches.'],
   ['How much does GymIQ Premium cost?', 'The introductory price is R100 for 30 days. Longer plans cost R300 for 90 days, R600 for 180 days or R1,200 for 365 days. Pay through Yoco and renew manually. There is no automatic debit.'],
-  ['How does food tracking work with South African meals?', 'Search the food database for local ingredients and products, or use a photo to estimate a meal. Check the serving size and adjust the entry to match your plate. Calories and macros are estimates.'],
+  ['How does food tracking work with South African meals?', 'Search the food database for local ingredients and products, or use Premium to estimate a meal from a photo. Check the serving size and adjust the entry to match your plate. Calories and macros are estimates.'],
   ['Can I use GymIQ at home?', 'Yes. Choose bodyweight movements, explore calisthenics skills or use Morning Drills. If you train in a gym, you can swap an exercise when the equipment you need is busy.'],
 ];
 function Plan({ premium=false, items }) {
@@ -113,7 +113,7 @@ function Plan({ premium=false, items }) {
     <h3>{premium?'Premium':'Free'}</h3>
     <p><strong>{premium?'R100':'R0'}</strong> {premium?'for 30 days · Introductory price':'No subscription needed'}</p>
     <ul>{items.map(item=><li key={item}><Icon name="check"/>{item}</li>)}</ul>
-    <Start>{premium?'Try Premium for 7 days':'Create a free account'}</Start>
+    <Start>{premium?'Create account to upgrade':'Create a free account'}</Start>
   </article>;
 }
 export default function HomePage() {
@@ -129,9 +129,9 @@ export default function HomePage() {
       <div className="gi-wrap gi-intro">
         <div className="gi-kicker">Built for South Africa</div>
         <h1>What did you lift<br/><em>last time?</em></h1>
-        <p>Check your previous sets without leaving your workout. GymIQ helps you plan your training with an AI coach and track calories in South African meals.</p>
+        <p>Check your previous sets without leaving your workout. Plan workouts, track runs and log South African meals for free. Add AI coaching when you want it.</p>
         <div className="gi-actions"><Start>Start free</Start><a href="#features">Explore features <Icon name="down"/></a></div>
-        <small>7 days of Premium free · No card needed</small>
+        <small>Free workout and meal planning · No card needed</small>
         <aside className="gi-record" aria-label="Example exercise record">
           <div><small>Incline bench press · Last session</small><strong>60 kg <span>× 8 reps</span></strong></div>
           <Icon name="workout"/>
@@ -151,8 +151,8 @@ export default function HomePage() {
       <section className="gi-wrap gi-section" id="plans">
         <div className="gi-kicker">Plans and pricing</div><h2>Start free. Choose later.</h2>
         <div className="gi-plans">
-          <Plan items={['Freestyle workouts and rest timers','Exercise records and history','Food diary and calorie targets','Up to 3 meal photo scans a day']}/>
-          <Plan premium items={['Everything in Free','Personal workout programmes','Daily meal plans and AI coaching','Advanced training analytics']}/>
+          <Plan items={['Personal workout programmes and schedules','GymIQ Run, rest timers and training partners','Exercise records, analytics and progress reports','Food diary, barcode lookup and meal plans','Quick commands, readiness and achievements']}/>
+          <Plan premium items={['Everything in Free','Chat Coach and Live Coach with optional camera','Meal and food label photo scans','AI meal plans and personalised AI reviews','Fresh recipe and exercise video searches']}/>
         </div>
         <p className="gi-note">Renew manually through Yoco. No automatic debit. AI features and photo scans are subject to availability and usage limits.</p>
       </section>

@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import {useEffect, useRef, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import images from '../../lib/exerciseImages.json';
@@ -16,12 +17,13 @@ export function InsightGuide({exercise,data,onClose,actions}){
  const [imageOpen,setImageOpen]=useState(false);const imageDialog=useRef(null);
  const [videos,setVideos]=useState([]);const [videoState,setVideoState]=useState('loading');const [attempt,setAttempt]=useState(0);
  useEffect(()=>{if(imageOpen)imageDialog.current?.showModal();else imageDialog.current?.close();},[imageOpen]);
- useEffect(()=>{let mounted=true;setVideos([]);setVideoState('loading');(async()=>{try{const {data:result,error}=await supabase.functions.invoke('insight-search',{body:{exercise_id:exercise.id}});if(error||!Array.isArray(result?.videos))throw Error();if(mounted){setVideos(result.videos.filter(v=>/^[A-Za-z0-9_-]{11}$/.test(v.id)&&typeof v.title==='string'));setVideoState('ready');}}catch{if(mounted)setVideoState('error');}})();return()=>{mounted=false};},[exercise.id,attempt]);
+ useEffect(()=>{let mounted=true;setVideos([]);setVideoState('loading');(async()=>{try{const {data:result,error}=await supabase.functions.invoke('insight-search',{body:{exercise_id:exercise.id}});if(error||!Array.isArray(result?.videos))throw Error();if(mounted){setVideos(result.videos.filter(v=>/^[A-Za-z0-9_-]{11}$/.test(v.id)&&typeof v.title==='string'));setVideoState(result.premium_required?'premium':'ready');}}catch{if(mounted)setVideoState('error');}})();return()=>{mounted=false};},[exercise.id,attempt]);
  const names=Object.fromEntries((data?.muscles||[]).map(x=>[x.id,x.name]));const equipment=Object.fromEntries((data?.equipment||[]).map(x=>[x.id,x.name]));const secondary=Object.keys(exercise?.secondary_muscle_fraction||{}).map(id=>names[id]||id);const image=images[exercise?.id];
  return <div className="insight-guide">{!actions&&<header className="insight-guide-header"><div><span className="insight-eyebrow">EXERCISE INSIGHT</span><h2>{exercise.name}</h2><p>{exercise.equipment_ids?.map(id=>equipment[id]||id).join(' · ')||'Equipment details unavailable'}</p></div><button type="button" className="insight-close" onClick={onClose} aria-label="Close exercise insight">×</button></header>}
  {image&&<dialog ref={imageDialog} className="insight-image-dialog" aria-label={`${exercise.name} illustration`} onClose={()=>setImageOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setImageOpen(false)}}><header><strong>{exercise.name}</strong><button type="button" className="insight-close" onClick={()=>setImageOpen(false)} aria-label="Close illustration">×</button></header><img src={image.src} alt={`${exercise.name} exercise illustration`}/></dialog>}
  <section className="insight-essentials"><span className="insight-eyebrow">THE ESSENTIALS</span><h3>How to do it</h3><p>{exercise.cue_text||'Instructions are not available for this exercise yet.'}</p></section>
  <section className="insight-videos"><div className="insight-videos-heading"><div><span className="insight-eyebrow">LEARN BY WATCHING</span><h3>Watch the movement</h3></div></div>
+ {videoState==='premium'&&<p>New video searches require <Link to="/more?upgrade=1#membership">GymIQ Premium</Link>.</p>}
  {videoState==='loading'&&<p role="status">Finding videos…</p>}
  {videoState==='error'&&<p role="status">Videos are temporarily unavailable. <button type="button" onClick={()=>setAttempt(n=>n+1)}>Try again</button></p>}
  {videoState==='ready'&&videos.length===0&&<p>No video results found for this exercise yet.</p>}

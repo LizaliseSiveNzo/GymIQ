@@ -1,7 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
-import useMembership from '../../hooks/useMembership.js';
 import {supabase} from '../../lib/supabaseClient.js';
 import {dayKey,weekStart,addDays,loadWorkoutWeek} from '../../lib/workoutWeek.js';
 import {loadRecentExerciseProgress} from '../../lib/loadExerciseProgress.js';
@@ -39,7 +38,7 @@ async function saveRating(user,log,lift,effort){
   if(error)throw error;
 }
 
-function LiftReview({lifts,log,plan,premium,user}){
+function LiftReview({lifts,log,plan,user}){
   const [index,select]=useState(0),[history,setHistory]=useState(),[effort,setEffort]=useState();
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[attempt,retry]=useState(0);
   const lift=lifts[index];
@@ -47,9 +46,9 @@ function LiftReview({lifts,log,plan,premium,user}){
     let active=true;
     setEffort(undefined);setHistory(undefined);setError('');
     loadRecentExerciseProgress(lift).then(data=>{if(active)setHistory(data);}).catch(()=>{if(active)setHistory(null);});
-    if(premium)getRating(user,log,lift).then(value=>{if(active)setEffort(value);}).catch(()=>{if(active)setEffort(null);});
+    getRating(user,log,lift).then(value=>{if(active)setEffort(value);}).catch(()=>{if(active)setEffort(null);});
     return ()=>{active=false;};
-  },[lift,log,premium,user,attempt]);
+  },[lift,log,user,attempt]);
   async function rate(value){
     if(busy||effort===value)return;
     setBusy(true);setError('');
@@ -66,7 +65,7 @@ function LiftReview({lifts,log,plan,premium,user}){
     </select>:<h2>{lift.name}</h2>}
     <div className="rc-result">{describeSets(lift.rows)}</div>
     <div className="rc-difference">{history===undefined?'Checking previous sets…':comparison(lift,log,history)}</div>
-    {premium&&effort!=null&&<>
+    {effort!=null&&<>
       <h3>How did this exercise feel?</h3>
       <div className="rc-buttons" role="group" aria-label="Save effort rating">
         {[['easy','Too easy'],['right','About right'],['hard','Too hard']].map(([value,label])=>
@@ -79,12 +78,7 @@ function LiftReview({lifts,log,plan,premium,user}){
   </section>;
 }
 
-function Next({plan,premium,retry}){
-  if(!premium)return <section className="rc-next">
-    <div className="rc-tag">Next session</div><h2>Pick up where you left off</h2>
-    <p>Open Records next time to see your sets. You can set a target now or leave it for later.</p>
-    <Link to="/workout/stats">Review targets →</Link>
-  </section>;
+function Next({plan,retry}){
   if(!plan)return <section className="rc-next">
     <h2>{plan===null?'Your workout is saved':'Checking your next session…'}</h2>
     {plan===null&&<><p>We couldn’t refresh your plan.</p><button onClick={retry}>Retry plan</button></>}
@@ -100,7 +94,6 @@ function Next({plan,premium,retry}){
 }
 
 export default function WorkoutRecap({log,user}){
-  const {premium,checking,member}=useMembership(user);
   const [today,setToday]=useState(dayKey),[attempt,retry]=useState(0),[plan,setPlan]=useState();
   const summary=useMemo(()=>recapSummary(log),[log]);
   useEffect(()=>{
@@ -108,12 +101,11 @@ export default function WorkoutRecap({log,user}){
     return ()=>clearInterval(timer);
   },[]);
   useEffect(()=>{
-    if(!premium)return;
     let active=true;
     setPlan(undefined);
     loadPlan(user,today).then(p=>{if(active)setPlan(p);}).catch(()=>{if(active)setPlan(null);});
     return ()=>{active=false;};
-  },[premium,user,today,attempt]);
+  },[user,today,attempt]);
   return <TabShell title="Workout recap" active="workout" showKicker={false}>
     <div className="rc">
       <div className="rc-nav"><Link to="/workout">← Workouts</Link>
@@ -131,8 +123,8 @@ export default function WorkoutRecap({log,user}){
         </div>
       </section>
       <div className="rc-grid">
-        {checking&&!member?<p role="status">Checking your plan…</p>:<Next premium={premium} plan={plan} retry={()=>retry(v=>v+1)}/>}
-        {summary.lifts.length>0&&<LiftReview lifts={summary.lifts} log={log} plan={plan} premium={premium} user={user}/>}
+        <Next plan={plan} retry={()=>retry(v=>v+1)}/>
+        {summary.lifts.length>0&&<LiftReview lifts={summary.lifts} log={log} plan={plan} user={user}/>}
       </div>
       <div className="rc-footer"><Link to="/workout/achievements">Achievement cards →</Link><Link to="/workout">Done</Link></div>
     </div>

@@ -17,7 +17,7 @@ The current frontend targets the GymIQ Supabase project. Use a separate project 
 
 ## Membership
 
-R100 for 30 days, renewed manually through Yoco. New customers receive a one-time 7-day trial. Access is confirmed by signed payment webhooks; the browser cannot write paid membership records.
+R100 for 30 days, renewed manually through Yoco. New accounts start free. Premium unlocks paid AI services. See [the feature split](docs/premium-access.md). Access is confirmed by signed payment webhooks; the browser cannot write paid membership records.
 
 ## Release
 

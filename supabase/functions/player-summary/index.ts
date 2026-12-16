@@ -22,6 +22,8 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!,
       { global: { headers: { Authorization: authHeader } } },
     );
+    const membership = await supabase.rpc('has_active_membership');
+    if (membership.error || membership.data !== true) return json({error: 'AI summaries require GymIQ Premium.'}, 403);
     let playerId: string | null = null;
     try { const body = await req.json(); playerId = body?.player_id ?? null; } catch (_e) { /* no body */ }
     const { data: ctx, error } = await supabase.rpc('player_ai_context', { p_player: playerId });

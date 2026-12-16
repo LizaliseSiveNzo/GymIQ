@@ -140,9 +140,9 @@ export default function MoreMenu() {
     </section> : <section id="membership" className="training-program account-panel">
       <span className="launch-eyebrow">GYMIQ MEMBERSHIP</span>
       <h2>{member?.kind==='owner'?'Owner access is active.':!member ? online?'Checking membership…':'Connect to check membership' : active ? member.kind === 'invite' ? 'Your invited premium access is active.' : member.kind === 'paid' ? 'Premium is active.' : 'Your premium trial is active.' : 'You’re on GymIQ Free.'}</h2>
-      {member?.kind==='owner'?<p>Full access to Workouts and Calorie Bank for your owner account.</p>:member && <p>{active ? 'Access until' : 'Access ended'} {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}.</p>}
+      {member?.kind==='owner'?<p>Your owner account includes Premium AI tools.</p>:active && <p>Access until {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}.</p>}
       {member?.kind!=='owner'&&<>
-      <p>Personalised programmes, daily meal plans, advanced reports and AI insights. Freestyle workouts and manual food logging stay free.</p>
+      <p>Workout and meal planning, GymIQ Run, barcode lookup and progress reports are free. Premium adds AI chat, Live Coach, food photo scans, AI meal plans and reviews, and fresh recipe and video searches.</p>
       <p><strong>Introductory price: R100 for 30 days.</strong> Renew manually through Yoco when you choose — no automatic debit. Longer plans extend your remaining access.</p>
       <PricingPlans selected={plan} busy={!!busy} onSelect={setPlan} />
       <button className="btn btn-primary btn-block" disabled={!!busy||!online} onClick={() => run('checkout', () => checkout(plan))}>{busy === 'checkout' ? 'Opening Yoco…' : `${active && member?.kind === 'paid' ? 'Add' : 'Get'} ${planById(plan).name.toLowerCase()} with Yoco ↗`}</button>

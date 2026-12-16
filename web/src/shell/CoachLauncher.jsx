@@ -1,3 +1,4 @@
+import {useAccess} from '../context/Membership.js';
 import {lazy, Suspense, useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import CanopyLight from './CanopyLight.jsx';
@@ -16,11 +17,12 @@ function CoachGlyph({name}) {
 }
 
 export default function CoachLauncher({context}) {
+  const {premium}=useAccess();
   const [menu,setMenu]=useState(false),[live,setLive]=useState(false);
   const [quick,setQuick]=useState(false);
   const container=useRef(null);
   const hold=useRef(null),held=useRef(false),start=useRef(null);
-  const inWorkout=context?.kind==='workout';
+  const inWorkout=context?.kind==='workout'&&premium;
   useEffect(()=>{
     function outside(e){if(container.current&&!container.current.contains(e.target))setMenu(false);}
     function escape(e){if(e.key==='Escape')setMenu(false);}
@@ -43,10 +45,10 @@ export default function CoachLauncher({context}) {
     {!live&&<div className="coach-launcher" ref={container}>
       {menu && <div className="coach-launcher-menu" id="coach-choices" role="group" aria-label="Coach options">
         <button type="button" onClick={openQuick}><CoachGlyph name="mic"/>Quick command<CoachGlyph name="next"/></button>
-        <button type="button" className="coach-live-choice" onClick={()=>{setMenu(false);setLive(true);}}>
+        {premium?<button type="button" className="coach-live-choice" onClick={()=>{setMenu(false);setLive(true);}}>
           <CanopyLight/><CoachGlyph name="live"/>Talk with Live coach
           <span className="coach-signal" aria-hidden="true"><i/><i/><i/><i/><i/></span>
-        </button>
+        </button>:<Link to="/more?upgrade=1#membership" onClick={()=>setMenu(false)}><CoachGlyph name="live"/>Live Coach · Premium<CoachGlyph name="next"/></Link>}
         <Link to="/coach" onClick={()=>setMenu(false)}><CoachGlyph name="chat"/>Open coach chat<CoachGlyph name="next"/></Link>
         <small className="coach-launcher-hint">Tip: hold the coach button for a quick command.</small>
       </div>}

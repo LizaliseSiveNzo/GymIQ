@@ -1,3 +1,4 @@
+import PremiumPaywall from '../../components/ui/PremiumPaywall.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import CanopyLight from '../../shell/CanopyLight.jsx';
@@ -16,7 +17,7 @@ import {reportClientIssue} from '../../lib/clientIssues.js';
 import {resolveCoachRequest} from '../../lib/coachRetry.js';
 import LiveCoach from '../../components/ui/LiveCoach.jsx';
 import CoachCheckIn from '../../components/ui/CoachCheckIn.jsx';
-import useMembership from '../../hooks/useMembership.js';
+import {useAccess} from '../../context/Membership.js';
 import './personalCoach.css';
 
 async function invoke(body){
@@ -63,8 +64,9 @@ export default function PersonalCoach(){
  const requestKey=`gymiq-view-v1:${profile.id}:coach-pending`;
  const cloudAudio=useRef(null),readingVersion=useRef(0);
  const selectedVoice=chooseCoachVoice(voices);
- const {member:membership,premium}=useMembership(profile?.id);
+ const {member:membership,premium,checking}=useAccess();
  const isOwner=membership?.kind==='owner';
+ const waitingForAccess=checking&&!membership;
  useEffect(()=>{
   try{const saved=JSON.parse(sessionStorage.getItem(requestKey)||'null');if(saved?.id&&saved?.prompt){request.current=saved;setMessage(saved.prompt);}}catch{/* In-memory retry remains available. */}
   return()=>{request.current=null;};
@@ -91,9 +93,14 @@ export default function PersonalCoach(){
   saveView(profile.id,'coach-turns',{turns,proposals:actions});
  }
  useEffect(()=>{let mounted=true;
+  if(waitingForAccess)return;
   const cachedAccess=readView(profile.id,'coach-access'),cachedTurns=readView(profile.id,'coach-turns');
   if(cachedAccess?.data)setAccess(cachedAccess.data);
   if(cachedTurns?.data){setTurns(cachedTurns.data.turns||[]);setProposals(cachedTurns.data.proposals||[]);}
+  if(!premium){
+   void refresh().catch(()=>{if(mounted)setError('Could not load previous conversations.');});
+   return()=>{mounted=false;};
+  }
   invoke({action:'status'}).then(result=>{
    if(!mounted)return;
    setAccess(result);saveView(profile.id,'coach-access',result);setError('');
@@ -102,7 +109,7 @@ export default function PersonalCoach(){
   return()=>{mounted=false;};
  // The signed-in profile is the boundary for all coach data.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[profile.id,accessAttempt]);
+ },[profile.id,accessAttempt,premium,waitingForAccess]);
  useEffect(()=>{
   const stop=()=>{voice.current?.abort();voice.current=null;setListening(false);};
   const hidden=()=>{if(document.hidden){stop();stopReading();}};document.addEventListener('visibilitychange',hidden);
@@ -152,7 +159,7 @@ export default function PersonalCoach(){
  async function readReply(id,text){
   stopReading();const version=readingVersion.current;
   const fallback=(error)=>{if(readingVersion.current!==version)return;if(error)reportClientIssue(profile.id,'speech_failed');speakDevice(text,version,id);};
-  if(voiceUri==='gemini'&&navigator.onLine){
+  if(premium&&voiceUri==='gemini'&&navigator.onLine){
    if(!await requestAiConsent('speech')||readingVersion.current!==version)return;
    setReadingId(id);
    cloudAudio.current ||= createCoachAudio({load:loadSpeech});
@@ -172,6 +179,19 @@ export default function PersonalCoach(){
   voice.current?.abort();voice.current=null;setListening(false);
   stopReading();setLiveContext(context);setVoiceOpen(true);
  }
+ if(!premium)return <TabShell scene={dailyScene('chat')} title="Coach" showTitle showCoachFab={false}>
+  {waitingForAccess?<p role="status">Checking your GymIQ access…</p>:<>
+   <Link className="coach-adaptive-entry" to="/coach/adaptive">Adaptive Coach <span>Review my training →</span></Link>
+   <CoachCheckIn autoOpen={new URLSearchParams(location.search).get('checkin')==='1'}/>
+   <PremiumPaywall feature="AI coaching"/>
+   {error&&<p role="alert">{error}</p>}
+   {turns.length>0&&<details className="mf-card"><summary>Previous conversations</summary>
+    {turns.map(turn=><article key={turn.id}><strong>{turn.prompt}</strong>
+      {turn.reply&&<><p>{turn.reply}</p>{globalThis.speechSynthesis&&<button className="btn btn-ghost" onClick={()=>readingId===turn.id?stopReading():readReply(turn.id,turn.reply)}>{readingId===turn.id?'Stop reading':'Read aloud'}</button>}</>}
+    </article>)}
+   </details>}
+  </>}
+ </TabShell>;
  const activity=listening?'listening':readingId?'reading':busy==='chat'?'thinking':'idle';
  return <TabShell scene={dailyScene('chat')} title="Chat Coach" showKicker={false} showCoachFab={false}
   headerTitle={<h1 className="coach-title">Chat Coach</h1>}

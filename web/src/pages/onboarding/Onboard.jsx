@@ -309,7 +309,7 @@ export default function Onboard() {
     valid: (f) => !!f.disclaimer_agreed, nextLabel: 'Enter GymIQ',
     node: (f, st) => (
       <>
-        <div className="prev-card" style={{ marginBottom: 16 }}><h4>Your 7-day premium trial is ready</h4><p>Personalised programmes, daily meal plans and progress reports. Manage your membership in Account. No automatic debit.</p></div>
+        <div className="prev-card" style={{ marginBottom: 16 }}><h4>Your training plan is free</h4><p>Plan meals, schedule workouts and review progress at no cost. For AI coaching and food photo scans, see Premium in Account.</p></div>
         <Disclaimer f={f} st={st} />
       </>
     ),

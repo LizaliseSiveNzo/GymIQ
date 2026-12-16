@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import {useEffect,useRef,useState} from 'react';
 import './addFoodSheet.css';
 
@@ -12,7 +13,7 @@ export const ADD_FOOD_CAMERA_CHOICES=[
  {key:'gallery',title:'Choose photos',detail:'Select from your device'},
 ];
 
-export default function AddFoodSheet({onClose,onSearch,onRecent,onCamera,onGallery,onVoice,recentContent,day,feedback}) {
+export default function AddFoodSheet({premium=false,onClose,onSearch,onRecent,onCamera,onGallery,onVoice,recentContent,day,feedback}) {
  const dialog=useRef(null);
  const [view,setView]=useState('main');
  const handlers={search:onSearch,recent:()=>{if(recentContent)setView('recent');else onRecent?.();},camera:()=>setView('camera'),voice:onVoice};
@@ -21,9 +22,9 @@ export default function AddFoodSheet({onClose,onSearch,onRecent,onCamera,onGalle
  return <dialog ref={dialog} className="add-food-sheet" aria-labelledby="add-food-title" onCancel={event=>{event.preventDefault();onClose();}}>
   <div className="add-food-sheet-heading"><div>{view!=='main'&&<button type="button" className="add-food-sheet-back" onClick={()=>setView('main')}>‹ Back</button>}<h2 id="add-food-title">{view==='recent'?'Recent & saved':view==='camera'?'Add a photo':'Add food'}</h2>{view==='main'&&day&&<p className="add-food-sheet-date">Logging for {day}</p>}</div><button type="button" className="add-food-sheet-close" aria-label="Close" onClick={onClose}>×</button></div>
   {feedback&&<p className={feedback.error?'inline-error':'nutrition-notice'} role={feedback.error?'alert':'status'}>{feedback.text}</p>}
-  {view==='recent'?<div className="add-food-sheet-recent">{recentContent}</div>:view==='camera'?<div className="add-food-sheet-options">{ADD_FOOD_CAMERA_CHOICES.map(option=><button type="button" key={option.key} className="add-food-sheet-option" onClick={cameraHandlers[option.key]}><span className="add-food-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{option.key==='camera'?<><path d="M4 7.5h3.3L9 5.3h6l1.7 2.2H20v11.3H4z"/><circle cx="12" cy="13.1" r="3.1"/></>:<><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 4.5-4 3 2.5 3.5-4 5 5"/></>}</svg></span><span className="add-food-sheet-option-text"><strong>{option.title}</strong><small>{option.detail}</small></span><span className="add-food-sheet-arrow" aria-hidden="true">›</span></button>)}</div>:<div className="add-food-sheet-options">{options.map(option=><button type="button" key={option.key} className="add-food-sheet-option" onClick={handlers[option.key]}>
+  {view==='recent'?<div className="add-food-sheet-recent">{recentContent}</div>:view==='camera'&&!premium?<div className="add-food-sheet-options"><p>Premium estimates portions and reads food labels from photos. You can search foods and scan barcodes for free.</p><Link className="btn btn-primary" to="/more?upgrade=1#membership">See Premium</Link><button className="btn btn-secondary" onClick={onSearch}>Search food</button></div>:view==='camera'?<div className="add-food-sheet-options">{ADD_FOOD_CAMERA_CHOICES.map(option=><button type="button" key={option.key} className="add-food-sheet-option" onClick={cameraHandlers[option.key]}><span className="add-food-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{option.key==='camera'?<><path d="M4 7.5h3.3L9 5.3h6l1.7 2.2H20v11.3H4z"/><circle cx="12" cy="13.1" r="3.1"/></>:<><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 4.5-4 3 2.5 3.5-4 5 5"/></>}</svg></span><span className="add-food-sheet-option-text"><strong>{option.title}</strong><small>{option.key==='camera'&&!premium?'Photo scans · Premium':option.detail}</small></span><span className="add-food-sheet-arrow" aria-hidden="true">›</span></button>)}</div>:<div className="add-food-sheet-options">{options.map(option=><button type="button" key={option.key} className="add-food-sheet-option" onClick={handlers[option.key]}>
    <span className="add-food-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{option.icon}</svg></span>
-   <span className="add-food-sheet-option-text"><strong>{option.title}</strong><small>{option.detail}</small></span><span className="add-food-sheet-arrow" aria-hidden="true">›</span>
+   <span className="add-food-sheet-option-text"><strong>{option.title}</strong><small>{option.key==='camera'&&!premium?'Photo scans · Premium':option.detail}</small></span><span className="add-food-sheet-arrow" aria-hidden="true">›</span>
   </button>)}</div>}
  </dialog>;
 }
