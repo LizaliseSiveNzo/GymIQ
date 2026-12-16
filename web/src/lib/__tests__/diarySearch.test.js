@@ -13,7 +13,7 @@ const context={foods,kitchen,exercises:[],diet:'regular',excludes:[]};
 const library=pilotLibrary(context);
 const live=q=>catalogueMatches(library,{kind:'foods',terms:[q]}).matches;
 it('keeps new IDs unique and identical to the data migration',()=>{
- const sql=readFileSync(new URL('../../../../supabase/migrations/20261216145207_extend_diary_catalogue.sql',import.meta.url),'utf8');
+ const sql=readFileSync(new URL('../../../../supabase/migrations/20261216150156_extend_diary_catalogue.sql',import.meta.url),'utf8');
  const data=JSON.parse(sql.split('$foods$')[1]);
  expect(new Set(foods.map(f=>f.id)).size).toBe(foods.length);
  expect(data).toEqual(foods.filter(f=>f.diary_only));
