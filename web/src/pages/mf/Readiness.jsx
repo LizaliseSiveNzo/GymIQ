@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import TabShell from '../../shell/TabShell.jsx';
@@ -30,7 +31,7 @@ function CheckIn({user,date,initial}){
       report('Couldn’t save on this device. You can still choose your readiness when you start a workout.');
       return;
     }
-    setSaved(draft);edit(false);report('');
+    markFeature('readiness');setSaved(draft);edit(false);report('');
   }
   function clear(){
     if(!clearCheckIn(user)){report('Couldn’t clear the check-in on this device.');return;}

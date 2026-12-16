@@ -4,6 +4,7 @@
  */
 
 import { Navigate, useLocation } from 'react-router-dom';
+import {ResearchProvider} from '../context/Research.jsx';
 import {Membership} from '../context/Membership.js';
 import useMembership from '../hooks/useMembership.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -34,5 +35,7 @@ export default function ProtectedRoute({ roles, children }) {
   if (roles && !roles.includes(role)) return <Navigate to="/login" replace />;
 
   if (!session.demo && profile && !profile.onboarded_at && !['/onboarding','/more','/owner'].includes(location.pathname))return <Navigate to="/onboarding" replace/>;
-  return <Membership.Provider value={access}>{children}</Membership.Provider>;
+  return <Membership.Provider value={access}>
+    <ResearchProvider user={session.demo?null:profile?.id} access={access}>{children}</ResearchProvider>
+  </Membership.Provider>;
 }

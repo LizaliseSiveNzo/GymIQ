@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 /*
  * Copyright © 2026 Lizalise Nzo. All rights reserved.
  * GymIQ — proprietary and confidential. See LICENSE.
@@ -518,6 +519,7 @@ export default function SessionPlayer() {
       const { error } = await supabase.rpc('finish_workout', { p_log: logIdRef.current,
         p_duration: timer.getSeconds(), p_day: today, p_prs: summary.prs });
       if (error) throw error;
+      markFeature('finish');
       timer.complete();forgetWorkout(profile.id,logIdRef.current);
       if(readView(profile.id,runningKey)?.data?.log===logIdRef.current)removeView(profile.id,runningKey);
       try { localStorage.removeItem(`gymiq_session_${profile.id}_${logIdRef.current}`); } catch { /* ignore */ }
@@ -611,7 +613,7 @@ export default function SessionPlayer() {
 
   const restTimer=(
       <SessionTiming defaultSeconds={sessionRestSeconds(active?.scheme,DEFAULT_SCHEME.restSeconds)} restSpan={restSpan}
-        onStartRest={seconds=>{if (!hasPhoneTimers()) void bellRef.current.unlock();beginRest(seconds);}} timer={timer.clock} soundOn={soundOn} restComplete={restComplete}
+        onStartRest={seconds=>{markFeature('rest');if (!hasPhoneTimers()) void bellRef.current.unlock();beginRest(seconds);}} timer={timer.clock} soundOn={soundOn} restComplete={restComplete}
         onPause={pauseSession} onResume={resumeSession}
         onAddRest={() => {setRestSpan(s=>(s||Math.ceil(timer.clock.read().restMs/1000))+15);timer.addRest(15);}}
         onSkipRest={() => { setRestComplete(false); timer.changeRest(0); bellRef.current.stop(); }}

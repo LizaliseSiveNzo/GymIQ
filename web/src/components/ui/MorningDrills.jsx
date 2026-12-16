@@ -1,3 +1,4 @@
+import {useResearchView} from '../../context/Research.jsx';
 import {exerciseScene, sceneStyle} from '../../lib/scenes.js';
 import exerciseImages from '../../lib/exerciseImages.json';
 import { useEffect, useState } from 'react';
@@ -93,6 +94,7 @@ export default function MorningDrills() {
 export function MorningDrillsCard({selected,loaded,picker,busy,notice,demo,daily,onTogglePicker,onToggle,onSave}) {
   const [expanded,setExpanded]=useState(false);
   const configured=selected.length>=3;
+  useResearchView(configured&&expanded&&!picker?'view_drills':null);
   return (
     <section className="morning-drills">
       <div className="canopy-workout drill-cover" style={sceneStyle(exerciseScene(daily?.[0]) || 'drills')}>

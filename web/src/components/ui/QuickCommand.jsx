@@ -1,4 +1,5 @@
-﻿import {useCallback,useEffect,useRef,useState} from 'react';
+﻿import {markFeature} from '../../lib/featureResearch.js';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {speechRecognitionClass,startCoachDictation} from '../../lib/coachVoice.js';
 import {requestAiConsent,getAiConsent} from '../../lib/aiConsent.js';
@@ -66,7 +67,7 @@ export default function QuickCommand({onClose,defaultDay}) {
  async function confirm(){
   if(!chosen||busy||!validAmount||Math.round(chosen.kcal)<1)return;
   setError('');setBusy('save');setAttempted(true);request.current ||= crypto.randomUUID();
-  try{const {executeQuickCommand}=await import('../../lib/quickCommand.js');const value=await executeQuickCommand({client:supabase,foodId:selected,...(volume?{ml:amount}:{grams:amount}),slot,day:result.day,requestId:request.current});if(mounted.current)setSaved(value);}
+  try{const {executeQuickCommand}=await import('../../lib/quickCommand.js');const value=await executeQuickCommand({client:supabase,foodId:selected,...(volume?{ml:amount}:{grams:amount}),slot,day:result.day,requestId:request.current});markFeature('quick');markFeature('food');if(mounted.current)setSaved(value);}
   catch(e){if(mounted.current)setError(e.message||'Could not save. Check your connection and retry.');}
   finally{if(mounted.current)setBusy('');}
  }

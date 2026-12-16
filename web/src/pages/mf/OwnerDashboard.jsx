@@ -1,3 +1,4 @@
+import FeatureReport from './FeatureReport.jsx';
 import OwnerAccessCodes from '../../components/ui/OwnerAccessCodes.jsx';
 import PaymentReview from '../../components/ui/PaymentReview.jsx';
 import {useEffect,useRef,useState} from 'react';
@@ -14,7 +15,7 @@ const count=n=>Number(n||0).toLocaleString('en-ZA');
 const date=value=>value?new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'}).format(new Date(value)):'—';
 const percent=(value,total)=>total?`${Math.round(value/total*100)}%`:'—';
 
-export function OwnerReport({data,loading,error,filters,onFilters,onRefresh}){
+export function OwnerReport({refresh,data,loading,error,filters,onFilters,onRefresh}){
  const [metric,setMetric]=useState('active'),[selected,setSelected]=useState(null);
  const [source,setSource]=useState(''),[share,setShare]=useState(''),[message,setMessage]=useState('');
  const s=data?.summary||{},daily=data?.daily||[],maximum=Math.max(1,...daily.map(d=>Number(d[metric])));
@@ -31,6 +32,7 @@ export function OwnerReport({data,loading,error,filters,onFilters,onRefresh}){
    <PaymentReview/>
    <p className="owner-updated subtle">Updated {new Intl.DateTimeFormat('en-ZA',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Johannesburg'}).format(new Date(data.as_of))} SAST · {count(data.excluded_accounts)} owner/test accounts excluded</p>
    <div className="owner-metrics">{stats.map(([label,value,detail])=><section className="mf-card" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></section>)}</div>
+   <FeatureReport refresh={refresh}/>
    <section className="mf-card"><h2>Live coach API costs</h2>{data.live_cost?<><p className="subtle">This calendar month · includes owner and test use · starts when tracking was enabled</p><dl className="owner-key-values"><div><dt>Estimated Google cost</dt><dd>${Number(data.live_cost.estimated_usd).toFixed(4)} USD</dd></div><div><dt>Live time reserved</dt><dd>{(Number(data.live_cost.reserved_seconds)/60).toFixed(1)} min</dd></div><div><dt>People using Live</dt><dd>{count(data.live_cost.users)}</dd></div><div><dt>Reported conversation turns</dt><dd>{count(data.live_cost.reported_turns)}</dd></div><div><dt>Blocks with no reported turns</dt><dd>{count(data.live_cost.leases-data.live_cost.leases_with_turns)}</dd></div><div><dt>Turns with incomplete usage details</dt><dd>{count(data.live_cost.incomplete_turns)}</dd></div></dl><p className="subtle">Estimate from token details reported by the app at Google’s published Gemini 3.8 Live rates. Interrupted calls, missing reports, tool usage and other API services may add costs. Confirm charges in Google billing; this is not total business profit and does not include fees, taxes or hosting.</p></>:<p className="subtle">Live cost tracking is temporarily unavailable.</p>}</section>
    <section className="mf-card"><h2>Photo scan usage</h2>{data.photo_usage?<><p className="subtle">This calendar month · includes owner and test use · tracking starts with this update</p><dl className="owner-key-values"><div><dt>Attempts reserved</dt><dd>{count(data.photo_usage.attempts)} / 10,000</dd></div><div><dt>Successful</dt><dd>{count(data.photo_usage.successes)}</dd></div><div><dt>Unrecognised</dt><dd>{count(data.photo_usage.unrecognised)}</dd></div><div><dt>Provider errors or unfinished</dt><dd>{count(Number(data.photo_usage.provider_errors)+Number(data.photo_usage.unfinished))}</dd></div><div><dt>Reported tokens</dt><dd>{count(data.photo_usage.total_tokens)}</dd></div><div><dt>Attempts without token details</dt><dd>{count(data.photo_usage.missing_usage)}</dd></div></dl><p className="subtle">Failed or interrupted attempts may still be billed. Token details can be incomplete; check Google billing for actual charges. The scan limit does not cap other Google API costs.</p></>:<p className="subtle">Photo scan usage is temporarily unavailable.</p>}</section>
    <section className="mf-card owner-trends"><div className="owner-section-heading"><h2>Growth & activity</h2><div className="owner-segments">{[['active','Active users'],['signups','Sign-ups']].map(([key,label])=><button key={key} type="button" className={`btn ${metric===key?'btn-primary':'btn-ghost'}`} aria-pressed={metric===key} onClick={()=>{setMetric(key);setSelected(null);}}>{label}</button>)}</div></div><p className="subtle">Last 28 days · South African calendar dates</p>
@@ -66,6 +68,6 @@ export default function OwnerDashboard(){
   },filters.search?350:0);
   return()=>{active=false;clearTimeout(timer);};
  },[profile?.id,filters,refresh]);
- return <TabShell active="more" title="Owner dashboard"><Link className="btn btn-ghost" to="/more">← Account</Link>{denied?<section className="mf-card"><h1>Owner access required</h1><p>This dashboard is available only to the GymIQ owner.</p></section>:<OwnerReport data={data} loading={loading} error={error} filters={filters} onFilters={setFilters} onRefresh={()=>setRefresh(n=>n+1)}/>}</TabShell>;
+ return <TabShell active="more" title="Owner dashboard"><Link className="btn btn-ghost" to="/more">← Account</Link>{denied?<section className="mf-card"><h1>Owner access required</h1><p>This dashboard is available only to the GymIQ owner.</p></section>:<OwnerReport refresh={refresh} data={data} loading={loading} error={error} filters={filters} onFilters={setFilters} onRefresh={()=>setRefresh(n=>n+1)}/>}</TabShell>;
 }
 

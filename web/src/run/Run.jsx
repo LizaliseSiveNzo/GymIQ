@@ -1,3 +1,4 @@
+import {markFeature} from '../lib/featureResearch.js';
 import {useEffect,useRef,useState} from 'react'
 import {MainDock} from '../shell/TabShell.jsx'
 import CoachLauncher from '../shell/CoachLauncher.jsx'
@@ -163,7 +164,7 @@ export function RunPage({id}){
     saved.record=!!(five && last?.best5 && five<last.best5)
     saved.best5=five?Math.min(last?.best5||Infinity,five):last?.best5
     if(persist(key,saved))persist(draft,null)
-    setRun(saved);setLast(saved);setMode('recap');setMessage('')
+    markFeature('run');setRun(saved);setLast(saved);setMode('recap');setMessage('')
     window.scrollTo(0,0)
   }
   function reset(){

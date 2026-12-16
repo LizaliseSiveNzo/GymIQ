@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {requestAiConsent} from '../../lib/aiConsent.js';
@@ -99,6 +100,7 @@ export default function MealCalendar({premium=false,userId,goal,day,today,dated,
       const revision={user_id:userId,starts_on:day,weekday:key,plan,target:reset?null:display.target};
       const {data,error}=await supabase.from(table).insert(revision).select().single();
       if(error||!data)throw Error('Could not save your schedule. Check your connection and try again.');
+      markFeature('meal_plan');
       setLoaded(prev=>({...prev,rows:[...prev.rows,data]}));
       setDraft(null);
       setMessage(reset?'Using the daily plan again.':key===EVERY_DAY?'Daily plan saved. Custom weekdays stay the same.':name+'s updated from '+pretty(day)+'.');

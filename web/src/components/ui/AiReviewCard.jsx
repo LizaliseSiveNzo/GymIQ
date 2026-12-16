@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import {Link} from 'react-router-dom';
 import {useAccess} from '../../context/Membership.js';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ export default function AiReviewCard({ domain }) {
       const {data,error}=await supabase.functions.invoke('gymiq-review',{body:{domain,day,offset:date.getTimezoneOffset(),consent:withAi,...(withAi?{privacy_consent:'review-v1'}:{})}});
       if(error)throw error;
       if(!data?.review||!data?.snapshot)throw new Error('Invalid review');
+      if(!withAi)markFeature('review');
       setResult(data);
     }catch{setError('Your review could not be loaded. Please try the basic review or retry later.');}
     finally{setBusy(false);}

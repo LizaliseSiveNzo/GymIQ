@@ -27,3 +27,13 @@ The privacy notice describes owner reporting, referral attribution and diagnosti
 ## Verification
 
 `scripts/verification/owner-dashboard.sql` creates temporary customers/payments/activity in a transaction, checks revenue, activity, cancelled-workout exclusion, week-two retention, referrals, search, pagination, account exclusions, access control and diagnostic throttling, then rolls everything back. It requires existing owner provisioning. Referral and nonblocking diagnostics tests run with the normal web test suite. Customer and owner isolation must also be checked through the deployed Edge Function.
+
+## Optional free feature research
+
+The owner dashboard ranks opted-in accounts by repeat use, independently of the customer filters. By default, the first three qualifying features are those used by the most people on five or more of the last seven complete South African days. Switch to all seven days, use across at least three of four seven-day periods, or total reach. Rank actions and views separately when comparing tools. One account may use multiple tools on the same day. The feature list requires at least five participants per feature. A small or self-selected group can give a misleading ranking.
+
+The workout invitation and Account switch control this study. No events are buffered before consent or for offline replay. The database checks consent, caller identity, active membership and exclusions at write time. Test accounts, owners and mock records are excluded. Results reflect free use at the time of activity even after someone upgrades. Turning the switch off erases the account's activity rows. The next report or accepted event prunes days older than the rolling window. Account deletion cascades to both tables.
+
+Feature keys live in web/src/lib/featureResearch.js and the SQL allowlist. Views require eight uninterrupted visible seconds on the selected screen. They can include loading time. Saving a set or food entry counts once durably queued, even if later undone. The finish action counts only confirmed workout completions. A quick food entry counts for both Quick Command and food logging. Automatic rest timers are excluded. Run card exports measure successful handoff, not publication. No retrospective backfill or interpretation of pre-consent usage.
+
+Verify with scripts/verification/feature-research.sql inside its rollback transaction. Compare the rankings after four full weeks. Before charging for a popular action, test an optional paid improvement and measure actual purchases and continued free use.

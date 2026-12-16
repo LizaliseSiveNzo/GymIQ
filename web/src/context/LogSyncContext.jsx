@@ -1,3 +1,4 @@
+import {markFeature} from '../lib/featureResearch.js';
 import {reportClientIssue} from '../lib/clientIssues.js';
 import {createContext,useContext,useEffect,useState,useRef} from 'react';
 import {useAuth} from './AuthContext.jsx';
@@ -28,6 +29,7 @@ export function LogSyncProvider({children}){
  async function enqueue(kind,payload,id){
   if(!userId)throw Error('Sign in before logging.');
   const entry=await queueLog(userId,kind,payload,id);
+  if(kind==='food'||kind==='set')markFeature(kind==='food'?'food':'sets');
   // The durable save is the acknowledgement. A follow-up UI read must not turn
   // an already saved entry into an apparent failure or leave its row locked.
   setPending(rows=>[...rows.filter(row=>row.id!==entry.id),entry]);setError('');

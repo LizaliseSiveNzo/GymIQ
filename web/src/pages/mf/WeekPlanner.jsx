@@ -1,3 +1,4 @@
+import {markFeature} from '../../lib/featureResearch.js';
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
 import {readView,saveView} from '../../lib/deviceCache.js';
@@ -32,6 +33,7 @@ export function useTrainingSchedule(user,programme,week,offline,retry) {
     const row={user_id:user,programme_id:programme,starts_on:date,slots};
     const {error}=await supabase.from('training_schedules').upsert(row,{onConflict:'user_id,programme_id,starts_on'});
     if(error)throw error;
+    markFeature('schedule');
     const rows=[row,...state.rows.filter(r=>r.starts_on!==date)].sort((a,b)=>b.starts_on.localeCompare(a.starts_on));
     saveView(user,key,rows);
     setState({scope,rows,ready:true});
