@@ -4,7 +4,7 @@ The product now centres on Workouts, with Calorie Bank as its second core sectio
 
 ## Offer
 
-R100 buys 30 days. Renewals are manual through Yoco; there is no recurring card debit. A one-time 7-day trial starts on first authenticated access. Confirmed early renewals add 30 days to remaining access. Expired users keep Account, export and read-only workout history. Database write policies enforce membership for core workout and bank tables.
+R100 buys 30 days. Renewals are manual through Yoco; there is no recurring card debit. New users start free. Existing trials and paid access remain valid until expiry. See [free and Premium access](premium-access.md).
 
 ## Backend already deployed
 
@@ -45,7 +45,7 @@ Support notification emails go to the operator-confirmed `Lizalisenzo@gmail.com`
 
 - Production build and unit suite, including six payment-signature tests.
 - Phone-size landing/signup inspection with no horizontal overflow.
-- `supabase/tests/launch_security.sql`: transaction-scoped fixtures, completely rolled back. Covers account isolation, forbidden role/membership updates, one-time trials, atomic programme rollback, retry idempotency, session reuse/completion, export isolation, more than 100 food entries, monthly deposit reuse, expired write denial, payment replay and account-deletion cascades.
+- `supabase/tests/launch_security.sql`: transaction-scoped fixtures, completely rolled back. Covers account isolation, forbidden role/membership updates, free signup, atomic programme rollback, retry idempotency, session reuse/completion, export isolation, more than 100 food entries, monthly deposit reuse, expired access fallback, payment replay and account-deletion cascades.
 
 ## Release gates still requiring real accounts
 

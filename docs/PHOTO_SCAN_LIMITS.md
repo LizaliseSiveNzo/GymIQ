@@ -2,8 +2,7 @@
 
 Each accepted photo analysis reserves a request before Google is contacted. The
 reservation remains counted if the request fails, times out, is interrupted,
-or does not identify a food. Free accounts have three attempts per South
-African calendar day. All accounts share a maximum of 500 attempts per day and
+or does not identify a food. Scans require active Premium access. Premium accounts share a maximum of 500 attempts per day and
 10,000 per month; those interim limits live in `reserve_photo_scan` and should
 be reviewed as the customer base and provider prices change. All accounts are
 also limited to 10 attempts per minute. Manual food logging remains available.

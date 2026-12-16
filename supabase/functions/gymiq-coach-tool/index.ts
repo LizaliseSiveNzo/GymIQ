@@ -28,6 +28,11 @@ Deno.serve(async (req:Request) => {
     if (!Number.isInteger(offset)||Math.abs(offset)>840) return json({error:'Please check your device time zone.'},400);
     if (body.request_id!==undefined&&!validLiveUuid(body.request_id)) return json({error:'Please retry that request.'},400);
     const scoped = createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:req.headers.get('Authorization')!}},auth:{persistSession:false}});
+    const today=new Date(Date.now()-offset*60000).toISOString().slice(0,10);
+    if (!confirming && name==='get_weekly_checkin') {
+      const {facts}=await buildCoachContext(scoped,{userId:user.id,day:today,offset});
+      return json({status:'ok',day:today,coverage:facts.personal_history.coverage,training:facts.personal_history.training,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
+    }
     const [membership,access]=await Promise.all([
       scoped.rpc('has_active_membership'),
       scoped.from('personal_coach_access').select('enabled').eq('user_id',user.id).maybeSingle(),
@@ -35,7 +40,6 @@ Deno.serve(async (req:Request) => {
     if (membership.error||membership.data!==true) return json({ error:'The voice coach requires active premium access.' },403);
     if (access.error||!access.data?.enabled) return json({ error:'The personal coach is not enabled for this account.' },403);
     if(!confirming&&(name==='remove_logged_food'||WORKOUT_EDITS.has(name))&&body.review_version!==1)return json({error:'Update GymIQ to review coach changes.',code:'update_required'},403);
-    const today=new Date(Date.now()-offset*60000).toISOString().slice(0,10);
 
     if(confirming){
       const change=await verifyLiveChange(body.token,user.id,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
@@ -76,7 +80,6 @@ Deno.serve(async (req:Request) => {
     const {context,facts,baseline,plan,programme}=await buildCoachContext(scoped,{userId:user.id,day:today,offset});
     if(name==='get_training_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,current_programme:facts.current_programme,training:facts.personal_history.training});
     if(name==='get_nutrition_data')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,goal:facts.personal_history.goal,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
-    if(name==='get_weekly_checkin')return json({status:'ok',day:today,coverage:facts.personal_history.coverage,training:facts.personal_history.training,nutrition:facts.personal_history.nutrition,weight:facts.personal_history.weight});
     if(WORKOUT_EDITS.has(name)){
       const selected=workoutEditRequest(name,args,programme,context);
       if(name==='rename_workout_day'){

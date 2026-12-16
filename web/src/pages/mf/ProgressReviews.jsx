@@ -87,7 +87,7 @@ export function ReviewView({history,now}){
     <Editor card={sharing} review/>
   </div>;
   return <div className="rv">
-    <div className="rv-line"><Link to="/workout">← Workouts</Link><small className="rv-premium">GymIQ Premium</small></div>
+    <div className="rv-line"><Link to="/workout">← Workouts</Link><small className="rv-premium">GymIQ</small></div>
     <div className="rv-switch" role="group" aria-label="Review period">
       <button aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
       <button aria-pressed={annual} onClick={()=>setAnnual(true)}>Annual</button>

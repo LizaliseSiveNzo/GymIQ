@@ -1,3 +1,4 @@
+import {StaticRouter} from 'react-router-dom/server';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -7,9 +8,14 @@ import NutritionPlan from '../NutritionPlan.jsx';
 
 const plan = { target: 2200, plan: buildPlan(2200, foods, 'regular', []) };
 const goal = { settings: { diet: 'regular' }, result: { target: 2200 } };
-const render = props => renderToStaticMarkup(createElement(NutritionPlan, { goal, plan, isToday: true, ...props }));
+const render = props => renderToStaticMarkup(createElement(StaticRouter, {location:'/bank'}, createElement(NutritionPlan, { goal, plan, isToday: true, ...props })));
 
 describe('Meal plan display', () => {
+  it('offers the standard planner on Free with an upgrade link for AI only', () => {
+    expect(render()).toContain('>Build basic plan</button>');
+    expect(render()).toContain('Build with AI · Premium</a>');
+    expect(render({premium:true})).toContain('>Build with AI</button>');
+  });
   it('lets users edit a future plan without logging food in advance', () => {
     const html = render({ calendar:true, allowLog:false, onAdjust:()=>{} });
     expect(html).toContain('Build with AI');

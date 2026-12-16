@@ -49,10 +49,10 @@ function ExerciseFocus({row,userId,guide}) {
   </div>;
 }
 
-export default function DailyOverview({today,userId,name,days,plan,sessions,completed,exercises,extras=[],minutes,premium,dial,displayName,scene}) {
+export default function DailyOverview({today,userId,name,days,plan,sessions,completed,exercises,extras=[],minutes,dial,displayName,scene}) {
   const {answers}=useReadiness(userId);
   const guide=readinessGuide(answers);
-  const info=dayOverview({today,days,plan,sessions,completed,premium});
+  const info=dayOverview({today,days,plan,sessions,completed});
   const next=days.find(day=>day.id===plan.next);
   const list=next ? (exercises||[]).filter(e=>e.day_id===next.id && !e.optional) : [];
   const focus=list[0]?.name ? list[0] : null;
@@ -68,7 +68,7 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
   const showName=first && !first.includes('@') && first.length<=22;
   const training=info.state==='train';
   const reviewRows=next?[...list,...extras.filter(r=>r.day_id===next.id)]:[];
-  const choice=useWorkoutOption(userId,training&&premium?next?.id:null,today,reviewRows,minutes);
+  const choice=useWorkoutOption(userId,training?next?.id:null,today,reviewRows,minutes);
   const selectedCount=choice.selected?choice.options.keep.length:choice.options?reviewRows.length:list.length;
   const estimate=choice.selected?choice.options.brief:choice.options?.full||minutes;
   const nextDate=plan.nextDate>today?new Date(plan.nextDate+'T12:00:00').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'}):'';
@@ -99,7 +99,7 @@ export default function DailyOverview({today,userId,name,days,plan,sessions,comp
             <p>{info.message||'Review your programme before starting.'}</p>
           </div>}
         <Link className="btn btn-primary workout-next-button" to={info.to}><CanopyLight/>{info.action}<span aria-hidden="true">→</span></Link></>}
-        {!days.length && (premium || info.state==='logged')&&<Link className="daily-extra" to="/workout/session/free">Start freestyle workout</Link>}
+        {!days.length&&<Link className="daily-extra" to="/workout/session/free">Start freestyle workout</Link>}
       </div>
     </div>
   </section>;

@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import { Fragment, useMemo, useState } from 'react';
 import foods from '../../../../supabase/functions/_shared/nutrition/foods.json';
 import { SLOTS, WEEKLY_PLANS, mealTotals, planMatchesDiet } from '../../../../supabase/functions/_shared/nutrition/planner.js';
@@ -88,7 +89,7 @@ function PlannedMeal({ meal, busy, canShuffle, onShuffle, onReview, onAdjust, al
 }
 
 export default function NutritionPlan({
-  goal, plan, isToday, calendar, allowLog=true, busy, onGenerate, onApply, onSetDefault, onShuffle, onReview, onAdjust,
+  premium=false, goal, plan, isToday, calendar, allowLog=true, busy, onGenerate, onApply, onSetDefault, onShuffle, onReview, onAdjust,
 }) {
   const { diet, excludes, default_plan: defaultPlan } = goal?.settings || {};
   const compatible = useMemo(() => !plan || planMatchesDiet(plan.plan, foods, diet, excludes),
@@ -101,8 +102,8 @@ export default function NutritionPlan({
       {!calendar&&<div className="section-heading"><h2>Meal plan</h2></div>}
       {goal && isToday && (
         <div className="launch-actions">
-          <button className="btn btn-primary" disabled={busy} onClick={() => onGenerate(true)}>Build with AI</button>
-          <button className="btn btn-secondary" disabled={busy} onClick={() => onGenerate(false)}>Build basic plan</button>
+          <button className="btn btn-primary" disabled={busy} onClick={() => onGenerate(false)}>Build basic plan</button>
+          {premium?<button className="btn btn-secondary" disabled={busy} onClick={() => onGenerate(true)}>Build with AI</button>:<Link className="btn btn-secondary" to="/more?upgrade=1#membership">Build with AI · Premium</Link>}
         </div>
       )}
       {!plan && defaultPlan && isToday && (

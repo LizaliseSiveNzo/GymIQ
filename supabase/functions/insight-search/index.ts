@@ -1,3 +1,4 @@
+import {hasPremium} from '../_shared/premium.ts';
 import {admin, authenticate, json} from '../_shared/launch.ts';
 import {englishVideoQuery,extractInsightVideos,VIDEO_LANGUAGE_VERSION} from '../_shared/insightVideos.js';
 import {cacheFresh} from '../_shared/insightCache.js';
@@ -18,6 +19,10 @@ Deno.serve(async (req: Request) => {
     const cached = await db.from('insight_video_cache').select('videos,status,updated_at,language_version').eq('exercise_id', exercise.data.id).maybeSingle();
     if (cached.error) return json({error: 'Video search is temporarily unavailable.'}, 503);
     if (cached.data?.language_version===VIDEO_LANGUAGE_VERSION && cacheFresh(cached.data)) return cached.data.status==='unavailable'?json({error:'Video search is temporarily unavailable.'},503):json({videos: cached.data.videos});
+    if (!await hasPremium(req)) {
+      const valid = cached.data?.language_version === VIDEO_LANGUAGE_VERSION && cached.data.status !== 'unavailable';
+      return json({videos: valid ? cached.data.videos : [], premium_required: true});
+    }
     const key = Deno.env.get('DEEPSEEK_API_KEY')?.trim();
     if (!key) return json({error: 'Video search is temporarily unavailable.'}, 503);
     const reserved = await db.rpc('reserve_insight_search', {p_user: user.id});

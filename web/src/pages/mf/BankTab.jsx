@@ -10,16 +10,14 @@ import {localDay} from '../../../../supabase/functions/_shared/nutrition/planner
 import TabShell from '../../shell/TabShell.jsx';
 import NutritionHub from '../../components/NutritionHub.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import useMembership from '../../hooks/useMembership.js';
-import PremiumPaywall from '../../components/ui/PremiumPaywall.jsx';
-import {PREMIUM_BANK_SECTIONS} from '../../lib/premium.js';
+import {useAccess} from '../../context/Membership.js';
 import BankMenu from '../../components/ui/BankMenu.jsx';
 import {resolveBankSection,rememberBankSection} from '../../lib/bankSection.js';
 
 // Food planning and actual intake share one dated calorie guide.
 export default function BankTab() {
   const { session, profile } = useAuth();
-  const access=useMembership(profile?.id);
+  const access=useAccess();
   const [search,setSearch]=useSearchParams();
   const section=resolveBankSection(search);
   const [sceneDay,setSceneDay]=useState(()=>localDay());
@@ -34,7 +32,7 @@ export default function BankTab() {
   return (
     <TabShell active="bank" title="Calorie Bank" scene={foodScene(section,sceneDay)} dateSlot={section==='home'?setDateSlot:null} headerAction={<BankMenu section={section}/>}>
       {section!=='home'&&<button className="btn btn-ghost bank-section-back" onClick={()=>navigateSection('home')}>← Calorie overview</button>}
-      {PREMIUM_BANK_SECTIONS.includes(section)&&!access.premium?(access.checking?<p role="status">Checking premium access…</p>:<PremiumPaywall feature="meal planning and food insights"/>):<NutritionHub onSceneDay={setSceneDay} dateSlot={dateSlot} key={profile.id} userId={profile.id} section={section} onSectionChange={navigateSection} insightRecipeId={insightRecipeId} onInsightConsumed={clearInsight}/>}
+      <NutritionHub premium={access.premium} onSceneDay={setSceneDay} dateSlot={dateSlot} key={profile.id} userId={profile.id} section={section} onSectionChange={navigateSection} insightRecipeId={insightRecipeId} onInsightConsumed={clearInsight}/>
     </TabShell>
   );
 }

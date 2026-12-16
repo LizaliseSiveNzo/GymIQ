@@ -27,9 +27,9 @@ describe('daily overview',()=>{
   expect(dayOverview({...logged,completed:2}).to).toBe('/workout/report');
   expect(dayOverview({...logged,sessions:[...logged.sessions,{day:today,id:'later'}]}).to).toBe('/workout/history');
  });
- it('keeps freestyle access and offers programme setup for premium',()=>{
+ it('offers programme setup without paid access',()=>{
   const empty={...planned,days:[],completed:0,plan:{}};
-  expect(dayOverview({...empty,premium:false}).to).toBe('/workout/session/free');
+  expect(dayOverview({...empty,premium:false}).to).toBe('/onboarding?new=1');
   expect(dayOverview(empty).to).toBe('/onboarding?new=1');
  });
  it('uses only completed working sets for the same movement and caps reps at the prescribed limit',()=>{

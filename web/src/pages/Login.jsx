@@ -65,7 +65,7 @@ export default function Login() {
      <Link to="/" className="app-wordmark" style={{marginBottom:32}}>GYM<span>IQ</span></Link>
      {['login','register'].includes(mode) && <div className="auth-tabs">{['login','register'].map(m=><button key={m} type="button" className={m===mode?'selected':''} onClick={()=>{setMode(m);setError('');setNotice('');}}>{m==='login'?'Sign in':'Create account'}</button>)}</div>}
      <h1 style={{fontSize:28,letterSpacing:'-.04em'}}>{titles[mode]}</h1>
-     <p className="subtle">{mode==='register'?'Your workouts and Calorie Bank. Start with 7 days free.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>
+     <p className="subtle">{mode==='register'?'Plan workouts and meals for free. No card needed.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>
      <form onSubmit={submit}>
        {mode==='register' && <div className="field"><label className="label" htmlFor="auth-name">Name</label><input id="auth-name" className="input" required autoComplete="name" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></div>}
        {mode!=='update' && <div className="field"><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>}

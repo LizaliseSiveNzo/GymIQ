@@ -1,3 +1,4 @@
+import {useAccess} from '../../context/Membership.js';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext.jsx';
@@ -18,7 +19,7 @@ function Switch({items,label,selected,change,busy}){
   </div>;
 }
 
-export function CoachView({context,answers,user,ask,reload,sample=false}){
+export function CoachView({context,answers,user,ask,reload,sample=false,premium=false}){
   const [topic,pick]=useState('today'),[option,setOption]=useState('normal'),[exercise,setExercise]=useState('');
   const [responses,save]=useState(new Map()),[busy,setBusy]=useState(false);
   const requests=useRef(new Map()),lock=useRef(false),panel=useRef(null);
@@ -45,7 +46,7 @@ export function CoachView({context,answers,user,ask,reload,sample=false}){
     }finally{lock.current=false;setBusy(false);}
   }
   return <div className="adapt">
-    <div className="adapt-nav"><Link to="/coach">← Chat Coach</Link><span className="adapt-label">{sample?'Sample data':'GymIQ Premium'}</span></div>
+    <div className="adapt-nav"><Link to="/coach">← Chat Coach</Link><span className="adapt-label">{sample?'Sample data':'GymIQ'}</span></div>
     <h1>Adaptive Coach</h1>
     <Switch label="Coaching focus" selected={topic} change={pick} items={topics} busy={busy}/>
     <div className="adapt-grid">
@@ -80,9 +81,9 @@ export function CoachView({context,answers,user,ask,reload,sample=false}){
           {response?.reply?<><div className="adapt-label">{sample?'Illustrative reply':'Coach’s advice'}</div>
             <p className="adapt-reply">{response.reply}</p><Link to="/coach">Continue in Chat Coach →</Link></>:
             <>
-              <button className="adapt-send" disabled={busy} onClick={getAdvice}>
+              {sample||premium?<button className="adapt-send" disabled={busy} onClick={getAdvice}>
                 {busy?'Asking Coach…':response?.error?'Try again':sample?'Show sample advice →':'Ask AI Coach →'}
-              </button>
+              </button>:<Link className="adapt-send" to="/more?upgrade=1#membership">Ask AI Coach · Premium →</Link>}
               {response?.error&&<p role="alert">{response.error}</p>}
               <details><summary>What will Coach see?</summary>
                 <p>{sample?'Sample only. No message will be sent.':'This message uses Chat Coach and its usual account history. It will appear in your chat. Your daily check-in answers stay on this device.'}</p>
@@ -98,6 +99,7 @@ export function CoachView({context,answers,user,ask,reload,sample=false}){
 
 export default function AdaptiveCoach(){
   const user=useAuth().profile?.id;
+  const {premium}=useAccess();
   const {date,answers}=useReadiness(user);
   const [result,set]=useState(null),[attempt,bump]=useState(0);
   const key=user+'/'+date+'/'+attempt;
@@ -113,6 +115,6 @@ export default function AdaptiveCoach(){
     {result?.key!==key?<p role="status">Checking your programme and recent sessions…</p>:result.error?
       <div className="mf-card"><p role="alert">Couldn’t load your training history.</p>
         <button className="btn btn-secondary" onClick={reload}>Try again</button> <Link to="/coach">Chat Coach →</Link></div>:
-      <CoachView key={key} context={result.context} answers={answers} user={user} ask={askCoach} reload={reload}/>}
+      <CoachView premium={premium} key={key} context={result.context} answers={answers} user={user} ask={askCoach} reload={reload}/>}
   </TabShell>;
 }

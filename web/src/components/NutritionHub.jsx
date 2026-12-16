@@ -40,7 +40,7 @@ async function invoke(body){
   if(data?.error)throw Error(data.error);
   return data;
 }
-export default function NutritionHub({userId,dateSlot,onSceneDay,section='home',onSectionChange=()=>{},insightRecipeId=null,onInsightConsumed=()=>{}}){
+export default function NutritionHub({premium=false,userId,dateSlot,onSceneDay,section='home',onSectionChange=()=>{},insightRecipeId=null,onInsightConsumed=()=>{}}){
   const sync=useLogSync();
   const setCoachPageContext=useCoachPageContext();
   const [recent,setRecent]=useState([]),[favourites,setFavourites]=useState([]);
@@ -169,7 +169,7 @@ export default function NutritionHub({userId,dateSlot,onSceneDay,section='home',
     setCorrecting(null);setEditingId(card.id);onSectionChange('builder');
   }
   async function selectFoodPhoto(input){
-    if(!await requestAiConsent('photo'))return;
+    if(!premium||!await requestAiConsent('photo'))return;
     setAddFeedback(null);setError('');input.current?.click();setAddFoodOpen(false);
   }
   function cancelCardEdit(){if(editorNewCardId.current===editingId)setCards(cs=>cs.filter(c=>c.id!==editingId));editorNewCardId.current=null;setEditingId(null);}
@@ -188,7 +188,7 @@ export default function NutritionHub({userId,dateSlot,onSceneDay,section='home',
   async function onPhotoFile(e){
     const files=Array.from(e.target.files||[]).slice(0,3);e.target.value='';
     if(!files.length)return;
-    if(!hasAiConsent('photo')){setError('Allow photo analysis before sending an image.');return;}
+    if(!premium||!hasAiConsent('photo')){setError('Allow photo analysis before sending an image.');return;}
     setPhotoBusy(true);setPhotoError('');setPhotoResult(null);setPhotoItems(null);setPhotoProduct(null);setPhotoPreview(URL.createObjectURL(files[0]));
     try{
       const result=await analyzeMealPhoto(files);setPhotoResult(result);
@@ -350,12 +350,12 @@ export default function NutritionHub({userId,dateSlot,onSceneDay,section='home',
       <button className="btn btn-primary" disabled={busy||day!==today}>Save monthly goal</button>{day!==today&&<p className="subtle">Switch to today to change your goal.</p>}
     </form></section>}
     {section==='plan'&&<Suspense fallback={<p role="status">Opening meal calendar…</p>}>
-      <MealCalendar key={planDate||day} day={planDate||day} today={today} dated={plan} onDate={setPlanDate}
+      <MealCalendar premium={premium} key={planDate||day} day={planDate||day} today={today} dated={plan} onDate={setPlanDate}
         userId={userId} goal={goal} saved={saved} invoke={invoke} busy={busy||!!planReview} onReview={openPlanReview}
         onBuilder={()=>onSectionChange('builder')} onGoals={()=>onSectionChange('goals')}/>
     </Suspense>}
     {nutrientEntry&&<DiaryNutrientsDialog data={diaryNutrients(nutrientEntry,foods)} onClose={()=>setNutrientEntry(null)}/>}
-    {addFoodOpen&&<AddFoodSheet day={day} feedback={addFeedback} onClose={()=>{if(!busy)setAddFoodOpen(false);}} onSearch={()=>{setAddFoodOpen(false);openAddFood();}} onCamera={()=>selectFoodPhoto(photoInput)} onGallery={()=>selectFoodPhoto(galleryInput)} onVoice={()=>{setAddFoodOpen(false);if(isLiveCoachOpen()){setError('End your Live coach session before using voice commands.');return;}setQuickVoiceOpen(true);}} recentContent={<><QuickMeals recent={recent} favourites={favourites} saved={saved} day={day} busy={busy} onUse={meal=>{setAddFoodOpen(false);useQuick(meal);}} onLog={logQuick} onRemove={removeFavourite}/></>}/>}
+    {addFoodOpen&&<AddFoodSheet premium={premium} day={day} feedback={addFeedback} onClose={()=>{if(!busy)setAddFoodOpen(false);}} onSearch={()=>{setAddFoodOpen(false);openAddFood();}} onCamera={()=>selectFoodPhoto(photoInput)} onGallery={()=>selectFoodPhoto(galleryInput)} onVoice={()=>{setAddFoodOpen(false);if(isLiveCoachOpen()){setError('End your Live coach session before using voice commands.');return;}setQuickVoiceOpen(true);}} recentContent={<><QuickMeals recent={recent} favourites={favourites} saved={saved} day={day} busy={busy} onUse={meal=>{setAddFoodOpen(false);useQuick(meal);}} onLog={logQuick} onRemove={removeFavourite}/></>}/>}
     {quickVoiceOpen&&<Suspense fallback={<p role="status">Opening voice?</p>}><QuickCommand defaultDay={day} onClose={()=>setQuickVoiceOpen(false)}/></Suspense>}
     {planReview&&<PlannedMealReview meal={planReview.meal} day={planReview.day} foods={foods} busy={busy} onClose={()=>{if(!busy)setPlanReview(null);}} onConfirm={confirmPlanMeal} onAdjust={meal=>{selectDay(planReview.day);setPlanReview(null);useQuick(meal);}}/>}
     {photoProduct&&(photoPreview||photoProduct.fromSearch)&&<ProductScanSheet preview={photoPreview} product={photoProduct} defaultDay={day} maxDay={today} onClose={()=>{setPhotoProduct(null);setPhotoResult(null);setPhotoPreview(null);}} onLog={logPhotoProduct} />}

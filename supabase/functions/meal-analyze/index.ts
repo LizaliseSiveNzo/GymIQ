@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     const scoped = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization')! } }, auth: { persistSession: false } });
     const membership = await scoped.rpc('has_active_membership');
     if (membership.error || typeof membership.data !== 'boolean') return json({error:'Photo analysis is temporarily unavailable. You can still log food manually.'},503);
-    const isPremium = membership.data === true;
+    if (membership.data !== true) return json({error:'Food photo scans require GymIQ Premium. Search or log food for free.',code:'membership_required'},403);
 
     const { image, images, review_version, privacy_consent } = await req.json();
     if (privacy_consent !== 'food-photo-v1') return json({error:'Update GymIQ and confirm photo sharing before analysis.',code:'privacy_consent_required'},403);
@@ -51,9 +51,9 @@ Deno.serve(async (req) => {
     if (imgs.length > 3) return json({ error: 'You can upload up to 3 photos.' });
     if (imgs.some((img) => typeof img !== 'string' || !img || img.length > MAX_BYTES)) return json({ error: 'One of those photos is too large. Use smaller ones.' });
 
-    const reservation = await reservePhotoScan(admin(), user.id, isPremium);
+    const reservation = await reservePhotoScan(admin(), user.id, membership.data);
     if (reservation.status === 'rate_limit') return json({error:'Too many scans. Try again shortly.'},429);
-    if (reservation.status === 'user_limit') return json({error:'You have used your 3 free photo scans today. You can still log food manually.'},429);
+    if (reservation.status === 'user_limit') return json({error:'Photo scan limit reached. You can still log food manually.'},429);
     if (reservation.status === 'app_limit') return json({error:'Photo scanning is temporarily at capacity. You can still log food manually.'},429);
     if (reservation.status !== 'reserved') return json({error:'Photo analysis is temporarily unavailable. You can still log food manually.'},503);
     reservationId = reservation.id;

@@ -7,6 +7,13 @@ begin
  insert into auth.users(id,email,email_confirmed_at,created_at,updated_at,raw_user_meta_data) values
  (u,u::text||'@example.invalid',now(),now(),now(),'{"name":"Premium QA","consent":true}'),
  (v,v::text||'@example.invalid',now(),now(),now(),'{"name":"Premium QA other","consent":true}');
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ set local role authenticated;
+ member:=public.ensure_membership();
+ if member.kind is distinct from 'free' or public.has_active_membership() then raise exception 'New user got Premium'; end if;
+ reset role;
+ if exists(select from public.memberships where user_id=u) then raise exception 'Unexpected trial'; end if;
+ if public.reserve_photo_scan(u,false)->>'status' is distinct from 'membership_required' then raise exception 'Free scan allowed'; end if;
  insert into public.memberships(user_id,kind,expires_at) values(u,'trial',now()-interval '1 day'),(v,'trial',now()-interval '1 day');
  insert into public.workout_programmes(id,client_id,name) values(pid,u,'QA existing programme');
  insert into public.programme_days(id,client_id,programme_id,name) values(did,u,pid,'QA day');
@@ -23,13 +30,19 @@ begin
  perform public.sync_log_entry(gen_random_uuid(),'set',jsonb_build_object('log_id',w.id,'exercise_name','QA press','set_number',1,'weight',20,'reps',10,'rir',2));
  perform public.finish_workout(w.id,1800,current_date,'[]'::jsonb);
  if not exists(select 1 from public.workout_logs where id=w.id and completed_at is not null) then raise exception 'Free workout could not finish';end if;
+ insert into public.workout_programmes(client_id,name,is_active) values(u,'Free programme',false);
+ update public.programme_days set name='Free day' where id=did;
+ if not found then raise exception 'Free day update failed'; end if;
+ insert into public.meal_schedule_versions(user_id,starts_on,weekday,plan) values(u,current_date,-1,null);
+ if not exists(select from public.meal_schedule_versions where user_id=u) then raise exception 'Free meal schedule unavailable'; end if;
+ if (public.open_workout(did)).day_id is distinct from did then raise exception 'Free programme could not start'; end if;
  begin
-  insert into public.workout_programmes(client_id,name) values(u,'Blocked premium programme');
-  raise exception 'Free account created a premium programme';
+  insert into public.workout_programmes(client_id,name) values(v,'Other programme');
+  raise exception 'Cross-account programme write allowed';
  exception when insufficient_privilege then null;end;
  begin
-  insert into public.workout_logs(client_id,day_id) values(u,did);
-  raise exception 'Free account bypassed programme-start restriction';
+  insert into public.meal_schedule_versions(user_id,starts_on,weekday,plan) values(v,current_date,-1,null);
+  raise exception 'Cross-account meal plan write allowed';
  exception when insufficient_privilege then null;end;
  begin
   perform public.manage_premium_code(owner_id,'list');raise exception 'Customer called owner code RPC';
