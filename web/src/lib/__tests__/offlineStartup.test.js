@@ -50,6 +50,17 @@ describe('Installed app offline cache',()=>{
   }
   expect(w.fetch).toHaveBeenCalledTimes(2);
  });
+ it('passes installer links and retries through even with the offline shell installed',async()=>{
+  const w=worker();let install;
+  w.handlers.install({waitUntil:p=>{install=p;}});await install;
+  for(const mode of ['navigate','cors','no-cors']){
+   for(const suffix of ['','?from=whatsapp']){
+    expect(await w.request('https://gym.test/downloads/GymIQ-1.4.0.apk'+suffix,mode)).toBeUndefined();
+   }
+  }
+  expect(w.fetch).not.toHaveBeenCalled();
+  expect((await w.request('https://gym.test/workout','navigate')).url).toBe('/app.html');
+ });
  it('lets public Discover share pages reach the server instead of the cached app shell',async()=>{const w=worker();expect(await w.request('https://gym.test/discover/share/123','navigate')).toBeUndefined();});
  it('serves precached code without waiting for network retries',async()=>{const w=worker();let install;w.handlers.install({waitUntil:p=>{install=p;}});await install;expect((await w.request('https://gym.test/assets/main-abc.js')).url).toBe('/assets/main-abc.js');expect(w.fetch).not.toHaveBeenCalled();});
  it('never intercepts authentication, private APIs, AI, checkout or writes',async()=>{const w=worker();for(const path of ['https://project.supabase.co/rest/v1/users','https://gym.test/api/private','https://gym.test/assets/a.js?token=private'])expect(await w.request(path)).toBeUndefined();expect(await w.request('https://gym.test/workout','navigate','POST')).toBeUndefined();expect(w.fetch).not.toHaveBeenCalled();});

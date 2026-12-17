@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient.js';
-import {installerName,unifiedName,verifiedInstaller} from '../../lib/androidInstaller.js';
+import {installerName,unifiedName,unifiedPath,verifiedInstaller} from '../../lib/androidInstaller.js';
 import PhoneHealth from './PhoneHealth.jsx';
 import './androidDownload.css';
 
@@ -50,6 +50,7 @@ function useDownload(unified=false){
 
 function UnifiedDownload(){
   const {download,busy,error,url,guide}=useDownload(true);
+  const [requested,setRequested]=useState(false);
   const section=useRef(null);
   useEffect(()=>{
     if(location.hash==='#gymiq-android')section.current?.scrollIntoView({block:'start'});
@@ -60,16 +61,21 @@ function UnifiedDownload(){
       <p>GymIQ Run with street maps and GPS recovery, workout and rest timers, food and optional Health.</p>
     </div>
     <p>Install on Android 8 or later. Health is optional and stays off until you enable it.</p>
-    {url?<div role="status" className="ah-status">Open <b>{unifiedName}</b> in Downloads. If it didn’t save, <a href={url} download={unifiedName}>tap here to download it</a>.</div>:
-     <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={download}>
-       {busy?'Downloading and checking…':'Download GymIQ for Android'}
-     </button>}
+    <a className="btn btn-primary btn-block" href={unifiedPath} download={unifiedName}
+       onClick={()=>{setRequested(true);guide.current.open=true;}}>Download GymIQ for Android</a>
+    {requested&&<div className="ah-status">
+      <span role="status">Check your browser’s Downloads for <b>{unifiedName}</b>. If prompted, choose Download.</span>
+      {url?<p>Still no file? <a href={url} download={unifiedName}>Save the verified copy</a> or try another browser.</p>:
+        <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={download}>
+          {busy?'Checking file…':'No download? Try another method'}
+        </button>}
+    </div>}
     {error&&<p role="alert">{error}</p>}
-    <div className="ah-size">Version 1.4.0 · 3.5 MB · Health requires Android 9+</div>
+    <div className="ah-size">Version 1.4.0 · 3.5 MB · Health requires Android 9+ and Google Play services</div>
     <details ref={guide}>
       <summary>Install or update GymIQ</summary>
       <ol>
-        <li>Open this page in Chrome on your phone. Tap <b>Download GymIQ for Android</b> and open the file from Downloads.</li>
+        <li>Tap <b>Download GymIQ for Android</b> in your phone’s browser. Open <b>{unifiedName}</b> from Downloads. If a link opens the sign-in page, paste it into a private browser tab.</li>
         <li>This download is from GymIQ, outside Google Play. If prompted, allow installs from this source, tap <b>Update</b> or <b>Install</b>, then turn that permission back off. Keep Play Protect on.</li>
         <li>Start a workout or timer and allow notifications. Swipe down to check your time, even while another app is open. Turn on the rest bell and keep media volume audible. If notifications are blocked, open Android Settings → Apps → GymIQ → Notifications.</li>
         <li>For GPS tracking, select <b>Run</b> in the bottom bar, tap Start run and allow precise location while using the app. Microphone and camera are optional. Allow access when you use voice or video. You can change these in Settings → Apps → GymIQ → Permissions.</li>
