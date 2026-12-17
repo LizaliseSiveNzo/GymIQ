@@ -1,5 +1,9 @@
 import React, { useRef, useState } from 'react';
 
+import {AppleButton} from '../components/ui/AppleInstall.jsx';
+import {appleInstallMode} from '../lib/appleInstall.js';
+import {unifiedName,unifiedPath} from '../lib/androidInstaller.js';
+
 const signup = '/login?mode=register';
 const paths = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
@@ -117,20 +121,23 @@ function Plan({ premium=false, items }) {
   </article>;
 }
 export default function HomePage() {
+  const mode=appleInstallMode();
+  const iphone=mode==='safari'||mode==='browser';
+  const android=/Android/i.test(globalThis.navigator?.userAgent||'');
   return <div className="gi-home">
     <a className="gi-skip" href="#features">Skip to features</a>
     <header className="gi-hero">
       <img className="gi-cover" src="/discover/strength.webp" alt="" width="1600" height="900"/>
       <nav className="gi-wrap gi-nav" aria-label="Website">
         <Brand/>
-        <div className="gi-links"><a href="#features">Features</a><a href="#plans">Pricing</a><a href="/insights">Insights</a><a href="#faq">FAQ</a></div>
+        <div className="gi-links"><a href="#features">Features</a><a href="#plans">Pricing</a><a href="/insights">Insights</a><a href="#faq">FAQ</a>{mode==='other'&&<a href="#get-app">Get the app</a>}</div>
         <div className="gi-user"><a href="/login">Sign in</a><Start>Get started</Start></div>
       </nav>
       <div className="gi-wrap gi-intro">
         <div className="gi-kicker">Built for South Africa</div>
         <h1>What did you lift<br/><em>last time?</em></h1>
         <p>Check your previous sets without leaving your workout. Plan workouts, track runs and log South African meals for free. Add AI coaching when you want it.</p>
-        <div className="gi-actions"><Start>Start free</Start><a href="#features">Explore features <Icon name="down"/></a></div>
+        <div className="gi-actions"><Start>Start free</Start>{iphone?<AppleButton className="apple-hero"/>:<a href="#features">Explore features <Icon name="down"/></a>}</div>
         <small>Free workout and meal planning · No card needed</small>
         <aside className="gi-record" aria-label="Example exercise record">
           <div><small>Incline bench press · Last session</small><strong>60 kg <span>× 8 reps</span></strong></div>
@@ -139,6 +146,14 @@ export default function HomePage() {
       </div>
     </header>
     <main>
+      {mode==='other'&&<section className="gi-wrap phone-install" id="get-app" aria-label="Get the GymIQ app">
+        <img src="/apple-touch-icon.png?v=field" alt="" width="56" height="56"/>
+        <div><h2>GymIQ on your phone</h2><p>Take your training and food diary with you.</p></div>
+        <div className="phone-actions">
+          {!android&&<AppleButton/>}
+          <a href={unifiedPath} download={unifiedName}><Icon name="down"/>Download for Android</a>
+        </div>
+      </section>}
       <FeatureTour/>
       <section className="gi-read">
         <img src="/discover/mobility.webp" alt="" loading="lazy"/>

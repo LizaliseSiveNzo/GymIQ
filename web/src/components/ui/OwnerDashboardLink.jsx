@@ -4,6 +4,8 @@ import {supabase} from '../../lib/supabaseClient.js';
 import {lazy,Suspense} from 'react';
 import {hasDevice} from '../../lib/healthDevice.js';
 const HealthAddon=lazy(()=>import('./HealthAddon.jsx'));
+import {AppleAccount} from './AppleInstall.jsx';
+import {appleInstallMode} from '../../lib/appleInstall.js';
 import AndroidDownload from './AndroidDownload.jsx';
 
 export default function OwnerDashboardLink({userId,online=true}){
@@ -20,8 +22,13 @@ export default function OwnerDashboardLink({userId,online=true}){
     return ()=>{active=false;};
   },[userId,online]);
   if(!userId) return null;
+  const mode=appleInstallMode();
+  const android=/Android/i.test(globalThis.navigator?.userAgent||'');
   return <>
     {online&&allowedUser===userId&&<Link className="btn btn-secondary btn-block" style={{marginBottom:16}} to="/owner">Owner dashboard ↗</Link>}
-    {hasDevice()?<Suspense fallback={null}><HealthAddon key={userId} user={userId}/></Suspense>:online&&<AndroidDownload key={userId} user={userId} legacy={allowedUser===userId}/>}
+    {hasDevice()?<Suspense fallback={null}><HealthAddon key={userId} user={userId}/></Suspense>:mode!=='installed'&&<>
+      {mode==='other'&&online&&<AndroidDownload key={userId} user={userId} legacy={allowedUser===userId}/>}
+      {!android&&<AppleAccount/>}
+    </>}
   </>;
 }

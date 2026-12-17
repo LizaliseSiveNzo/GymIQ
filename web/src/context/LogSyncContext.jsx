@@ -1,3 +1,4 @@
+import {appleInstallMode,watchAppleResume} from '../lib/appleInstall.js';
 import {markFeature} from '../lib/featureResearch.js';
 import {reportClientIssue} from '../lib/clientIssues.js';
 import {createContext,useContext,useEffect,useState,useRef} from 'react';
@@ -16,8 +17,9 @@ export function LogSyncProvider({children}){
   const remove=subscribeQueue(refresh),synced=subscribeSynced(refresh);
   const connection=()=>{setOnline(navigator.onLine);if(navigator.onLine)void flush();};
   window.addEventListener('online',connection);window.addEventListener('offline',connection);
+  const stopResume=appleInstallMode()==='installed'?watchAppleResume(connection):null;
   const interval=setInterval(flush,15000);void refresh();void flush();
-  return()=>{active=false;remove();synced();clearInterval(interval);window.removeEventListener('online',connection);window.removeEventListener('offline',connection);};
+  return()=>{active=false;stopResume?.();remove();synced();clearInterval(interval);window.removeEventListener('online',connection);window.removeEventListener('offline',connection);};
  },[userId]);
  useEffect(()=>{
   if(!online||!userId)return;
