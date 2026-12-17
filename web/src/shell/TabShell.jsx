@@ -2,7 +2,8 @@ import {useAuth} from '../context/AuthContext.jsx';
 import {useHealthTab} from '../lib/healthDevice.js';
 import {sceneStyle} from '../lib/scenes.js';
 import {useState,useEffect} from 'react';
-import { Link, NavLink, useMatch } from 'react-router-dom';
+import {appleInstallMode} from '../lib/appleInstall.js';
+import { Link, NavLink, useMatch, useLocation, useNavigationType } from 'react-router-dom';
 import LogSyncBanner from '../components/ui/LogSyncBanner.jsx';
 import InstallPrompt from '../components/ui/InstallPrompt.jsx';
 import Timer from '../components/ui/Timer.jsx';
@@ -61,9 +62,24 @@ export function MainDock(){
   const items=TABS.filter(tab=>tab.icon!=='health' || health);
   // Run keeps its existing deep link, but is a peer of Workouts in the dock.
   const onRun=useMatch('/workout/run/*');
+  const {pathname,search,hash}=useLocation();
+  const navigation=useNavigationType();
+  const standalone=appleInstallMode()==='installed';
+  // A new tab shouldn't inherit the previous screen's scroll offset. Leave
+  // explicit deep links and browser history restoration alone.
+  useEffect(()=>{
+    if(standalone&&navigation==='PUSH'&&!hash&&!search&&TABS.some(t=>t.path===pathname)){
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+  },[standalone,navigation,pathname,search,hash]);
+  function reselect(event,path){
+    if(!standalone||path!==pathname||search||hash||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    window.scrollTo({top:0});
+  }
   return (
     <nav className={'mf-tabbar has-insight'+(items.length%2?' odd-tabs':'')} aria-label="Main navigation">
-      {items.map(t => <NavLink key={t.path} to={t.path} end={!!onRun && t.path==='/workout'} className={({ isActive }) => `mf-tab ${isActive ? 'active' : ''}`}>
+      {items.map(t => <NavLink key={t.path} to={t.path} onClick={event=>reselect(event,t.path)} end={!!onRun && t.path==='/workout'} className={({ isActive }) => `mf-tab ${isActive ? 'active' : ''}`}>
         <span className="ic"><TabIcon name={t.icon} /></span>{t.label}
       </NavLink>)}
     </nav>

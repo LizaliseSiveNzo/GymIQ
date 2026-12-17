@@ -10,6 +10,7 @@ import WorkoutUpdateGuard from './components/ui/WorkoutUpdateGuard.jsx';
 import {HistoryDetail as Detail} from './pages/mf/HistoryDetail.jsx';
 import Landing from './pages/Landing.jsx';
 import './pages/homePage.css';
+import './components/ui/appleInstall.css';
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/TermsOfService.jsx'));

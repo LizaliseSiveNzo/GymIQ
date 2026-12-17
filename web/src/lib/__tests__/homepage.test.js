@@ -31,6 +31,14 @@ describe('Public homepage', () => {
     expect(home).toContain('for 30 days');
   });
 
+  it('provides both phone installation paths on the public homepage',()=>{
+    const {home}=render();
+    expect(home).toContain('Install on iPhone');
+    expect(home).toContain('Download for Android');
+    expect(home).toContain('href="/downloads/GymIQ-');
+    expect(home).toContain('id="get-app"');
+  });
+
   it('includes all seven app screens with descriptive text and deferred loading', () => {
     const { home } = render();
     const shots = [...home.matchAll(/<img [^>]*src="(\/tour\/[^"]+\.webp)"[^>]*>/g)];

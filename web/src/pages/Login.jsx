@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { supabase, setRemember } from '../lib/supabaseClient.js';
+import {AppleButton} from '../components/ui/AppleInstall.jsx';
+import {appleInstallMode} from '../lib/appleInstall.js';
 import { CONSENT_VERSION } from '../lib/legal.js';
 
 export default function Login() {
@@ -76,6 +78,7 @@ export default function Login() {
        {notice && <p className="mf-card" role="status">{notice}</p>}
        <button className="btn btn-primary btn-lg btn-block" disabled={busy||(mode==='register'&&!consent)||locked}>{busy?'Please wait…':locked?'Try again in a moment…':mode==='reset'?'Send reset link':mode==='update'?'Save password':mode==='register'?'Create my account ↗':'Sign in ↗'}</button>
      </form>
+     {['login','register'].includes(mode)&&['safari','browser'].includes(appleInstallMode())&&<AppleButton className="apple-login"/>}
      {mode==='reset' && <button className="btn btn-ghost btn-block" onClick={()=>setMode('login')}>Back to sign in</button>}
      <p className="launch-caption" style={{textAlign:'center',marginTop:24}}><Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link> · GymIQ</p>
    </div></main>
