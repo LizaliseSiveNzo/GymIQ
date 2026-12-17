@@ -6,6 +6,19 @@ import {offlinePlugin} from './build/offlinePlugin.js';
 import {execSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {unifiedPath,unifiedHash} from './src/lib/androidInstaller.js';
+
+// The direct link hands the signed file straight to the phone's download manager.
+// Fail a release if its public attachment differs from the approved build.
+function checkAndroidInstaller(){
+  return {name:'gymiq-check-installer',apply:'build',buildStart(){
+    const file=readFileSync(new URL('./public'+unifiedPath,import.meta.url));
+    if(createHash('sha256').update(file).digest('hex')!==unifiedHash){
+      this.error('Android installer does not match the approved release checksum.');
+    }
+  }};
+}
 
 const require = createRequire(import.meta.url);
 const poseRuntimeFiles = ['vision_wasm_internal.js','vision_wasm_internal.wasm','vision_wasm_nosimd_internal.js','vision_wasm_nosimd_internal.wasm','vision_wasm_module_internal.js','vision_wasm_module_internal.wasm'];
@@ -17,7 +30,7 @@ function buildId(){
 }
 
 export default defineConfig({
-  plugins: [react(),poseRuntime(),homePlugin(),offlinePlugin()],
+  plugins: [checkAndroidInstaller(),react(),poseRuntime(),homePlugin(),offlinePlugin()],
   define: { __APP_BUILD__: JSON.stringify(buildId()) },
   build:{rollupOptions:{output:{manualChunks(id){
     if(/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@remix-run\/router)\//.test(id))return 'react-vendor';

@@ -19,3 +19,5 @@
 #gymiq-android .unified-banner h2{color:white;font-size:23px;margin:26px 0 5px}
 #gymiq-android .unified-banner p{color:white;max-width:210px;margin:0;font-size:14px}
 #gymiq-android>p{font-size:14px;color:#234a36}
+.android-health a.btn{box-sizing:border-box;text-decoration:none}
+.android-health .ah-status .btn{margin-top:10px}
