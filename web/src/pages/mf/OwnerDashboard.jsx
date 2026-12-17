@@ -1,3 +1,4 @@
+import ProfitCalculator from './ProfitCalculator.jsx';
 import FeatureReport from './FeatureReport.jsx';
 import OwnerAccessCodes from '../../components/ui/OwnerAccessCodes.jsx';
 import PaymentReview from '../../components/ui/PaymentReview.jsx';
@@ -32,6 +33,7 @@ export function OwnerReport({refresh,data,loading,error,filters,onFilters,onRefr
    <PaymentReview/>
    <p className="owner-updated subtle">Updated {new Intl.DateTimeFormat('en-ZA',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Johannesburg'}).format(new Date(data.as_of))} SAST · {count(data.excluded_accounts)} owner/test accounts excluded</p>
    <div className="owner-metrics">{stats.map(([label,value,detail])=><section className="mf-card" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></section>)}</div>
+   <ProfitCalculator data={data} onRefresh={onRefresh}/>
    <FeatureReport refresh={refresh}/>
    <section className="mf-card"><h2>Live coach API costs</h2>{data.live_cost?<><p className="subtle">This calendar month · includes owner and test use · starts when tracking was enabled</p><dl className="owner-key-values"><div><dt>Estimated Google cost</dt><dd>${Number(data.live_cost.estimated_usd).toFixed(4)} USD</dd></div><div><dt>Live time reserved</dt><dd>{(Number(data.live_cost.reserved_seconds)/60).toFixed(1)} min</dd></div><div><dt>People using Live</dt><dd>{count(data.live_cost.users)}</dd></div><div><dt>Reported conversation turns</dt><dd>{count(data.live_cost.reported_turns)}</dd></div><div><dt>Blocks with no reported turns</dt><dd>{count(data.live_cost.leases-data.live_cost.leases_with_turns)}</dd></div><div><dt>Turns with incomplete usage details</dt><dd>{count(data.live_cost.incomplete_turns)}</dd></div></dl><p className="subtle">Estimate from token details reported by the app at Google’s published Gemini 3.8 Live rates. Interrupted calls, missing reports, tool usage and other API services may add costs. Confirm charges in Google billing; this is not total business profit and does not include fees, taxes or hosting.</p></>:<p className="subtle">Live cost tracking is temporarily unavailable.</p>}</section>
    <section className="mf-card"><h2>Photo scan usage</h2>{data.photo_usage?<><p className="subtle">This calendar month · includes owner and test use · tracking starts with this update</p><dl className="owner-key-values"><div><dt>Attempts reserved</dt><dd>{count(data.photo_usage.attempts)} / 10,000</dd></div><div><dt>Successful</dt><dd>{count(data.photo_usage.successes)}</dd></div><div><dt>Unrecognised</dt><dd>{count(data.photo_usage.unrecognised)}</dd></div><div><dt>Provider errors or unfinished</dt><dd>{count(Number(data.photo_usage.provider_errors)+Number(data.photo_usage.unfinished))}</dd></div><div><dt>Reported tokens</dt><dd>{count(data.photo_usage.total_tokens)}</dd></div><div><dt>Attempts without token details</dt><dd>{count(data.photo_usage.missing_usage)}</dd></div></dl><p className="subtle">Failed or interrupted attempts may still be billed. Token details can be incomplete; check Google billing for actual charges. The scan limit does not cap other Google API costs.</p></>:<p className="subtle">Photo scan usage is temporarily unavailable.</p>}</section>
@@ -59,15 +61,23 @@ export default function OwnerDashboard(){
  const [filters,setFilters]=useState({search:'',status:'all',include_test:false,page:0}),[refresh,setRefresh]=useState(0);
  const request=useRef(0);
  useEffect(()=>{
+  if(!profile?.id||denied)return;
+  const refreshVisible=()=>{if(!document.hidden&&navigator.onLine)setRefresh(n=>n+1);};
+  const timer=setInterval(refreshVisible,60000);
+  document.addEventListener('visibilitychange',refreshVisible);
+  window.addEventListener('online',refreshVisible);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refreshVisible);window.removeEventListener('online',refreshVisible);};
+ },[profile?.id,denied]);
+ useEffect(()=>{
   const version=++request.current;let active=true;setLoading(true);setError('');
   const timer=setTimeout(async()=>{
-   if(!navigator.onLine){if(active){setData(null);setError('Connect to load the owner dashboard.');setLoading(false);}return;}
-   try{const {data,error}=await supabase.functions.invoke('owner-dashboard',{body:{action:'report',...filters}});if(!active||version!==request.current)return;if(error){if(error.context?.status===403){setDenied(true);setData(null);return;}throw error;}setDenied(false);setData(data);}
-   catch{if(active&&version===request.current){setData(null);setError('Could not load your business report. Try Refresh.');}}
+   if(!navigator.onLine){if(active){setError('Offline. Any displayed figures are from the last successful refresh.');setLoading(false);}return;}
+   try{const {data,error}=await supabase.functions.invoke('owner-dashboard',{body:{action:'report',...filters}});if(!active||version!==request.current)return;if(error){if([401,403].includes(error.context?.status)){setDenied(true);setData(null);return;}throw error;}setDenied(false);setData({...data,actor:profile?.id});}
+   catch{if(active&&version===request.current){setError('Could not refresh. Any displayed figures may be out of date. Try Refresh.');}}
    finally{if(active&&version===request.current)setLoading(false);}
   },filters.search?350:0);
   return()=>{active=false;clearTimeout(timer);};
  },[profile?.id,filters,refresh]);
- return <TabShell active="more" title="Owner dashboard"><Link className="btn btn-ghost" to="/more">← Account</Link>{denied?<section className="mf-card"><h1>Owner access required</h1><p>This dashboard is available only to the GymIQ owner.</p></section>:<OwnerReport refresh={refresh} data={data} loading={loading} error={error} filters={filters} onFilters={setFilters} onRefresh={()=>setRefresh(n=>n+1)}/>}</TabShell>;
+ return <TabShell active="more" title="Owner dashboard"><Link className="btn btn-ghost" to="/more">← Account</Link>{denied?<section className="mf-card"><h1>Owner access required</h1><p>This dashboard is available only to the GymIQ owner.</p></section>:<OwnerReport key={profile?.id} refresh={refresh} data={data?.actor===profile?.id?data:null} loading={loading} error={error} filters={filters} onFilters={setFilters} onRefresh={()=>setRefresh(n=>n+1)}/>}</TabShell>;
 }
 
