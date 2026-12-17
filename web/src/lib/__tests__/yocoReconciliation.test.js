@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {refundNotice,checkoutReview,webhookCoverage} from '../../../../supabase/functions/_shared/yoco-reconciliation.js';
+import {refundNotice,checkoutReview,reconciliationEligible,webhookCoverage} from '../../../../supabase/functions/_shared/yoco-reconciliation.js';
 
 const checkout={checkout_id:'ch_123',amount:10000,currency:'ZAR',mode:'live'};
 const event={id:'evt_1',type:'refund.succeeded',payload:{amount:1500,currency:'ZAR',mode:'live',status:'succeeded',metadata:{checkoutId:'ch_123'}}};
@@ -23,5 +23,13 @@ describe('Yoco reconciliation',()=>{
   const result=webhookCoverage([{url:'https://gym/webhook',mode:'live',events:['payment.succeeded','refund.succeeded'],secret:'private'},{url:'https://other',mode:'live',events:['refund.failed']}],'https://gym/webhook');
   expect(result).toEqual({status:'found',events:{'payment.succeeded':true,'refund.succeeded':true,'refund.failed':false}});
   expect(webhookCoverage(null,'https://gym/webhook')).toEqual({status:'unknown'});
+ });
+ it('only allows recovery of a matched completed live checkout after refund review',()=>{
+  const provider={id:'ch_123',amount:10000,currency:'ZAR',processingMode:'live',status:'completed',paymentId:'p_1'};
+  expect(reconciliationEligible(provider,checkout,true)).toBe(true);
+  expect(reconciliationEligible(provider,checkout,false)).toBe(false);
+  for(const changed of [{status:'processing'},{amount:1},{id:'other'},{currency:'USD'},{processingMode:'test'},{paymentId:null}])expect(reconciliationEligible({...provider,...changed},checkout,true)).toBe(false);
+  expect(reconciliationEligible({...provider,processingMode:'test'},{...checkout,mode:'test'},true)).toBe(false);
+  expect(reconciliationEligible(provider,{...checkout,payment_id:'other'},true)).toBe(false);
  });
 });
