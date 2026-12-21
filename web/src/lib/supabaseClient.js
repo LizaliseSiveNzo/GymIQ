@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import {createAuthStorage} from './authStorage.js';
 import {withSaveGuard} from './updateGuard.js';
 
 // GymIQ Supabase project (formerly "Aster"). Pinned on purpose: the old project
@@ -13,33 +14,9 @@ import {withSaveGuard} from './updateGuard.js';
 const URL = 'https://brnshmmsyfitmotauaud.supabase.co';
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJybnNobW1zeWZpdG1vdGF1YXVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NjAzMjgsImV4cCI6MjEwMTUzNjMyOH0.H327yv7ni0bJtEug5st2LnYoO8YRo3agDL1wWnNZGZ8';
 
-// "Keep me signed in": when true (default) the session lives in localStorage and
-// survives closing the browser; when false it lives in sessionStorage and clears
-// when the tab/browser closes. Call setRemember() before signing in.
-const REMEMBER_KEY = 'gymiq_remember';
-const useLocal = () => {
-  try { return localStorage.getItem(REMEMBER_KEY) !== 'false'; } catch { return true; }
-};
-export function setRemember(on) {
-  try { localStorage.setItem(REMEMBER_KEY, on ? 'true' : 'false'); } catch { /* ignore */ }
-}
-
-// Reads from whichever store is active, with a fallback so an existing session is
-// always found; writes to the active store and clears the other to avoid drift.
-const crossStorage = {
-  getItem: (k) => {
-    try { return (useLocal() ? localStorage : sessionStorage).getItem(k) ?? sessionStorage.getItem(k) ?? localStorage.getItem(k); }
-    catch { return null; }
-  },
-  setItem: (k, v) => {
-    try {
-      const primary = useLocal() ? localStorage : sessionStorage;
-      const other = useLocal() ? sessionStorage : localStorage;
-      primary.setItem(k, v); other.removeItem(k);
-    } catch { /* ignore */ }
-  },
-  removeItem: (k) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* ignore */ } },
-};
+export const AUTH_SESSION_KEY = 'sb-brnshmmsyfitmotauaud-auth-token';
+const crossStorage = createAuthStorage();
+export const setRemember = crossStorage.setRemember;
 
 export const supabase = createClient(URL, ANON, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: crossStorage },
@@ -60,6 +37,6 @@ export const supabase = createClient(URL, ANON, {
 // Existing Supabase storage only; no second copy of credentials is created.
 // This can render saved local screens while offline, never authorise requests.
 export function storedSession(){
- try{const session=JSON.parse(crossStorage.getItem('sb-brnshmmsyfitmotauaud-auth-token')||'null');return session?.user?.id&&session?.access_token?session:null;}catch{return null;}
+ try{const session=JSON.parse(crossStorage.getItem(AUTH_SESSION_KEY)||'null');return session?.user?.id&&session?.access_token?session:null;}catch{return null;}
 }
-export const clearStoredSession=()=>crossStorage.removeItem('sb-brnshmmsyfitmotauaud-auth-token');
+export const clearStoredSession=()=>crossStorage.removeItem(AUTH_SESSION_KEY);
