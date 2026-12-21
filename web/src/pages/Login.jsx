@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { supabase, setRemember } from '../lib/supabaseClient.js';
 import {AppleButton} from '../components/ui/AppleInstall.jsx';
 import {appleInstallMode} from '../lib/appleInstall.js';
+import { interruptedSetup } from '../onboarding/interruptedSetup.js';
 import { CONSENT_VERSION } from '../lib/legal.js';
 
 export default function Login() {
@@ -38,14 +39,14 @@ export default function Login() {
        if(!consent) throw new Error('Please accept the privacy policy and terms.');
        const result=await signUp({name:name.trim(),email:email.trim(),password,role:'player',consent:true,consentVersion:CONSENT_VERSION});
        if(result.error) throw new Error(result.error);
-       if(result.needsConfirmation) {setNotice('Check your email to confirm your account, then sign in.');setMode('login');setPassword('');}
+       if(result.needsConfirmation) {setNotice('Check your email to confirm your account. If the link opens in another browser, you can return here and sign in.');setMode('login');setPassword('');}
        else navigate('/workout',{replace:true});
      } else {
        setRemember(remember);
        const result=await signIn({email:email.trim(),password});
        if(result.error) throw new Error(result.error);
        setAttempts(0); setLockUntil(0); try{sessionStorage.removeItem('gymiq_auth_lock');}catch{}
-       navigate('/workout',{replace:true});
+       navigate(result.resume||'/workout',{replace:true});
      }
    } catch(e) {
      setError(e.message||'Something went wrong. Please try again.');
@@ -68,6 +69,7 @@ export default function Login() {
      {['login','register'].includes(mode) && <div className="auth-tabs">{['login','register'].map(m=><button key={m} type="button" className={m===mode?'selected':''} onClick={()=>{setMode(m);setError('');setNotice('');}}>{m==='login'?'Sign in':'Create account'}</button>)}</div>}
      <h1 style={{fontSize:28,letterSpacing:'-.04em'}}>{titles[mode]}</h1>
      <p className="subtle">{mode==='register'?'Plan workouts and meals for free. No card needed.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>
+     {mode==='login' && interruptedSetup() && <p className="mf-card" role="status">Sign in again with the same account to continue setup in this tab.</p>}
      <form onSubmit={submit}>
        {mode==='register' && <div className="field"><label className="label" htmlFor="auth-name">Name</label><input id="auth-name" className="input" required autoComplete="name" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></div>}
        {mode!=='update' && <div className="field"><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>}

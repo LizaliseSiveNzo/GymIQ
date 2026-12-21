@@ -8,6 +8,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { appleInstallMode, watchAppleResume } from '../../lib/appleInstall.js';
+import { setupSession, SetupSignInRequired, setupMessage } from '../../onboarding/session.js';
+import { rememberSetup, interruptedSetup, discardSetup } from '../../onboarding/interruptedSetup.js';
 import { Wizard, OptionCard, StepperControl } from '../../onboarding/wizard.jsx';
 import { generateProgram } from '../../lib/engines/generator.js';
 import { persistProgram } from '../../lib/engines/persistProgram.js';
@@ -27,7 +30,13 @@ const EMPTY = {
 };
 
 export default function Onboard() {
-  const { profile, refreshProfile } = useAuth();
+  const { profile } = useAuth();
+  return <Setup key={profile?.id} />;
+}
+
+function Setup() {
+  const { profile, refreshProfile, getLiveSession } = useAuth();
+  const gate = useMemo(() => setupSession(supabase.auth, profile?.id, getLiveSession), [profile?.id, getLiveSession]);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const complete = onboardingComplete(profile);
@@ -54,12 +63,56 @@ export default function Onboard() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const resumed = useRef(false);
+  const [signInRequired, setSignInRequired] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const saving = useRef(false);
+  const errorRef = useRef(null);
+  const edited = useRef(false);
+
+  function snapshot() {
+    rememberSetup(profile.id, {form, step, skipFrom, rebuilding,
+      requestId: requestIdRef.current, gymId: gymProfileIdRef.current, programmeId: persistedProgramRef.current});
+  }
+
+  // The SDK can sign out on resume before Continue is pressed. Keep only
+  // edited choices in this tab, never an untouched profile or stored session.
+  useEffect(() => {
+    if (edited.current && !profile.demo) snapshot();
+  }, [form]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (profile?.demo || appleInstallMode() === 'other') return;
+    let active = true;
+    const stop = watchAppleResume(async () => {
+      if (saving.current || !navigator.onLine) return;
+      try {
+        await gate.ensure();
+      } catch (error) {
+        if (active && error instanceof SetupSignInRequired) {
+          setSignInRequired(true);
+          setErr(setupMessage(error));
+        }
+      }
+    });
+    return () => { active = false; stop(); };
+  }, [gate, profile?.demo]);
 
   useEffect(() => {
     if (!profile || (!profile.demo && !Object.hasOwn(profile,'dob'))) return;
     if (resumed.current) return;
     resumed.current = true;
     if (complete && !rebuilding) { navigate('/workout', { replace: true }); return; }
+    const pending = interruptedSetup(profile.id);
+    if (pending && pending.rebuilding === rebuilding) {
+      requestIdRef.current = pending.requestId;
+      gymProfileIdRef.current = pending.gymId;
+      persistedProgramRef.current = pending.programmeId;
+      setForm(pending.form);
+      setStep(pending.step);
+      setSkipFrom(pending.skipFrom);
+      setRestored(true);
+      return;
+    }
     if (repair) {
       setForm({ ...EMPTY, dob: profile.dob || '' });
       return;
@@ -104,15 +157,19 @@ export default function Onboard() {
     })();
   }, []);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const toggleSkill = (id, checked) => setForm((f) => {
+  const edit = update => {
+    edited.current = true;
+    setForm(update);
+  };
+  const set = (k, v) => edit((f) => ({ ...f, [k]: v }));
+  const toggleSkill = (id, checked) => edit((f) => {
     let skills = f.skills || [];
     if (checked) { if (skills.length >= 4) return f; skills = [...skills, { id, level: 'not_yet', priority: skills.length + 1 }]; }
     else skills = skills.filter((s) => s.id !== id).map((s, i) => ({ ...s, priority: i + 1 }));
     return { ...f, skills };
   });
-  const setSkillLevel = (id, level) => setForm((f) => ({ ...f, skills: (f.skills || []).map((s) => s.id === id ? { ...s, level } : s) }));
-  const toggleArr = (k, id) => setForm((f) => ({
+  const setSkillLevel = (id, level) => edit((f) => ({ ...f, skills: (f.skills || []).map((s) => s.id === id ? { ...s, level } : s) }));
+  const toggleArr = (k, id) => edit((f) => ({
     ...f, [k]: f[k].includes(id) ? f[k].filter((x) => x !== id) : [...f[k], id],
   }));
 
@@ -124,26 +181,22 @@ export default function Onboard() {
       ...patch,
       onboarding_state: { phase: S[nextStep].phase, step: nextStep, draft: { ...form, ...patch, program_request_id: requestIdRef.current } },
     };
-    const { error } = await supabase.from('users').update(payload).eq('id', profile.id);
-    if (error) throw error;
+    await gate.run(() => supabase.from('users').update(payload).eq('id', profile.id).select('id').single());
   }
 
   async function saveGymProfile() {
     if (!profile || profile.demo) return;
     const name = (form.gym_name || '').trim() || 'My Gym';
-    const existing = await supabase.from('gym_profiles').select('id').eq('user_id', profile.id).limit(1);
-    if (existing.error) throw existing.error;
+    const existing = await gate.run(() => supabase.from('gym_profiles').select('id').eq('user_id', profile.id).limit(1));
     let profileId = existing.data?.[0]?.id;
     if (!profileId) {
-      const ins = await supabase
+      const ins = await gate.run(() => supabase
         .from('gym_profiles')
         .insert({ user_id: profile.id, name, icon: form.icon || '🏋️', is_default: true })
-        .select('id').single();
-      if (ins.error) throw ins.error;
+        .select('id').single());
       profileId = ins.data.id;
     } else {
-      const { error } = await supabase.from('gym_profiles').update({ name }).eq('id', profileId);
-      if (error) throw error;
+      await gate.run(() => supabase.from('gym_profiles').update({ name }).eq('id', profileId).select('id').single());
     }
     gymProfileIdRef.current = profileId;
     const rows = equipmentItems.map((it) => {
@@ -154,8 +207,7 @@ export default function Onboard() {
         denominations_kg: Array.isArray(sel.denoms) ? sel.denoms : (it.default_denominations_kg || []),
       };
     });
-    const { error } = await supabase.from('gym_profile_equipment').upsert(rows, { onConflict: 'profile_id,equipment_id' });
-    if (error) throw error;
+    await gate.run(() => supabase.from('gym_profile_equipment').upsert(rows, { onConflict: 'profile_id,equipment_id' }));
   }
 
   function chooseLocation(loc) {
@@ -307,14 +359,14 @@ export default function Onboard() {
         throw new Error(previewProgram?.error || 'No program drafted yet — go back one step and retry.');
       }
       if (persistedProgramRef.current) return;
-      const id = await persistProgram(previewProgram, {
+      const id = await gate.run(() => persistProgram(previewProgram, {
         clientId: profile.id,
         requestId: requestIdRef.current ||= crypto.randomUUID(),
         gymProfileId: gymProfileIdRef.current,
         name: form.programme_name || `${(form.split === 'auto' ? 'Auto' : form.split).replace('_', ' ')} Program`,
         color: form.color,
         icon: form.icon,
-      });
+      }));
       persistedProgramRef.current = id;
       markFeature('programme');
     } });
@@ -334,14 +386,14 @@ export default function Onboard() {
         const message = dobError(form.dob);
         if (message || !form.disclaimer_agreed) throw new Error(message || 'Please read and accept the disclaimer.');
         const now = new Date().toISOString();
-        const { error } = await supabase.from('users').update({
+        await gate.run(() => supabase.from('users').update({
           dob: form.dob, disclaimer_version: DISCLAIMER_VERSION, disclaimer_accepted_at: now,
           onboarded_at: profile.onboarded_at || now,
-        }).eq('id', profile.id).select('id').single();
-        if (error) throw error;
-        const updated = await refreshProfile();
+        }).eq('id', profile.id).select('id').single());
+        const updated = await gate.run(() => refreshProfile({ throwOnError: true }));
         if (!onboardingComplete(updated)) throw new Error('Could not confirm your setup. Please try again.');
       }
+      discardSetup();
       navigate('/workout', { replace: true });
     } });
 
@@ -358,18 +410,28 @@ export default function Onboard() {
   }, [cur?.key, form, catalog]);
 
   async function next() {
-    if (!valid || busy) return;
-    setBusy(true); setErr('');
+    if (!valid || saving.current) return;
+    saving.current = true;
+    setBusy(true); setErr(''); setSignInRequired(false); setRestored(false);
+    if (!profile.demo) snapshot();
     try {
       if (cur.save) await cur.save();
       if (step < TOTAL - 1 && profile && !profile.demo) await persist({}, true);
-      if (step < TOTAL - 1) setStep(step + 1);
+      if (step < TOTAL - 1) {
+        edited.current = false;
+        discardSetup();
+        setStep(step + 1);
+      }
     } catch (e) {
-      setErr(e?.message || 'Could not save — check your connection and try again.');
-    } finally { setBusy(false); }
+      setSignInRequired(e instanceof SetupSignInRequired);
+      setErr(setupMessage(e));
+    } finally { saving.current = false; setBusy(false); }
   }
 
   useEffect(() => { window.scrollTo(0, 0); }, [cur.key]);
+  useEffect(() => {
+    if (err) errorRef.current?.scrollIntoView({block:'center'});
+  }, [err]);
 
   function back() {
     if (busy) return;
@@ -378,6 +440,7 @@ export default function Onboard() {
       setSkipFrom(null);
     } else if (step > 0) setStep(step - 1);
     set('disclaimer_agreed', false);
+    setSignInRequired(false);
     setErr('');
   }
 
@@ -398,8 +461,15 @@ export default function Onboard() {
         set('disclaimer_agreed', false);
         setErr('');
       }}>Skip programme setup</button>}
+      {restored && <p className="subtle" role="status">Your setup choices are back. Review them before continuing.</p>}
       {cur.node(form, set)}
-      {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>{err}</p>}
+      {err && <div className="ob-save-error" ref={errorRef} role="alert">
+        {err}
+        {signInRequired && <button type="button" className="btn btn-primary" onClick={()=>{
+          snapshot();
+          navigate('/login', {replace:true});
+        }}>Sign in again</button>}
+      </div>}
     </Wizard>
   );
 }

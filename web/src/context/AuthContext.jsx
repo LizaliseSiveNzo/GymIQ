@@ -3,40 +3,57 @@
  * GymIQ — proprietary and confidential. See LICENSE.
  */
 
+import {hasAuthCallback} from '../lib/authStorage.js';
+import {discardSetup, interruptedSetup} from '../onboarding/interruptedSetup.js';
 import {signupReferral} from '../lib/referrals.js';
 import {clearPost} from '../run/postDraft.js';
 import {clearPhoneTimers} from '../lib/androidTimers.js';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { supabase,storedSession,clearStoredSession } from '../lib/supabaseClient.js';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { supabase,storedSession,clearStoredSession,AUTH_SESSION_KEY } from '../lib/supabaseClient.js';
 import {readView,saveView,clearViews,profileSnapshot} from '../lib/deviceCache.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
-  const [boot] = useState(()=>{const session=storedSession();return {session,profile:readView(session?.user?.id,'profile')?.data||null};});
+  const [boot] = useState(()=>{const session=hasAuthCallback()?null:storedSession();return {session,profile:readView(session?.user?.id,'profile')?.data||null};});
   const [session, setSession] = useState(boot.session);
   const [profile, setProfile] = useState(boot.profile);
   const [profileError, setProfileError] = useState(null);
   const [loading, setLoading] = useState(!boot.session);
   const currentUser=useRef(boot.session?.user?.id);
+  // Only sessions observed through the SDK in this window may be refreshed.
+  const liveSession=useRef(null);
+  const getLiveSession=useCallback(()=>liveSession.current, []);
 
   useEffect(() => {
     let active=true;
+    let authChanged=false;
     supabase.auth.getSession().then(({data})=>{
-      if(!active)return;
+      if(!active || authChanged)return;
+      liveSession.current=data.session;
       // A failed offline refresh must not hide an already saved local view.
-      if(data.session||navigator.onLine||!boot.session)setSession(data.session);
+      if(data.session||navigator.onLine||!boot.session){
+        currentUser.current=data.session?.user?.id;
+        setSession(data.session);
+      }
       setLoading(false);
     }).catch(()=>{if(active)setLoading(false);});
     const {data:sub}=supabase.auth.onAuthStateChange((event,next)=>{
       if(!active)return;
+      authChanged=true;
+      liveSession.current=next;
       if(event==='SIGNED_OUT'){
         clearPost();clearViews(currentUser.current);currentUser.current=null;setSession(null);setProfile(null);
       }else if(next||navigator.onLine||!boot.session){currentUser.current=next?.user?.id;setSession(next);}
       setLoading(false);
     });
-    return()=>{active=false;sub.subscription.unsubscribe();};
+    // Another tab can sign out or clear storage while this tab is suspended.
+    function storageChanged(e) {
+      if ((e.key === null || e.key === AUTH_SESSION_KEY) && !e.newValue) liveSession.current=null;
+    }
+    window.addEventListener('storage',storageChanged);
+    return()=>{active=false;sub.subscription.unsubscribe();window.removeEventListener('storage',storageChanged);};
   }, [boot]);
 
   const userId=session?.user?.id;
@@ -59,9 +76,11 @@ export function AuthProvider({ children }) {
     return()=>{active=false;window.removeEventListener('online',load);};
   },[userId]);
 
-  async function refreshProfile() {
+  async function refreshProfile({throwOnError = false} = {}) {
     if (!session?.user || session.demo) return;
-    const { data } = await supabase.from('users').select('*').eq('id', session.user.id).single();
+    const { data, error, status } = await supabase.from('users').select('*').eq('id', session.user.id).single();
+    if (throwOnError && error) throw Object.assign(error, {status});
+    if (currentUser.current !== session.user.id) return;
     if (data) {saveView(data.id,'profile',profileSnapshot(data));setProfile(data);}
     return data;
   }
@@ -75,7 +94,8 @@ export function AuthProvider({ children }) {
     const { data: prof } = await supabase.from('users').select('*').eq('id', data.user.id).single();
     if(prof)saveView(prof.id,'profile',profileSnapshot(prof));
     setProfile(prof);
-    return { role: prof?.role };
+    const resume=interruptedSetup(data.user.id);
+    return { role: prof?.role, resume:resume ? (resume.rebuilding ? '/onboarding?new=1' : '/onboarding') : null };
   }
 
   // role is 'trainer' | 'customer'; the DB trigger (migration 0056) maps those
@@ -103,6 +123,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    liveSession.current=null;discardSetup();
     clearPost();clearPhoneTimers();
     clearViews(session?.user?.id);clearStoredSession();setSession(null);setProfile(null);
     // Local state clears immediately, including when the server is unreachable.
@@ -112,7 +133,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       session, profile, profileError, role: profile?.role, loading,
-      signIn, signUp, logout, refreshProfile,
+      signIn, signUp, logout, refreshProfile, getLiveSession,
     }}>
       {children}
     </AuthContext.Provider>
