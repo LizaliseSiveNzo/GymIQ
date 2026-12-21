@@ -1,3 +1,4 @@
+import {onboardingComplete} from '../onboarding/eligibility.js';
 import {clearPhone} from './phoneHealth.js';
 // Presentation snapshots only. Server auth, membership checks and RLS still
 // authorise every write. Pending logs live separately in the durable log queue.
@@ -26,5 +27,9 @@ export function removeView(userId,key){
  if(!userId)return;
  for(const storage of stores())try{storage.removeItem(`${DEVICE_PREFIX}${userId}:${key}`);}catch{/* Optional display cache. */}
 }
-export function profileSnapshot(profile){return Object.fromEntries(['id','name','email','role','onboarded_at'].filter(k=>Object.hasOwn(profile,k)).map(k=>[k,profile[k]]));}
+export function profileSnapshot(profile){
+ const snapshot=Object.fromEntries(['id','name','email','role','onboarded_at'].filter(k=>Object.hasOwn(profile,k)).map(k=>[k,profile[k]]));
+ if (Object.hasOwn(profile,'dob')) snapshot.setup_complete=onboardingComplete(profile);
+ return snapshot;
+}
 export function offlineWeek(snapshot){return {...snapshot,can_write:false,fromDevice:true};}
