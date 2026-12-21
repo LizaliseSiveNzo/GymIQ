@@ -14,7 +14,7 @@ import { persistProgram } from '../../lib/engines/persistProgram.js';
 import { SKILLS, SKILL_ORDER } from '../../../../supabase/functions/_shared/calisthenicsSkills.js';
 import { buildSkillGeneratedProgram } from '../../../../supabase/functions/_shared/skillGenerator.js';
 
-const DISCLAIMER_VERSION = '2026-10-v2';
+import { DISCLAIMER_VERSION, MIN_DOB, dobError, latestDob, onboardingComplete, saToday } from '../../onboarding/eligibility.js';
 const COLORS = ['#C6FF3A', '#FF6A3D', '#60A5FA', '#C084FC', '#F472B6', '#2DD4BF'];
 const ICONS = ['💪', '🏋️', '⚡', '🔥', '🦁', '🐺', '🚀', '🎯', '🏆', '🥊'];
 
@@ -30,7 +30,18 @@ export default function Onboard() {
   const { profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const rebuilding = params.get('new') === '1';
+  const complete = onboardingComplete(profile);
+  const rebuilding = complete && params.get('new') === '1';
+  const repair = Boolean(profile?.onboarded_at && !complete);
+  const [skipFrom, setSkipFrom] = useState(null);
+  const quick = repair || skipFrom !== null;
+  const [today, setToday] = useState(saToday);
+  useEffect(() => {
+    const update = () => setToday(saToday());
+    const timer = setInterval(update, 30000);
+    window.addEventListener('focus', update);
+    return () => { clearInterval(timer); window.removeEventListener('focus', update); };
+  }, []);
 
   const [muscles, setMuscles] = useState([]);
   const [equipmentItems, setEquipmentItems] = useState([]);
@@ -45,10 +56,14 @@ export default function Onboard() {
   const resumed = useRef(false);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || (!profile.demo && !Object.hasOwn(profile,'dob'))) return;
     if (resumed.current) return;
     resumed.current = true;
-    if (profile.onboarded_at && !rebuilding) { navigate('/workout', { replace: true }); return; }
+    if (complete && !rebuilding) { navigate('/workout', { replace: true }); return; }
+    if (repair) {
+      setForm({ ...EMPTY, dob: profile.dob || '' });
+      return;
+    }
     if (rebuilding) {
       requestIdRef.current = crypto.randomUUID();
       setStep(0); // start at the goal step
@@ -61,7 +76,7 @@ export default function Onboard() {
             const { data: rows } = await supabase.from('gym_profile_equipment').select('equipment_id,selected,denominations_kg').eq('profile_id', gym.id);
             (rows || []).forEach((row) => { equipment[row.equipment_id] = { selected: row.selected, denoms: row.denominations_kg || [] }; });
           }
-          setForm((f) => ({ ...f, training_experience: profile.training_experience || '', cardio_experience: profile.cardio_experience || '', equipment }));
+          setForm((f) => ({ ...f, dob: profile.dob, training_experience: profile.training_experience || '', cardio_experience: profile.cardio_experience || '', equipment }));
         } catch { /* keep defaults */ }
       })();
       return;
@@ -69,8 +84,8 @@ export default function Onboard() {
     const st = profile.onboarding_state || {};
     const draft = st.draft || {};
     requestIdRef.current = draft.program_request_id || crypto.randomUUID();
-    setForm((f) => ({ ...f, ...draft }));
-    if (typeof st.step === 'number') setStep(Math.min(st.step, TOTAL - 1));
+    setForm((f) => ({ ...f, ...draft, dob: draft.dob || profile.dob || '', disclaimer_agreed: false }));
+    if (Number.isInteger(st.step)) setStep(Math.max(0, Math.min(st.step, TOTAL - 1)));
   }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -244,17 +259,15 @@ export default function Onboard() {
   // ---- PHASE: BASICS ----
   add({ key: 'about', phase: 'basics', firstOnly: true, title: 'About you',
     sub: 'Used for energy maths and sensible starting loads.',
-    valid: (f) => !!f.sex && dobValid(f.dob),
+    valid: (f) => !!f.sex && !dobError(f.dob, today),
     node: (f, st) => (
       <>
         <div className="ob-options">
           <OptionCard icon="♀" title="Female" selected={f.sex === 'female'} onClick={() => st('sex', 'female')} />
           <OptionCard icon="♂" title="Male" selected={f.sex === 'male'} onClick={() => st('sex', 'male')} />
         </div>
-        <div className="ob-field" style={{ marginTop: 18 }}>
-          <label className="ob-label" htmlFor="dob">Date of birth · adults 18+</label>
-          <input id="dob" type="date" className="ob-date" value={f.dob} onChange={(e) => st('dob', e.target.value)} />
-        </div>
+        <BirthDate value={f.dob} today={today} set={st} />
+        {!f.sex && <p className="subtle">Select Female or Male to continue.</p>}
       </>
     ),
     save: () => persist({ sex: form.sex, dob: form.dob }) });
@@ -308,23 +321,31 @@ export default function Onboard() {
 
   add({ key: 'finish', phase: 'legal', title: 'Ready to start',
     sub: 'One last thing — please read before training with GymIQ.',
-    valid: (f) => !!f.disclaimer_agreed, nextLabel: 'Enter GymIQ',
+    valid: (f) => !dobError(f.dob, today) && f.disclaimer_agreed === true, nextLabel: 'Enter GymIQ',
     node: (f, st) => (
       <>
         <div className="prev-card" style={{ marginBottom: 16 }}><h4>Your training plan is free</h4><p>Plan meals, schedule workouts and review progress at no cost. For AI coaching and food photo scans, see Premium in Account.</p></div>
+        <FinalBirthDate quick={quick} value={f.dob} today={today} set={st} />
         <Disclaimer f={f} st={st} />
       </>
     ),
     save: async () => {
       if (profile && !profile.demo) {
-        await persist({ disclaimer_version: DISCLAIMER_VERSION, disclaimer_accepted_at: new Date().toISOString() });
-        const { error } = await supabase.from('users').update({ onboarded_at: new Date().toISOString() }).eq('id', profile.id);
+        const message = dobError(form.dob);
+        if (message || !form.disclaimer_agreed) throw new Error(message || 'Please read and accept the disclaimer.');
+        const now = new Date().toISOString();
+        const { error } = await supabase.from('users').update({
+          dob: form.dob, disclaimer_version: DISCLAIMER_VERSION, disclaimer_accepted_at: now,
+          onboarded_at: profile.onboarded_at || now,
+        }).eq('id', profile.id).select('id').single();
         if (error) throw error;
+        const updated = await refreshProfile();
+        if (!onboardingComplete(updated)) throw new Error('Could not confirm your setup. Please try again.');
       }
-      await refreshProfile();
       navigate('/workout', { replace: true });
     } });
 
+  if (quick) S.splice(0, S.length - 1);
   const TOTAL = S.length;
   const cur = S[Math.min(step, TOTAL - 1)];
   const valid = useMemo(() => (cur?.valid ? cur.valid(form) : true), [cur, form]);
@@ -348,17 +369,34 @@ export default function Onboard() {
     } finally { setBusy(false); }
   }
 
-  function back() { if (step > 0) setStep(step - 1); }
+  useEffect(() => { window.scrollTo(0, 0); }, [cur.key]);
+
+  function back() {
+    if (busy) return;
+    if (skipFrom !== null) {
+      setStep(skipFrom);
+      setSkipFrom(null);
+    } else if (step > 0) setStep(step - 1);
+    set('disclaimer_agreed', false);
+    setErr('');
+  }
+
+  if (profile && !profile.demo && !Object.hasOwn(profile, 'dob')) {
+    return <p className="container" role="status">Connect to the internet to load your setup.</p>;
+  }
 
   return (
     <Wizard
       stepIndex={step} totalSteps={TOTAL}
-      onBack={back} title={cur.title} sub={cur.sub}
+      onBack={back} showBack={skipFrom !== null} title={cur.title} sub={cur.sub}
       nextLabel={busy ? 'Saving…' : cur.nextLabel} nextDisabled={!valid || busy}
       onNext={next} skipLabel={cur.skipLabel} onSkip={cur.onSkip}
     >
-      {!rebuilding&&<button className="btn btn-ghost" disabled={busy} onClick={async()=>{
-        setBusy(true);setErr('');try{const {error}=await supabase.from('users').update({onboarded_at:new Date().toISOString()}).eq('id',profile.id);if(error)throw error;await refreshProfile();navigate('/workout',{replace:true});}catch{setErr('Could not skip setup. Please try again.');}finally{setBusy(false);}
+      {!rebuilding && cur.key !== 'finish' && <button className="btn btn-ghost" disabled={busy} onClick={()=>{
+        setSkipFrom(step);
+        setStep(0);
+        set('disclaimer_agreed', false);
+        setErr('');
       }}>Skip programme setup</button>}
       {cur.node(form, set)}
       {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>{err}</p>}
@@ -368,11 +406,24 @@ export default function Onboard() {
 
 /* --------------------------------- helpers --------------------------------- */
 
-function dobValid(dob) {
-  const d = new Date(dob);
-  const cutoff = new Date();
-  cutoff.setFullYear(cutoff.getFullYear() - 18);
-  return Number.isFinite(d.getTime()) && d <= cutoff && d.getFullYear() > 1900;
+function FinalBirthDate({ quick, ...props }) {
+  // Keep the input mounted while a resumed or skipped form is being corrected.
+  const [show] = useState(() => quick || !!dobError(props.value, props.today));
+  return show ? <BirthDate {...props} /> : null;
+}
+
+function BirthDate({ value, today, set }) {
+  const [touched, setTouched] = useState(false);
+  const error = value || touched ? dobError(value, today) : '';
+  return <div className="ob-field" style={{ marginTop: 18 }}>
+    <label className="ob-label" htmlFor="dob">Date of birth · adults 18+</label>
+    <input id="dob" type="date" className="ob-date" min={MIN_DOB} max={latestDob(today)}
+      required value={value} aria-invalid={Boolean(error)} aria-describedby="dob-feedback"
+      onBlur={() => setTouched(true)} onChange={e => set('dob', e.target.value)} />
+    <p id="dob-feedback" className={error ? 'ob-error' : 'subtle'} aria-live="polite">
+      {error || 'You must be at least 18 years old to use GymIQ.'}
+    </p>
+  </div>;
 }
 
 function equipmentCount(f) {
@@ -458,7 +509,7 @@ function PreviewSummary({ f, muscles, count }) {
 function Disclaimer({ f, st }) {
   return (
     <>
-      <div className="disclaimer-box">
+      <div className="disclaimer-box" role="region" aria-label="Training disclaimer">
         <h5>Not medical advice</h5>
         GymIQ provides general fitness information, not medical advice. Consult a qualified
         health professional before starting any exercise or nutrition program.
@@ -538,11 +589,11 @@ function GeneratedPreview({ program }) {
       {program.days.map((d) => (
         <div key={d.label} className="prev-card">
           <h4>{d.label} · {d.name}</h4>
-          <div className="chiprow" style={{ margin: '7px 0 9px' }}>
+          <div className="chiprow ob-muscles" style={{ margin: '7px 0 9px' }}>
             {(d.focusSummary || []).map((m) => <span key={m} className="chip on">{prettyMuscle(m)}</span>)}
           </div>
           {d.exercises.map((x) => (
-            <div key={x.exerciseId} className="prev-row">
+            <div key={x.exerciseId} className="prev-row ob-exercise">
               <b>{x.sets} × {x.repMin}–{x.repMax}</b>
               <span>{x.name}{x.role === 'main' ? ' · main lift' : ''} · RIR {x.rir}</span>
             </div>
