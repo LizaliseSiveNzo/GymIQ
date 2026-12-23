@@ -6,6 +6,7 @@ export default function TrainingMenu(){
  const {openTimer,timerRunning}=useTimerAccess();
  return <AppMenu label="Training menu" shortcuts="Training shortcuts">{close=><>
    <span className="training-tools-group">Start & explore</span>
+   <Link to="/workout/wearables" onClick={close}><span>Wearables preview</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/readiness" onClick={close}><span>Daily check-in</span><span aria-hidden="true">↗</span></Link>
    <Link to="/workout/session/free" onClick={close}><span>Freestyle workout</span><span aria-hidden="true">＋</span></Link>
    <Link to="/exercises" onClick={close}><span>Exercise library</span><span aria-hidden="true">↗</span></Link>
