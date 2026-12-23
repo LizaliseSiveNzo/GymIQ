@@ -61,3 +61,19 @@
 @media (max-width:380px) { .account-redesign .account-panel, .account-redesign .account-panel > .mf-card { padding:18px 16px; } .account-redesign .account-panel:has(> .mf-card) { padding:0; } }
 @media (prefers-reduced-motion:reduce) { .account-redesign .btn:not(:disabled):active { transform:none; } }
 
+
+.account-redesign .checkout-review:focus { outline:none }
+.account-redesign .checkout-review h2 { font-size:clamp(23px,6vw,30px); letter-spacing:-.04em; margin:4px 0 10px }
+.checkout-benefits { list-style:none; padding:0; margin:18px 0; display:grid; gap:12px; font-size:14px; font-weight:650 }
+.checkout-benefits li { position:relative; padding-left:28px }
+.checkout-benefits li::before { content:'✓'; position:absolute; left:0; background:#e9f4e3; border-radius:50%; width:20px; text-align:center; line-height:20px }
+.checkout-benefits small { display:block; font-size:12px; font-weight:450; line-height:1.4; color:#50685c; margin-top:3px }
+.checkout-total { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:#eff6ea; padding:15px; border-radius:18px }
+.checkout-total strong { font-size:30px; letter-spacing:-.055em; display:block; line-height:1.1 }
+.checkout-total span,.checkout-total label { font-size:12px; font-weight:600 }
+.checkout-total select { display:block; background:white; color:#193c31; border-radius:12px; border:1px solid #d5e6cf; min-height:44px; margin-top:3px; padding:0 6px; font:inherit; max-width:100% }
+.checkout-extra summary { cursor:pointer; padding:14px 0; font-weight:650 }
+.checkout-review .btn { margin-top:6px; width:100% }
+.account-redesign .checkout-review .btn-primary { min-height:52px; font-size:16px }
+.checkout-links { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:10px; border-top:1px solid #edf2eb }
+.checkout-links :is(button,a) { background:none; color:#356149; font-size:13px; font-weight:650; border:none; padding:12px 0; cursor:pointer; min-height:44px }

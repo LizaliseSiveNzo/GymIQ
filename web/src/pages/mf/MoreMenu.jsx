@@ -8,9 +8,9 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import {queueStore} from '../../lib/logQueue.js';
 import { supabase } from '../../lib/supabaseClient.js';
 import {loadMembership,savedMembership} from '../../lib/membership.js';
-import {hasPremium} from '../../lib/premium.js';
+import {checkoutAttempt,paymentReturn,reviewStatus} from '../../lib/checkoutReview.js';
 import {RedeemAccessCode} from '../../components/ui/PremiumPaywall.jsx';
-import PricingPlans,{planById} from '../../components/ui/PricingPlans.jsx';
+import CheckoutReview from './CheckoutReview.jsx';
 import {useLogSync} from '../../context/LogSyncContext.jsx';
 import {rebuildProgramWithGoal} from '../../lib/rebuildProgram.js';
 import './membership.css';
@@ -35,8 +35,17 @@ export default function MoreMenu() {
   const ticketId = useRef(null);
   const [activeGoal, setActiveGoal] = useState(null);
   const [goalBusy, setGoalBusy] = useState(false);
-  const [plan, setPlan] = useState('monthly');
-  const reviewing = params.get('upgrade') === '1';
+  const payment = paymentReturn(params.get('payment'));
+  const reviewing = params.get('upgrade') === '1' || !!payment;
+  const [attempt] = useState(() => payment && checkoutAttempt(profile.id));
+  const [plan, setPlan] = useState(attempt?.plan || 'monthly');
+  const [verified, setVerified] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [delayed, setDelayed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const previousExpiry = attempt?.expiry;
+  const fresh = verified && online;
   useEffect(() => {
     if (!reviewing) return;
     const frame = requestAnimationFrame(() => {
@@ -47,27 +56,45 @@ export default function MoreMenu() {
     return () => cancelAnimationFrame(frame);
   }, [reviewing]);
 
-  async function loadMember() {
-    if(!online)throw Error('Connect to refresh your membership.');
-    setMember(await loadMembership(profile.id));
-  }
   useEffect(() => {
-    let active = true;
-    const saved=savedMembership(profile?.id)?.data;
-    setMember(saved||null);
+    let alive = true;
+    let timer;
+    let retries = 0;
+    setVerified(false);
+    setDelayed(false);
+    setProblem('');
     const load = async () => {
-      if(!online)return;
-      try{const row=await loadMembership(profile.id);if(active)setMember(row);}
-      catch{if(active&&!saved)setError('Could not load your membership. Please refresh the page.');}
+      let pending = payment === 'processing';
+      try {
+        const row = await loadMembership(profile.id);
+        if (!alive) return;
+        setMember(row);
+        setVerified(true);
+        setProblem('');
+        pending = reviewStatus(row,payment,previousExpiry,true).pending;
+        if (payment && !pending) window.dispatchEvent(new Event('gymiq-membership-updated'));
+      } catch {
+        if (!alive) return;
+        setVerified(false);
+        setProblem('Could not verify access. Refresh status before paying.');
+      }
+      if (pending && retries++ < 12) timer = setTimeout(load,3000);
+      else if (pending) setDelayed(true);
     };
-    load();
-    let attempts = 0;
-    const interval = online&&params.get('payment') === 'processing' ? setInterval(() => {
-      if (++attempts >= 12) clearInterval(interval);
-      load();
-    }, 3000) : null;
-    return () => { active = false; if (interval) clearInterval(interval); };
-  }, [profile?.id, params,online]);
+    if (online) void load();
+    function restore(event) {
+      if (!event.persisted) return;
+      setLeaving(false);
+      setVerified(false);
+      setReload(n=>n+1);
+    }
+    window.addEventListener('pageshow',restore);
+    return () => {
+      alive=false;
+      clearTimeout(timer);
+      window.removeEventListener('pageshow',restore);
+    };
+  }, [profile.id, payment, previousExpiry, online, reload]);
 
   async function run(key, action) {
     if (busy) return;
@@ -95,14 +122,23 @@ export default function MoreMenu() {
       setGoalBusy(false);
     }
   }
-  const active = hasPremium(member);
-  async function checkout(planId) {
-    checkoutId.current = crypto.randomUUID();
-    const { data, error } = await supabase.functions.invoke('yoco-checkout', { body: { requestId: checkoutId.current, plan: planId } });
-    if (error) throw new Error(await functionError(error, 'Checkout is unavailable. Please try again.'));
-    const url = new URL(data.redirectUrl);
-    if (url.protocol !== 'https:' || !(url.hostname === 'yoco.com' || url.hostname.endsWith('.yoco.com'))) throw new Error('Invalid checkout address.');
-    window.location.assign(url.href);
+  async function checkout() {
+    if (busy || leaving || !reviewStatus(member,payment,previousExpiry,fresh).canPay) return;
+    if (checkoutId.current?.plan !== plan) checkoutId.current = {plan, requestId:crypto.randomUUID()};
+    setProblem('');
+    setBusy('checkout');
+    try {
+      const { data, error } = await supabase.functions.invoke('yoco-checkout', { body:checkoutId.current });
+      if (error) throw new Error(await functionError(error, 'Could not open Yoco. Please try again.'));
+      const url = new URL(data.redirectUrl);
+      if (url.protocol !== 'https:' || !(url.hostname === 'yoco.com' || url.hostname.endsWith('.yoco.com'))) throw new Error('Invalid checkout address.');
+      checkoutAttempt(profile.id, {plan, expiry:member.kind==='paid' ? member.expires_at : null, at:Date.now()});
+      setLeaving(true);
+      window.location.assign(url.href);
+    } catch (e) {
+      setLeaving(false);
+      setProblem(e.message || 'Could not open checkout.');
+    } finally { setBusy(''); }
   }
   async function exportData() {
     const { data, error } = await supabase.rpc('export_my_data');
@@ -139,32 +175,12 @@ export default function MoreMenu() {
     {error && <div className="inline-error" role="alert">{error}</div>}
     {notice && <p className="mf-card" role="status">{notice}</p>}
     {!reviewing && <OwnerDashboardLink userId={profile.id} online={online}/>}
-    {params.get('payment') === 'processing' && <p className="mf-card" role="status">We are checking your payment with Yoco. Access updates after payment is confirmed. If it takes longer, use “Refresh status” or contact support.</p>}
-    {['cancelled','failed'].includes(params.get('payment')) && <p className="mf-card">Checkout was {params.get('payment')}. Your membership has not changed.</p>}
-    {active && member?.kind === 'paid' ? <section tabIndex={-1} id="membership" className="membership-active account-panel" aria-label="Active premium membership">
-      <div className="membership-active-top"><span className="membership-check" aria-hidden="true">✓</span><div><span className="account-eyebrow">GYMIQ MEMBERSHIP</span><strong>Premium active</strong></div><span className="account-active">ACTIVE</span></div>
-      <div className="membership-time"><strong>{Math.max(1, Math.ceil((Date.parse(member.expires_at) - Date.now()) / 86400000))}</strong><span>days of access left</span></div>
-      <p>Access until {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}. Renew manually when you choose; there’s no automatic debit.</p>
-      {!online && <p className="membership-offline">Showing your last saved membership. Connect to refresh.</p>}
-      <details className="membership-add"><summary>Add more time <span aria-hidden="true">+</span></summary><p>Introductory price: R100 for 30 days. Choose a one-time payment; extra time is added to your current access.</p><PricingPlans selected={plan} busy={!!busy} onSelect={setPlan}/><button className="btn btn-primary btn-block" disabled={!!busy||!online} onClick={() => run('checkout', () => checkout(plan))}>{busy === 'checkout' ? 'Opening Yoco…' : `Add ${planById(plan).name.toLowerCase()} with Yoco ↗`}</button></details>
-      {reviewing && <Link className="btn btn-primary" to="/workout">Go to training</Link>}
-      <button className="membership-refresh" disabled={!!busy||!online} onClick={() => run('refresh', loadMember)}>Refresh status</button>
-    </section> : <section tabIndex={-1} id="membership" className="training-program account-panel">
-      <span className="launch-eyebrow">GYMIQ MEMBERSHIP</span>
-      <h2>{member?.kind==='owner'?'Owner access is active.':!member ? online?'Checking membership…':'Connect to check membership' : active ? member.kind === 'invite' ? 'Your invited premium access is active.' : member.kind === 'paid' ? 'Premium is active.' : 'Your premium trial is active.' : 'You’re on GymIQ Free.'}</h2>
-      {member?.kind==='owner'?<p>Your owner account includes Premium AI tools.</p>:active && <p>Access until {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}.</p>}
-      {member?.kind!=='owner'&&<>
-      <p>Workout and meal planning, GymIQ Run, barcode lookup and progress reports are free. Premium adds AI chat, Live Coach, food photo scans, AI meal plans and reviews, and fresh recipe and video searches.</p>
-      <p><strong>Introductory price: R100 for 30 days.</strong> Renew manually through Yoco when you choose — no automatic debit. Longer plans extend your remaining access.</p>
-      {reviewing && !active && <p>Includes 20 Live Coach minutes per calendar month, counted in started minutes. <Link to="/workout">Continue free</Link></p>}
-      <PricingPlans selected={plan} busy={!!busy} onSelect={setPlan} />
-      <button className="btn btn-primary btn-block" disabled={!!busy||!online} onClick={() => run('checkout', () => checkout(plan))}>{busy === 'checkout' ? 'Opening Yoco…' : `${active && member?.kind === 'paid' ? 'Add' : 'Get'} ${planById(plan).name.toLowerCase()} with Yoco ↗`}</button>
-      </>}
-      <button className="btn btn-ghost" disabled={!!busy||!online} onClick={() => run('refresh', loadMember)}>Refresh status</button>
-      {!active && member && <Link to="/workout/history" className="btn btn-ghost">View workout history</Link>}
-    </section>}
-    {reviewing && <OwnerDashboardLink userId={profile.id} online={online}/>}
+    <CheckoutReview member={member} payment={payment} previousExpiry={previousExpiry} reviewing={reviewing}
+      fresh={fresh} delayed={delayed} online={online} busy={leaving ? 'checkout' : busy}
+      problem={problem} plan={plan} setPlan={setPlan} pay={checkout}
+      refresh={()=>{setVerified(false);setReload(n=>n+1);}}/>
     <RedeemAccessCode onSuccess={setMember}/>
+    {reviewing && <OwnerDashboardLink userId={profile.id} online={online}/>}
     <section className="mf-card account-panel"><span className="account-eyebrow">THE BASICS</span><h2>Profile</h2><p>{profile?.email}</p><form onSubmit={e => { e.preventDefault(); run('profile', async () => {
       const { error } = await supabase.from('users').update({ name: name.trim() }).eq('id', profile.id);
       if (error) throw error; await refreshProfile(); setNotice('Profile updated.');
