@@ -36,6 +36,16 @@ export default function MoreMenu() {
   const [activeGoal, setActiveGoal] = useState(null);
   const [goalBusy, setGoalBusy] = useState(false);
   const [plan, setPlan] = useState('monthly');
+  const reviewing = params.get('upgrade') === '1';
+  useEffect(() => {
+    if (!reviewing) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = document.getElementById('membership');
+      panel?.focus({preventScroll:true});
+      panel?.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reviewing]);
 
   async function loadMember() {
     if(!online)throw Error('Connect to refresh your membership.');
@@ -128,29 +138,32 @@ export default function MoreMenu() {
     <div className="account-title"><span className="account-eyebrow">YOUR GYMIQ</span><h1>Your account</h1><p>Membership, settings and support in one place.</p></div>
     {error && <div className="inline-error" role="alert">{error}</div>}
     {notice && <p className="mf-card" role="status">{notice}</p>}
-    <OwnerDashboardLink userId={profile.id} online={online}/>
+    {!reviewing && <OwnerDashboardLink userId={profile.id} online={online}/>}
     {params.get('payment') === 'processing' && <p className="mf-card" role="status">We are checking your payment with Yoco. Access updates after payment is confirmed. If it takes longer, use “Refresh status” or contact support.</p>}
     {['cancelled','failed'].includes(params.get('payment')) && <p className="mf-card">Checkout was {params.get('payment')}. Your membership has not changed.</p>}
-    {active && member?.kind === 'paid' ? <section id="membership" className="membership-active account-panel" aria-label="Active premium membership">
+    {active && member?.kind === 'paid' ? <section tabIndex={-1} id="membership" className="membership-active account-panel" aria-label="Active premium membership">
       <div className="membership-active-top"><span className="membership-check" aria-hidden="true">✓</span><div><span className="account-eyebrow">GYMIQ MEMBERSHIP</span><strong>Premium active</strong></div><span className="account-active">ACTIVE</span></div>
       <div className="membership-time"><strong>{Math.max(1, Math.ceil((Date.parse(member.expires_at) - Date.now()) / 86400000))}</strong><span>days of access left</span></div>
       <p>Access until {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}. Renew manually when you choose; there’s no automatic debit.</p>
       {!online && <p className="membership-offline">Showing your last saved membership. Connect to refresh.</p>}
       <details className="membership-add"><summary>Add more time <span aria-hidden="true">+</span></summary><p>Introductory price: R100 for 30 days. Choose a one-time payment; extra time is added to your current access.</p><PricingPlans selected={plan} busy={!!busy} onSelect={setPlan}/><button className="btn btn-primary btn-block" disabled={!!busy||!online} onClick={() => run('checkout', () => checkout(plan))}>{busy === 'checkout' ? 'Opening Yoco…' : `Add ${planById(plan).name.toLowerCase()} with Yoco ↗`}</button></details>
+      {reviewing && <Link className="btn btn-primary" to="/workout">Go to training</Link>}
       <button className="membership-refresh" disabled={!!busy||!online} onClick={() => run('refresh', loadMember)}>Refresh status</button>
-    </section> : <section id="membership" className="training-program account-panel">
+    </section> : <section tabIndex={-1} id="membership" className="training-program account-panel">
       <span className="launch-eyebrow">GYMIQ MEMBERSHIP</span>
       <h2>{member?.kind==='owner'?'Owner access is active.':!member ? online?'Checking membership…':'Connect to check membership' : active ? member.kind === 'invite' ? 'Your invited premium access is active.' : member.kind === 'paid' ? 'Premium is active.' : 'Your premium trial is active.' : 'You’re on GymIQ Free.'}</h2>
       {member?.kind==='owner'?<p>Your owner account includes Premium AI tools.</p>:active && <p>Access until {new Date(member.expires_at).toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })}.</p>}
       {member?.kind!=='owner'&&<>
       <p>Workout and meal planning, GymIQ Run, barcode lookup and progress reports are free. Premium adds AI chat, Live Coach, food photo scans, AI meal plans and reviews, and fresh recipe and video searches.</p>
       <p><strong>Introductory price: R100 for 30 days.</strong> Renew manually through Yoco when you choose — no automatic debit. Longer plans extend your remaining access.</p>
+      {reviewing && !active && <p>Includes 20 Live Coach minutes per calendar month, counted in started minutes. <Link to="/workout">Continue free</Link></p>}
       <PricingPlans selected={plan} busy={!!busy} onSelect={setPlan} />
       <button className="btn btn-primary btn-block" disabled={!!busy||!online} onClick={() => run('checkout', () => checkout(plan))}>{busy === 'checkout' ? 'Opening Yoco…' : `${active && member?.kind === 'paid' ? 'Add' : 'Get'} ${planById(plan).name.toLowerCase()} with Yoco ↗`}</button>
       </>}
       <button className="btn btn-ghost" disabled={!!busy||!online} onClick={() => run('refresh', loadMember)}>Refresh status</button>
       {!active && member && <Link to="/workout/history" className="btn btn-ghost">View workout history</Link>}
     </section>}
+    {reviewing && <OwnerDashboardLink userId={profile.id} online={online}/>}
     <RedeemAccessCode onSuccess={setMember}/>
     <section className="mf-card account-panel"><span className="account-eyebrow">THE BASICS</span><h2>Profile</h2><p>{profile?.email}</p><form onSubmit={e => { e.preventDefault(); run('profile', async () => {
       const { error } = await supabase.from('users').update({ name: name.trim() }).eq('id', profile.id);

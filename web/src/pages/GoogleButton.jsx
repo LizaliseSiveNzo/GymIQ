@@ -1,10 +1,11 @@
 import {useEffect,useState} from 'react';
 import {supabase,setRemember} from '../lib/supabaseClient.js';
 import {embeddedBrowser,googleAvailable,googleOptions} from '../lib/googleAuth.js';
+import {authPath, rememberOffer} from '../lib/offerIntent.js';
 import {track} from '../lib/acquisition.js';
 import {signupReferral} from '../lib/referrals.js';
 
-export default function GoogleButton({remember,busy,onError}) {
+export default function GoogleButton({remember,busy,onError,upgrade=false}) {
   const [enabled,setEnabled] = useState(false);
   const [pending,setPending] = useState(false);
   const [copied,setCopied] = useState(false);
@@ -27,7 +28,7 @@ export default function GoogleButton({remember,busy,onError}) {
   async function start() {
     if (busy || pending) return;
     if (embeddedBrowser(navigator.userAgent)) {
-      const url = new URL('/login?mode=register',location.origin);
+      const url = new URL(authPath(upgrade,true),location.origin);
       const ref = signupReferral();
       if (ref !== 'direct') url.searchParams.set('ref',ref);
       try { await navigator.clipboard.writeText(url.href); setCopied(true); }
@@ -38,10 +39,12 @@ export default function GoogleButton({remember,busy,onError}) {
     onError('');
     try {
       setRemember(remember);
+      rememberOffer(upgrade);
       void track('google');
       const {error} = await supabase.auth.signInWithOAuth(googleOptions(location.origin));
       if (error) throw error;
     } catch {
+      rememberOffer(false);
       onError('Google couldn’t open. Try again or continue with email.');
       setPending(false);
     }

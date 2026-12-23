@@ -105,17 +105,21 @@ export function AuthProvider({ children }) {
 
   // role is 'trainer' | 'customer'; the DB trigger (migration 0056) maps those
   // onto the internal 'coach' / 'player' enum values and refuses anything else.
-  async function signUp({ name, email, password, role, consent, consentVersion, inviteCode }) {
+  async function signUp({ name, email, password, role, consent, consentVersion, inviteCode, upgrade=false }) {
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: { data: {
-        name,
-        role: role || 'customer',
-        consent: !!consent,
-        consent_version: consentVersion || null,
-        invite_code: inviteCode || null,
-        referral_source: signupReferral(),
-      } },
+      options: {
+        ...(upgrade ? {emailRedirectTo:window.location.origin+'/workout?intent=upgrade'} : {}),
+        data: {
+          name,
+          role: role || 'customer',
+          consent: !!consent,
+          consent_version: consentVersion || null,
+          invite_code: inviteCode || null,
+          ...(upgrade ? {signup_intent:'upgrade'} : {}),
+          referral_source: signupReferral(),
+        },
+      },
     });
     if (error) return { error: errMsg(error, 'Could not create your account.') };
     // Supabase obfuscates an already-registered email: it returns a user with an
