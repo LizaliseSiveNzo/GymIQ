@@ -10,6 +10,8 @@ import { supabase } from '../../lib/supabaseClient.js';
 import {loadMembership,savedMembership} from '../../lib/membership.js';
 import {checkoutAttempt,paymentReturn,reviewStatus} from '../../lib/checkoutReview.js';
 import {RedeemAccessCode} from '../../components/ui/PremiumPaywall.jsx';
+import {recordMilestone} from '../../lib/conversionMilestones.js';
+import {hasPremium} from '../../lib/premium.js';
 import CheckoutReview from './CheckoutReview.jsx';
 import {useLogSync} from '../../context/LogSyncContext.jsx';
 import {rebuildProgramWithGoal} from '../../lib/rebuildProgram.js';
@@ -122,11 +124,30 @@ export default function MoreMenu() {
       setGoalBusy(false);
     }
   }
+  useEffect(() => {
+    if (payment === 'failed' || payment === 'cancelled') void recordMilestone(supabase,profile.id,payment);
+  }, [payment, profile.id]);
+
+  useEffect(() => {
+    if (!fresh || hasPremium(member) || payment === 'processing') return;
+    const button = document.querySelector('#membership [data-pay]');
+    if (!button || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        void recordMilestone(supabase,profile.id,'view');
+      }
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [fresh, member, payment, profile.id]);
+
   async function checkout() {
     if (busy || leaving || !reviewStatus(member,payment,previousExpiry,fresh).canPay) return;
     if (checkoutId.current?.plan !== plan) checkoutId.current = {plan, requestId:crypto.randomUUID()};
     setProblem('');
     setBusy('checkout');
+    if (!hasPremium(member)) void recordMilestone(supabase,profile.id,'pay');
     try {
       const { data, error } = await supabase.functions.invoke('yoco-checkout', { body:checkoutId.current });
       if (error) throw new Error(await functionError(error, 'Could not open Yoco. Please try again.'));
@@ -137,6 +158,7 @@ export default function MoreMenu() {
       window.location.assign(url.href);
     } catch (e) {
       setLeaving(false);
+      void recordMilestone(supabase,profile.id,'error');
       setProblem(e.message || 'Could not open checkout.');
     } finally { setBusy(''); }
   }

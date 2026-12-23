@@ -44,7 +44,7 @@ export function makeTracker(send) {
 }
 
 // keepalive allows the Start free link to navigate immediately. No user JWT.
-export const track = makeTracker(async (step,channel) => {
+const report = makeTracker(async (step,channel) => {
   const response = await fetch(API_URL + '/rest/v1/rpc/count_acquisition',{
     method:'POST',keepalive:true,referrerPolicy:'no-referrer',credentials:'omit',
     headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},
@@ -52,3 +52,31 @@ export const track = makeTracker(async (step,channel) => {
   });
   if (!response.ok) throw Error('Report unavailable');
 });
+
+// Count ordered progress from the first landing in this tab and SAST day.
+// No tab identifier, visitor identifier or raw page address leaves the device.
+export function entryStep(step, path, storage, day) {
+  const key = 'gymiq-visit-' + day + '-entry';
+  let entry = storage.getItem(key);
+  if (!entry && step === 'landing') {
+    entry = ({'/start/free':'free','/start/premium':'premium','/start/compare':'compare','/':'home'})[path.replace(/\/$/,'') || '/'];
+    if (entry) storage.setItem(key,entry);
+  }
+  if (!['home','free','premium','compare'].includes(entry)) return;
+  if (step === 'landing' || step === 'demo') return entry+'_'+step;
+  if (step === 'cta') storage.setItem(key+'-cta','1');
+  else if (step === 'register' && storage.getItem(key+'-cta')) storage.setItem(key+'-register','1');
+  else if (['google','submit'].includes(step) && storage.getItem(key+'-register')) return entry+'_attempt';
+  else return;
+  return entry+'_'+step;
+}
+
+export function track(step) {
+  if (globalThis.navigator?.globalPrivacyControl) return;
+  try {
+    const day = new Date(Date.now()+7200000).toISOString().slice(0,10);
+    const matched = entryStep(step, location.pathname, sessionStorage, day);
+    if (matched) void report(matched);
+  } catch { /* Basic totals still work without tab storage. */ }
+  return report(step);
+}
