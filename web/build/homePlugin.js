@@ -4,7 +4,7 @@ import HomePage from '../src/pages/HomePage.jsx';
 
 const url = 'https://www.gym-iq.co.za/';
 const title = 'GymIQ | Workout Tracker & Calorie Counter for South Africa';
-const description = 'Plan workouts and meals, track runs, log South African foods and review your progress for free with GymIQ. Upgrade for AI coaching and food photo scans.';
+const description = 'Try a food search without an account. Track workouts and meals for free, or add Live Coach, camera form checks and meal photo estimates with GymIQ Premium.';
 const photo = url + 'discover/strength-share.jpg';
 const schema = {
   '@context': 'https://schema.org',

@@ -13,6 +13,14 @@ function render() {
 }
 
 describe('Public homepage', () => {
+  it('shows a labelled coach example and guest option with clear plan boundaries', () => {
+    const {home}=render();
+    expect(home).toContain('Live Coach · Example');
+    expect(home).toContain('AI coaching and photo scans are Premium.');
+    expect(home).toContain('href="#try"');
+    expect(home).toContain('aria-label="Food and portion"');
+    expect(home).not.toContain('facebook.net');
+  });
   it('includes useful product content and signup links before JavaScript loads', () => {
     const { home } = render();
     expect(home.match(/<h1>/g)).toHaveLength(1);

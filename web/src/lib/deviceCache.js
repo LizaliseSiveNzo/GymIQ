@@ -28,7 +28,7 @@ export function removeView(userId,key){
  for(const storage of stores())try{storage.removeItem(`${DEVICE_PREFIX}${userId}:${key}`);}catch{/* Optional display cache. */}
 }
 export function profileSnapshot(profile){
- const snapshot=Object.fromEntries(['id','name','email','role','onboarded_at'].filter(k=>Object.hasOwn(profile,k)).map(k=>[k,profile[k]]));
+ const snapshot=Object.fromEntries(['id','name','email','role','onboarded_at','consent_accepted_at'].filter(k=>Object.hasOwn(profile,k)).map(k=>[k,profile[k]]));
  if (Object.hasOwn(profile,'dob')) snapshot.setup_complete=onboardingComplete(profile);
  return snapshot;
 }

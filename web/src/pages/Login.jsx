@@ -1,3 +1,5 @@
+import GoogleButton from './GoogleButton.jsx';
+import {track} from '../lib/acquisition.js';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -21,6 +23,7 @@ export default function Login() {
    const { data } = supabase.auth.onAuthStateChange(event => { if(event==='PASSWORD_RECOVERY') setMode('update'); });
    return () => data.subscription.unsubscribe();
  }, []);
+ useEffect(()=>{if(mode==='register') void track('register');},[mode]);
  const locked = mode==='login' && lockUntil > Date.now();
  async function submit(e) {
    e.preventDefault();
@@ -37,6 +40,7 @@ export default function Login() {
        setPassword(''); navigate('/workout',{replace:true});
      } else if(mode==='register') {
        if(!consent) throw new Error('Please accept the privacy policy and terms.');
+       void track('submit');
        const result=await signUp({name:name.trim(),email:email.trim(),password,role:'player',consent:true,consentVersion:CONSENT_VERSION});
        if(result.error) throw new Error(result.error);
        if(result.needsConfirmation) {setNotice('Check your email to confirm your account. If the link opens in another browser, you can return here and sign in.');setMode('login');setPassword('');}
@@ -49,6 +53,7 @@ export default function Login() {
        navigate(result.resume||'/workout',{replace:true});
      }
    } catch(e) {
+     if (mode==='register') void track('failed');
      setError(e.message||'Something went wrong. Please try again.');
      if (mode==='login') {
        const next=attempts+1;
@@ -70,7 +75,8 @@ export default function Login() {
      <h1 style={{fontSize:28,letterSpacing:'-.04em'}}>{titles[mode]}</h1>
      <p className="subtle">{mode==='register'?'Plan workouts and meals for free. No card needed.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>
      {mode==='login' && interruptedSetup() && <p className="mf-card" role="status">Sign in again with the same account to continue setup in this tab.</p>}
-     <form onSubmit={submit}>
+     {['login','register'].includes(mode) && <GoogleButton busy={busy} remember={mode==='register'||remember} onError={setError}/>}
+     <form onSubmit={submit} onInvalid={()=>{if(mode==='register') void track('failed');}}>
        {mode==='register' && <div className="field"><label className="label" htmlFor="auth-name">Name</label><input id="auth-name" className="input" required autoComplete="name" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></div>}
        {mode!=='update' && <div className="field"><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>}
        {mode!=='reset' && <div className="field"><label className="label" htmlFor="auth-password">Password</label><input id="auth-password" className="input" type="password" required minLength={mode==='login'?1:8} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></div>}

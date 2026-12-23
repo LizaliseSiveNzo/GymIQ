@@ -14,7 +14,7 @@
 .gi-hero {border-radius:0 0 42px 42px}
 .gi-cover,.gi-read img {position:absolute;z-index:-2;right:0;top:0;width:83%;height:100%;object-fit:cover;object-position:43% center}
 .gi-hero::before,.gi-read::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#092818 17%,#092818eb 27%,#092818b5 44%,#0a2b160d 72%),linear-gradient(180deg,#061f14af,transparent 25%,transparent 70%,#061d10a6)}
-.gi-home :where(nav,.gi-links,.gi-user,.gi-actions,.gi-btn,.gi-actions a,.gi-kicker,.gi-record,footer>div,li) {display:flex;align-items:center}
+.gi-home :where(nav,.gi-links,.gi-user,.gi-actions,.gi-btn,.gi-actions a,.gi-kicker,footer>div,li) {display:flex;align-items:center}
 .gi-nav {justify-content:space-between;gap:20px;padding:24px 0;border-bottom:1px solid #ffffff38;font-weight:600;font-size:15px}
 .gi-links {gap:clamp(18px,2.7vw,44px)}
 .gi-user {gap:24px}
@@ -33,12 +33,8 @@
 .gi-intro p,.gi-read p {font-size:clamp(17px,1.4vw,21px);line-height:1.55;max-width:26em;color:#f1f5ed;letter-spacing:-.01em}
 .gi-actions {gap:25px;margin:32px 0 13px}
 .gi-actions a:last-child {font-weight:600;font-size:15px;gap:8px;min-height:46px}
-.gi-intro>small {font-size:13px;color:#dae6d8}
-.gi-record {position:absolute;bottom:10%;right:0;gap:24px;padding:18px 22px;background:#0a2219bf;backdrop-filter:blur(17px);border:1px solid #ffffff54;border-radius:22px;box-shadow:0 12px 45px #091d1733}
-.gi-record small {font-size:13px;color:#edf4e5}
-.gi-record strong {display:block;font-weight:650;font-size:26px;letter-spacing:-.04em}
-.gi-record span {font-weight:500;font-size:18px}
-.gi-record svg {color:var(--lime);width:36px;height:36px;transform:rotate(-35deg)}
+.gi-pitch>small {font-size:13px;color:#dae6d8}
+
 .gi-section {padding:clamp(65px,7vw,105px) 0}
 .gi-faq {display:grid;grid-template-columns: .95fr 1.05fr;gap:8%;align-items:center}
 .gi-home h2 {font-weight:650;font-size:clamp(40px,4.2vw,65px);letter-spacing:-.065em;line-height:1.06;margin:14px 0 34px}
@@ -105,7 +101,7 @@
 @media(max-width:980px){
  .gi-wrap {width:90%}
  .gi-links {gap:16px}
- .gi-record {gap:10px;padding:12px 16px}
+
  .gi-tour {padding-right:51%}
  .gi-tour .gi-tab {font-size:14px;gap:6px}
  .gi-panel p {font-size:16px}
@@ -122,14 +118,14 @@
  .gi-cover {width:100%;height:61%;object-position:56% 26%}
  .gi-nav {border-color:transparent}
  .gi-hero::before {background:linear-gradient(#071f12ac,transparent 20%,#0928181f 31%,#092818ee 55%,#092818 61%)}
- .gi-intro {padding:clamp(205px,59vw,315px) 0 40px}
+ .gi-intro {padding:clamp(120px,38vw,235px) 0 32px}
  .gi-kicker {font-size:10px}
  .gi-home h1 {font-size:clamp(38px,11.6vw,68px);margin:14px 0 18px}
  .gi-intro p,.gi-read p {max-width:29em;font-size:16px}
  .gi-actions {gap:16px;margin:22px 0 12px}
  .gi-actions .gi-btn {min-height:48px;padding:0 19px;font-size:15px;gap:12px}
  .gi-actions a:last-child {font-size:14px;gap:5px}
- .gi-home .gi-record {display:none}
+
  .gi-faq,.gi-plans {grid-template-columns:1fr;gap:22px}
  .gi-section {padding:48px 0}
  .gi-home h2 {margin:10px 0 22px}
