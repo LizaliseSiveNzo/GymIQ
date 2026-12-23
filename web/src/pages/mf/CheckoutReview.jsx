@@ -18,7 +18,7 @@ export default function CheckoutReview({member, payment, previousExpiry, reviewi
       </label>
     </div>
     <p>{plan==='monthly' && 'Introductory price. '}Pay once and renew manually. No automatic debit.</p>
-    <button className="btn btn-primary btn-block" disabled={!canPay || !!busy || !online} onClick={pay}>
+    <button data-pay="" className="btn btn-primary btn-block" disabled={!canPay || !!busy || !online} onClick={pay}>
       {busy==='checkout' ? 'Opening Yoco…' : 'Pay '+selected.price+' with Yoco ↗'}
     </button>
   </>;

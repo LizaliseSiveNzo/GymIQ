@@ -1,15 +1,17 @@
 import {useEffect, useState} from 'react';
+import {EntryReport,AccountReport} from './ConversionBreakdown.jsx';
 import {referralLink} from '../../lib/referrals.js';
 import {supabase} from '../../lib/supabaseClient.js';
 
 const visits = [
-  ['landing','Homepage'], ['demo','Tried demo'], ['result','Got a demo result'],
-  ['install','Android download tap'], ['cta','Start free tap'], ['register','Opened registration'],
+  ['landing','All landing pages'], ['demo','Tried demo'], ['result','Got a demo result'],
+  ['install','Android download tap'], ['cta','Signup tap'], ['register','Opened registration'],
   ['submit','Submitted email form'], ['failed','Registration error'], ['google','Started Google sign-in'],
 ];
 const outcomes = [
   ['accounts','Accounts created'], ['confirmed','Email confirmed'], ['setup','Finished setup'],
-  ['activated','Logged a workout or food'], ['paid','Made a live payment'],
+  ['activated','Logged a workout or food'], ['viewed','Saw Premium offer'], ['tapped','Tapped Pay'],
+  ['checkout','Created live checkout'], ['paid','Paid at least once'], ['renewed','Paid again'],
 ];
 
 function Steps({items, counts}) {
@@ -26,11 +28,13 @@ function Campaigns({campaigns}) {
   return <details>
     <summary>Compare Meta ads and create a tagged link</summary>
     <p className="subtle">Use one short code per ad. Enter the spend for this reporting period to estimate cost per confirmed account. Spend stays on this screen.</p>
-    {campaigns.map(({source,accounts,confirmed,setup})=>{
+    {campaigns.map(({source,accounts,confirmed,setup,activated,checkout,paid})=>{
       const amount = Number(spend[source]);
       return <div key={source} style={{marginBottom:16,overflowWrap:'anywhere'}}>
         <strong>{source}</strong>
         <p>{accounts} created · {confirmed} confirmed · {setup} finished setup</p>
+        <p>{activated} logged · {checkout} reached checkout · {paid} paid</p>
+        {amount>0 && paid>0 && <p>R{(amount/paid).toFixed(2)} per paying account</p>}
         <label>Ad spend (R)
           <input className="input" type="number" min="0" step="0.01" value={spend[source]??''}
             onChange={e=>setSpend({...spend,[source]:e.target.value})}/>
@@ -48,7 +52,7 @@ function Campaigns({campaigns}) {
 }
 
 export default function AcquisitionReport({refresh}) {
-  const [period,setPeriod] = useState('yesterday');
+  const [period,setPeriod] = useState('week');
   const [channel,setChannel] = useState('all');
   const [result,setResult] = useState(null);
   useEffect(() => {
@@ -78,13 +82,15 @@ export default function AcquisitionReport({refresh}) {
       </select>
     </div>
     {result ? <>
-      <h3>Website activity</h3>
+      <EntryReport visits={result.visits}/>
+      <details><summary>All website activity</summary>
       <p className="subtle">Estimated tabs per step per day, SAST. Includes repeat visits in new tabs. Steps can overlap or be skipped.</p>
-      <Steps items={visits} counts={result.visits}/>
+      <Steps items={visits} counts={result.visits}/></details>
       <h3>People who joined in this period</h3>
       <p className="subtle">Progress to date, including later activity. Excludes team and test accounts. Signup source uses the first saved referral. Visits and accounts are counted separately.</p>
       <Steps items={outcomes} counts={result}/>
-      {result.campaigns && ['all','meta_ads'].includes(channel) && <Campaigns key={period} campaigns={result.campaigns}/>}
+      <AccountReport result={result}/>
+      {result.campaigns && ['all','meta_ads'].includes(channel) && <Campaigns key={period+channel} campaigns={result.campaigns}/>}
     </> : <p role="status">{result===false?'Signup report unavailable. Try Refresh.':'Loading signup report…'}</p>}
   </section>;
 }
