@@ -1,6 +1,6 @@
 import {admin,authenticate,json} from '../_shared/launch.ts';
 import {newAccessCode,accessCodeHash} from '../_shared/accessCodes.ts';
-import {checkoutReview,webhookCoverage} from '../_shared/yoco-reconciliation.js';
+import {checkoutReview,reconciliationEligible,webhookCoverage} from '../_shared/yoco-reconciliation.js';
 
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return json({});
@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
    const result=await response.json();
    return json(webhookCoverage(result?.subscriptions,`${url.replace(/\/$/,'')}/functions/v1/yoco-webhook`));
   }
-  if(['payment_review','payment_check','payment_note'].includes(body.action)){
+  if(['payment_review','payment_check','payment_note','payment_reconcile'].includes(body.action)){
    const checkout=body.checkout;
    if(checkout!=null&&(typeof checkout!=='string'||checkout.length<1||checkout.length>200||!/^[-_a-zA-Z0-9]+$/.test(checkout)))return json({error:'Check the checkout reference.'},400);
    if(body.action==='payment_note'){
@@ -40,7 +40,15 @@ Deno.serve(async(req:Request)=>{
    const response=await fetch(`https://payments.yoco.com/api/checkouts/${encodeURIComponent(checkout)}`,{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(15000)});
    if(!response.ok)return json({error:'Could not check Yoco. Try again or review it in Yoco.'},502);
    const provider=await response.json();
-   return json({checkout:result.data.selected,provider:checkoutReview(provider,result.data.selected)});
+   const review=checkoutReview(provider,result.data.selected);
+   if(body.action==='payment_reconcile'){
+    if(body.refund_checked!==true)return json({error:'Check the payment and refund status in Yoco first.'},400);
+    if(!reconciliationEligible(provider,result.data.selected,body.refund_checked))return json({error:'Yoco could not verify a matching completed live payment. Review it manually.'},409);
+    const reconciled=await db.rpc('owner_reconcile_yoco_payment',{p_actor:user.id,p_checkout:checkout,p_payment:review.payment_id,p_mode:'live'});
+    if(reconciled.error)return json({error:'Could not reconcile this payment. Check for refunds or mismatched records and review manually.'},409);
+    return json({result:reconciled.data});
+   }
+   return json({checkout:result.data.selected,provider:review});
   }
   if(['codes','create_code','revoke_code'].includes(body.action)){
    const args:Record<string,unknown>={p_actor:user.id,p_action:body.action==='codes'?'list':body.action==='create_code'?'create':'revoke'};
