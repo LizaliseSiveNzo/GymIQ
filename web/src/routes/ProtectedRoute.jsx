@@ -3,6 +3,8 @@
  * GymIQ — proprietary and confidential. See LICENSE.
  */
 
+import GoogleConsent from '../pages/GoogleConsent.jsx';
+import {googleNeedsConsent} from '../lib/googleAuth.js';
 import { onboardingComplete } from '../onboarding/eligibility.js';
 import { Navigate, useLocation } from 'react-router-dom';
 import {ResearchProvider} from '../context/Research.jsx';
@@ -33,6 +35,7 @@ export default function ProtectedRoute({ roles, children }) {
   if (!session.demo && !profile) return <div className="container">Loading…</div>;
   if(!session.demo&&profile?.id!==session.user?.id)return <div className="app-loading" role="status">Opening your account…</div>;
 
+  if (googleNeedsConsent(session,profile)) return <GoogleConsent/>;
   if (roles && !roles.includes(role)) return <Navigate to="/login" replace />;
 
   if (!session.demo && profile && !onboardingComplete(profile) && !['/onboarding','/more','/owner'].includes(location.pathname))return <Navigate to="/onboarding" replace/>;

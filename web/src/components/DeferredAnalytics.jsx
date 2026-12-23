@@ -5,6 +5,16 @@ export class AnalyticsBoundary extends Component{
  static getDerivedStateFromError(){return {failed:true};}
  render(){return this.state.failed?null:this.props.children;}
 }
+function publicMetrics(event) {
+ // Keep click IDs, access codes and authentication fragments out of analytics.
+ try {
+   const url=new URL(event.url);
+   url.search='';
+   url.hash='';
+   return {...event,url:url.href};
+ } catch { return null; }
+}
+
 export default function DeferredAnalytics(){
  const [Analytics,setAnalytics]=useState(null);
  useEffect(()=>{
@@ -13,8 +23,8 @@ export default function DeferredAnalytics(){
   const id=setTimeout(()=>{
    // Do not throw a rejected lazy import through the entire React root.
    void import('@vercel/analytics/react').then(module=>{if(active)setAnalytics(()=>module.Analytics);}).catch(()=>{/* The workout continues without telemetry. */});
-  },4000);
+  },['/','/login'].includes(location.pathname) ? 0 : 4000);
   return()=>{active=false;clearTimeout(id);};
  },[]);
- return Analytics?<AnalyticsBoundary><Analytics/></AnalyticsBoundary>:null;
+ return Analytics?<AnalyticsBoundary><Analytics beforeSend={publicMetrics}/></AnalyticsBoundary>:null;
 }

@@ -1,4 +1,8 @@
-import React, { useRef, useState } from 'react';
+import AdConsent from './AdConsent.jsx';
+import GuestDemo from './GuestDemo.jsx';
+import CoachExample from './CoachExample.jsx';
+import {track} from '../lib/acquisition.js';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {AppleButton} from '../components/ui/AppleInstall.jsx';
 import {appleInstallMode} from '../lib/appleInstall.js';
@@ -23,7 +27,7 @@ function Brand() {
   return <a className="gi-brand" href="/" aria-label="GymIQ home">GYM<span>IQ</span></a>;
 }
 function Start({ children }) {
-  return <a className="gi-btn" href={signup}>{children}<Icon name="go"/></a>;
+  return <a className="gi-btn" href={signup} onClick={()=>track('cta')}>{children}<Icon name="go"/></a>;
 }
 const features = [
   {
@@ -121,6 +125,7 @@ function Plan({ premium=false, items }) {
   </article>;
 }
 export default function HomePage() {
+  useEffect(()=>{ void track('landing'); },[]);
   const mode=appleInstallMode();
   const iphone=mode==='safari'||mode==='browser';
   const android=/Android/i.test(globalThis.navigator?.userAgent||'');
@@ -134,24 +139,26 @@ export default function HomePage() {
         <div className="gi-user"><a href="/login">Sign in</a><Start>Get started</Start></div>
       </nav>
       <div className="gi-wrap gi-intro">
-        <div className="gi-kicker">Built for South Africa</div>
-        <h1>What did you lift<br/><em>last time?</em></h1>
-        <p>Check your previous sets without leaving your workout. Plan workouts, track runs and log South African meals for free. Add AI coaching when you want it.</p>
-        <div className="gi-actions"><Start>Start free</Start>{iphone?<AppleButton className="apple-hero"/>:<a href="#features">Explore features <Icon name="down"/></a>}</div>
-        <small>Free workout and meal planning · No card needed</small>
-        <aside className="gi-record" aria-label="Example exercise record">
-          <div><small>Incline bench press · Last session</small><strong>60 kg <span>× 8 reps</span></strong></div>
-          <Icon name="workout"/>
-        </aside>
+        <div className="gi-pitch">
+          <div className="gi-kicker">Built for South Africa</div>
+          <h1>Your AI coach.<br/><em>In your corner.</em></h1>
+          <p>Ask about your last set, check your squat on camera or snap a meal for a calorie estimate.</p>
+          <div className="gi-actions"><Start>Start free</Start><a href="#try">Try a food search <Icon name="down"/></a></div>
+          <small>Free workout and food tracking. No card needed.<br/>AI coaching and photo scans are Premium.</small>
+          <AdConsent/>
+          {iphone && <AppleButton className="apple-hero"/>}
+        </div>
+        <CoachExample/>
       </div>
     </header>
     <main>
+      <GuestDemo/>
       {mode==='other'&&<section className="gi-wrap phone-install" id="get-app" aria-label="Get the GymIQ app">
         <img src="/apple-touch-icon.png?v=field" alt="" width="56" height="56"/>
         <div><h2>GymIQ on your phone</h2><p>Take your training and food diary with you.</p></div>
         <div className="phone-actions">
           {!android&&<AppleButton/>}
-          <a href={unifiedPath} download={unifiedName}><Icon name="down"/>Download for Android</a>
+          <a onClick={()=>track('install')} href={unifiedPath} download={unifiedName}><Icon name="down"/>Download for Android</a>
         </div>
       </section>}
       <FeatureTour/>

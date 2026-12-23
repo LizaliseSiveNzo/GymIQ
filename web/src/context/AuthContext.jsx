@@ -3,6 +3,7 @@
  * GymIQ — proprietary and confidential. See LICENSE.
  */
 
+import {forgetClick,reportConfirmedSignup} from '../lib/adConsent.js';
 import {hasAuthCallback} from '../lib/authStorage.js';
 import {discardSetup, interruptedSetup} from '../onboarding/interruptedSetup.js';
 import {signupReferral} from '../lib/referrals.js';
@@ -57,6 +58,10 @@ export function AuthProvider({ children }) {
   }, [boot]);
 
   const userId=session?.user?.id;
+  useEffect(()=>{
+    if(userId && profile?.id===userId && profile.consent_accepted_at)
+      void reportConfirmedSignup(session.user,supabase);
+  },[userId,profile,session]);
   useEffect(()=>{
     if(!userId){setProfile(null);return;}
     let active=true;
@@ -123,6 +128,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    forgetClick();
     liveSession.current=null;discardSetup();
     clearPost();clearPhoneTimers();
     clearViews(session?.user?.id);clearStoredSession();setSession(null);setProfile(null);
