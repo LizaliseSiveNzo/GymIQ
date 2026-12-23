@@ -1,3 +1,4 @@
+import {afterAuth, authPath, rememberOffer} from '../lib/offerIntent.js';
 import GoogleButton from './GoogleButton.jsx';
 import {track} from '../lib/acquisition.js';
 import { useEffect, useState } from 'react';
@@ -11,6 +12,7 @@ import { CONSENT_VERSION } from '../lib/legal.js';
 
 export default function Login() {
  const [params] = useSearchParams();
+ const upgrade = params.get('intent') === 'upgrade';
  const [mode,setMode] = useState(params.get('mode')==='register'?'register':'login');
  const [name,setName] = useState(''), [email,setEmail] = useState(''), [password,setPassword] = useState('');
  const [consent,setConsent] = useState(false), [remember,setRememberMe] = useState(true);
@@ -41,19 +43,21 @@ export default function Login() {
      } else if(mode==='register') {
        if(!consent) throw new Error('Please accept the privacy policy and terms.');
        void track('submit');
-       const result=await signUp({name:name.trim(),email:email.trim(),password,role:'player',consent:true,consentVersion:CONSENT_VERSION});
+       rememberOffer(upgrade);
+       const result=await signUp({upgrade,name:name.trim(),email:email.trim(),password,role:'player',consent:true,consentVersion:CONSENT_VERSION});
        if(result.error) throw new Error(result.error);
        if(result.needsConfirmation) {setNotice('Check your email to confirm your account. If the link opens in another browser, you can return here and sign in.');setMode('login');setPassword('');}
-       else navigate('/workout',{replace:true});
+       else { rememberOffer(false); navigate(afterAuth(upgrade),{replace:true}); }
      } else {
        setRemember(remember);
        const result=await signIn({email:email.trim(),password});
        if(result.error) throw new Error(result.error);
        setAttempts(0); setLockUntil(0); try{sessionStorage.removeItem('gymiq_auth_lock');}catch{}
-       navigate(result.resume||'/workout',{replace:true});
+       rememberOffer(false);
+       navigate(afterAuth(upgrade,result.resume || '/workout'),{replace:true});
      }
    } catch(e) {
-     if (mode==='register') void track('failed');
+     if (mode==='register') { rememberOffer(false); void track('failed'); }
      setError(e.message||'Something went wrong. Please try again.');
      if (mode==='login') {
        const next=attempts+1;
@@ -73,9 +77,11 @@ export default function Login() {
      <Link to="/" className="app-wordmark" style={{marginBottom:32}}>GYM<span>IQ</span></Link>
      {['login','register'].includes(mode) && <div className="auth-tabs">{['login','register'].map(m=><button key={m} type="button" className={m===mode?'selected':''} onClick={()=>{setMode(m);setError('');setNotice('');}}>{m==='login'?'Sign in':'Create account'}</button>)}</div>}
      <h1 style={{fontSize:28,letterSpacing:'-.04em'}}>{titles[mode]}</h1>
-     <p className="subtle">{mode==='register'?'Plan workouts and meals for free. No card needed.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>
+     {upgrade && ['login','register'].includes(mode) ?
+       <p className="subtle">After setup, review Premium at R100 for 30 days. No automatic debit. <Link to={authPath(false,mode==='register')}>Continue free</Link></p> :
+       <p className="subtle">{mode==='register'?'Plan workouts and meals for free. No card needed.':mode==='login'?'Pick up where you left off.':'Get back to your training.'}</p>}
      {mode==='login' && interruptedSetup() && <p className="mf-card" role="status">Sign in again with the same account to continue setup in this tab.</p>}
-     {['login','register'].includes(mode) && <GoogleButton busy={busy} remember={mode==='register'||remember} onError={setError}/>}
+     {['login','register'].includes(mode) && <GoogleButton upgrade={upgrade} busy={busy} remember={mode==='register'||remember} onError={setError}/>}
      <form onSubmit={submit} onInvalid={()=>{if(mode==='register') void track('failed');}}>
        {mode==='register' && <div className="field"><label className="label" htmlFor="auth-name">Name</label><input id="auth-name" className="input" required autoComplete="name" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></div>}
        {mode!=='update' && <div className="field"><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>}

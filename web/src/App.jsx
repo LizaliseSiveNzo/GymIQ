@@ -8,6 +8,9 @@ import AiConsentDialog from './components/ui/AiConsentDialog.jsx';
 import WorkoutUpdateGuard from './components/ui/WorkoutUpdateGuard.jsx';
 // Finishing must not depend on downloading another route after the save.
 import {HistoryDetail as Detail} from './pages/mf/HistoryDetail.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import PlanPage from './pages/PlanPage.jsx';
+import './pages/planPage.css';
 import Landing from './pages/Landing.jsx';
 import './pages/homePage.css';
 import './pages/guest.css';
@@ -41,11 +44,19 @@ const PersonalCoach = lazy(() => import('./pages/mf/PersonalCoach.jsx'));
 const Tour = lazy(() => import('./pages/mf/Tour.jsx'));
 const OwnerDashboard = lazy(() => import('./pages/mf/OwnerDashboard.jsx'));
 const secure = page => <ProtectedRoute>{page}</ProtectedRoute>;
+function PublicPlan({ variant }) {
+  const { session } = useAuth();
+  return <PlanPage variant={variant} signedIn={!!session}/>;
+}
+
 export default function App() {
   useEffect(()=>{captureReferral();},[]);
   return <RouteLoadBoundary><Suspense fallback={<div className="app-loading" role="status">Opening GymIQ…</div>}>
     <Routes>
       <Route path="/" element={<Landing />} />
+      {['free','premium','compare'].map(variant =>
+        <Route key={variant} path={'/start/'+variant} element={<PublicPlan variant={variant}/>}/>
+      )}
       <Route path="/login" element={<Login />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />

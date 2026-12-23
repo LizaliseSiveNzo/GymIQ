@@ -1,5 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import PlanPage from '../src/pages/PlanPage.jsx';
 import HomePage from '../src/pages/HomePage.jsx';
 
 const url = 'https://www.gym-iq.co.za/';
@@ -48,6 +49,23 @@ export function homePlugin() {
       if (!meta.test(shell) || !root.test(shell)) this.error('GymIQ HTML template has changed');
       this.emitFile({type:'asset', fileName:'app.html', source:shell.replace(meta,
         '<title>GymIQ</title>\n    <meta name="robots" content="noindex" />')});
+      for (const [variant, label, scene] of [
+        ['free', 'Free | Track workouts and meals', 'chest'],
+        ['premium', 'Premium | Try the AI coach demo', 'squat'],
+        ['compare', 'Free vs Premium | Compare interactive demos', 'chest'],
+      ]) {
+        const path = url + 'start/' + variant;
+        const planHead = `<title>GymIQ ${label}</title>
+    <link rel="canonical" href="${path}" />
+    <meta name="description" content="${description}" />
+    <meta property="og:url" content="${path}" />
+    <meta property="og:title" content="GymIQ ${label}" />
+    <meta property="og:image" content="${url}scenes/${scene}.webp" />
+    <link rel="preload" as="image" href="/scenes/${scene}.webp" />`;
+        const markup = renderToStaticMarkup(React.createElement(PlanPage, {variant}));
+        this.emitFile({type:'asset', fileName:'plan-'+variant+'.html',
+          source:shell.replace(meta, () => planHead).replace(root, () => '<div id="root">'+markup+'</div>')});
+      }
       index.source = shell.replace('lang="en"','lang="en-ZA"').replace(meta, () => head)
         .replace(root, () => '<div id="root">'+renderToStaticMarkup(React.createElement(HomePage))+'</div>');
     },

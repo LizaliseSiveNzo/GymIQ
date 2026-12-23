@@ -1,3 +1,4 @@
+import {authPath, membershipReview} from '../../lib/offerIntent.js';
 import {markFeature} from '../../lib/featureResearch.js';
 /*
  * Copyright © 2026 Lizalise Nzo. All rights reserved.
@@ -39,6 +40,8 @@ function Setup() {
   const gate = useMemo(() => setupSession(supabase.auth, profile?.id, getLiveSession), [profile?.id, getLiveSession]);
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const upgrade = params.get('intent') === 'upgrade';
+  const destination = upgrade ? membershipReview : '/workout';
   const complete = onboardingComplete(profile);
   const rebuilding = complete && params.get('new') === '1';
   const repair = Boolean(profile?.onboarded_at && !complete);
@@ -101,7 +104,7 @@ function Setup() {
     if (!profile || (!profile.demo && !Object.hasOwn(profile,'dob'))) return;
     if (resumed.current) return;
     resumed.current = true;
-    if (complete && !rebuilding) { navigate('/workout', { replace: true }); return; }
+    if (complete && !rebuilding) { navigate(destination, { replace: true }); return; }
     const pending = interruptedSetup(profile.id);
     if (pending && pending.rebuilding === rebuilding) {
       requestIdRef.current = pending.requestId;
@@ -376,7 +379,10 @@ function Setup() {
     valid: (f) => !dobError(f.dob, today) && f.disclaimer_agreed === true, nextLabel: 'Enter GymIQ',
     node: (f, st) => (
       <>
-        <div className="prev-card" style={{ marginBottom: 16 }}><h4>Your training plan is free</h4><p>Plan meals, schedule workouts and review progress at no cost. For AI coaching and food photo scans, see Premium in Account.</p></div>
+        <div className="prev-card" style={{ marginBottom: 16 }}>
+          {upgrade ? <><h4>Review Premium next</h4><p>After setup, choose 30 days for R100 or continue free. Payment is optional.</p></>
+            : <><h4>Your training plan is free</h4><p>Plan meals, schedule workouts and review progress at no cost. For AI coaching and food photo scans, see Premium in Account.</p></>}
+        </div>
         <FinalBirthDate quick={quick} value={f.dob} today={today} set={st} />
         <Disclaimer f={f} st={st} />
       </>
@@ -394,7 +400,7 @@ function Setup() {
         if (!onboardingComplete(updated)) throw new Error('Could not confirm your setup. Please try again.');
       }
       discardSetup();
-      navigate('/workout', { replace: true });
+      navigate(destination, { replace: true });
     } });
 
   if (quick) S.splice(0, S.length - 1);
@@ -467,7 +473,7 @@ function Setup() {
         {err}
         {signInRequired && <button type="button" className="btn btn-primary" onClick={()=>{
           snapshot();
-          navigate('/login', {replace:true});
+          navigate(authPath(upgrade), {replace:true});
         }}>Sign in again</button>}
       </div>}
     </Wizard>

@@ -1,3 +1,4 @@
+import {authPath} from '../lib/offerIntent.js';
 import AdConsent from './AdConsent.jsx';
 import GuestDemo from './GuestDemo.jsx';
 import CoachExample from './CoachExample.jsx';
@@ -8,7 +9,6 @@ import {AppleButton} from '../components/ui/AppleInstall.jsx';
 import {appleInstallMode} from '../lib/appleInstall.js';
 import {unifiedName,unifiedPath} from '../lib/androidInstaller.js';
 
-const signup = '/login?mode=register';
 const paths = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   go: 'M5 19 19 5M5 5h14v14',
@@ -26,8 +26,8 @@ function Icon({ name }) {
 function Brand() {
   return <a className="gi-brand" href="/" aria-label="GymIQ home">GYM<span>IQ</span></a>;
 }
-function Start({ children }) {
-  return <a className="gi-btn" href={signup} onClick={()=>track('cta')}>{children}<Icon name="go"/></a>;
+function Start({ children, premium=false }) {
+  return <a className="gi-btn" href={authPath(premium,true)} onClick={()=>track('cta')}>{children}<Icon name="go"/></a>;
 }
 const features = [
   {
@@ -121,7 +121,7 @@ function Plan({ premium=false, items }) {
     <h3>{premium?'Premium':'Free'}</h3>
     <p><strong>{premium?'R100':'R0'}</strong> {premium?'for 30 days · Introductory price':'No subscription needed'}</p>
     <ul>{items.map(item=><li key={item}><Icon name="check"/>{item}</li>)}</ul>
-    <Start>{premium?'Create account to upgrade':'Create a free account'}</Start>
+    <Start premium={premium}>{premium?'Create account to upgrade':'Create a free account'}</Start>
   </article>;
 }
 export default function HomePage() {
@@ -172,6 +172,7 @@ export default function HomePage() {
       </section>
       <section className="gi-wrap gi-section" id="plans">
         <div className="gi-kicker">Plans and pricing</div><h2>Start free. Choose later.</h2>
+        <a className="gi-btn" href="/start/compare">Compare interactive demos <Icon name="arrow"/></a>
         <div className="gi-plans">
           <Plan items={['Personal workout programmes and schedules','GymIQ Run, rest timers and training partners','Exercise records, analytics and progress reports','Food diary, barcode lookup and meal plans','Quick commands, readiness and achievements']}/>
           <Plan premium items={['Everything in Free','Chat Coach and Live Coach with optional camera','Meal and food label photo scans','AI meal plans and personalised AI reviews','Fresh recipe and exercise video searches']}/>

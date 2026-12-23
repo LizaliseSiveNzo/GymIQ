@@ -107,6 +107,10 @@
       "destination": "/api/public-insights?storyId=:id"
     },
     {
+      "source": "/start/:plan(free|premium|compare)",
+      "destination": "/plan-:plan.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app.html"
     }

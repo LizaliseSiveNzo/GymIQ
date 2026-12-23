@@ -24,6 +24,7 @@
 .membership-active .membership-offline { font-weight: 700; }
 
 /* Account page: white Field surfaces and moss-green controls. */
+.account-redesign #membership {scroll-margin-top:16px}
 .account-redesign { padding:8px 0 32px; color:#193c31; }
 .account-title { margin:4px 0 22px; }
 .account-title h1 { margin:0; font-size:clamp(32px,8vw,42px); letter-spacing:-.045em; }
